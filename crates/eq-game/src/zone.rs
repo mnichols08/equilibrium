@@ -106,6 +106,10 @@ pub struct Zone {
     pub(crate) house: Option<String>,
     /// The bloodline of those first born here.
     pub(crate) bloodline: Bloodline,
+    /// Who has joined an Ancestral Rite at its shrine, of what blood, and
+    /// when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) communing: Vec<(CharacterId, Bloodline, Tick)>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -140,6 +144,7 @@ impl Zone {
             house: None,
             bloodline: Bloodline::Tidal,
             biome: Some(Biome::Shoreline),
+            communing: Vec::new(),
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),

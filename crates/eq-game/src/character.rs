@@ -292,6 +292,12 @@ impl Character {
         self.rested.adjust(-1);
     }
 
+    /// Spends all their rest at once.
+    pub(crate) fn exhaust(&mut self) {
+        let all = self.rested.value();
+        self.rested.adjust(-all);
+    }
+
     /// Gets up. Returns `None` if they were not lying down; otherwise
     /// what the sleep did, as a [`Outcome::Woke`].
     pub(crate) fn wake(&mut self, now: Tick) -> Option<Outcome> {

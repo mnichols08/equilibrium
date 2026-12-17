@@ -873,3 +873,14 @@ pub const MOST_INFAMY: u32 = 300;
 /// Infamy fades by one this often: an outlaw who stops is pardoned in
 /// about a day.
 pub const INFAMY_FADES_EVERY: Duration = Duration::minutes(10);
+
+/// Ancestral Rites (`game::ancestral`): at a land's shrine, this many
+/// bloodlines together lift all that the dead have cost the land.
+pub const ANCESTRAL_BLOODLINES: usize = 3;
+/// How long someone who has joined an Ancestral Rite waits for the rest.
+pub const ANCESTRAL_WAIT: Duration = Duration::minutes(5);
+/// What completing one costs every voice in it: health (never the last of
+/// it), all their rest, and this share of their ectoplasm, in percent.
+pub const ANCESTRAL_HEALTH_COST: u32 = 30;
+/// See [`ANCESTRAL_HEALTH_COST`].
+pub const ANCESTRAL_ECTOPLASM_PERCENT: u64 = 50;

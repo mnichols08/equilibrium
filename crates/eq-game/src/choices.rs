@@ -134,6 +134,7 @@ const SIMPLE: &[(&str, &str, Group)] = &[
     ("gather", "Gather", Group::Work),
     ("take", "Take", Group::Work),
     ("rite", "Rite", Group::Work),
+    ("commune", "Commune with the dead", Group::Work),
     ("tap", "Tap the leyline", Group::Work),
     ("dig", "Dig up the grave", Group::Work),
     ("attack shade", "Spar with your shade", Group::Spirit),
