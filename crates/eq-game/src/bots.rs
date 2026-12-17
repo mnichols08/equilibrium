@@ -528,6 +528,7 @@ fn warden_duty(game: &Game, bot: &Bot) -> Option<Command> {
     };
     let fair_game = |other: CharacterId, character: &Character| {
         character.standing() == Standing::Marked
+            || character.is_outlaw()
             || (game.is_hunted(other) && !character.is_newcomer() && might(me) >= might(character))
     };
     let marked = game.occupants(me.place()).iter().copied().find(|&other| {

@@ -859,3 +859,17 @@ pub const RICH_YIELD_PERCENT: u64 = 125;
 pub const CAVE_IN_AFTER_HAULS: u32 = 2;
 /// What a cave-in takes, never the last of anyone's health.
 pub const CAVE_IN_HARM: u32 = 15;
+
+/// Infamy (`game::infamy`): what striking the blameless in the wilderness
+/// earns. Each blow struck at someone who was not fair game earns this.
+pub const INFAMY_PER_BLOW: u32 = 10;
+/// Killing someone who was not fair game earns this, on top of the blow.
+pub const INFAMY_FOR_KILLING: u32 = 50;
+/// At this much infamy someone is an outlaw: no haven shelters them, and
+/// hunting them costs nothing.
+pub const OUTLAW_AT: u32 = 100;
+/// The most infamy anyone holds.
+pub const MOST_INFAMY: u32 = 300;
+/// Infamy fades by one this often: an outlaw who stops is pardoned in
+/// about a day.
+pub const INFAMY_FADES_EVERY: Duration = Duration::minutes(10);

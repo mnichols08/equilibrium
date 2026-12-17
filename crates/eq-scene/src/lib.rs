@@ -98,6 +98,10 @@ pub struct You {
     pub rested: u32,
     /// Taint, 0 to 100.
     pub taint: u32,
+    /// What striking the blameless has earned them.
+    pub infamy: u32,
+    /// Whether that has made them an outlaw, whom no haven shelters.
+    pub outlaw: bool,
     /// Whether the land has marked them.
     pub marked: bool,
     /// Skills with their levels.
@@ -229,6 +233,11 @@ pub struct PersonView {
     pub you: bool,
     /// Whether the land has marked them.
     pub marked: bool,
+    /// Whether they are an outlaw, whom no haven shelters.
+    pub outlaw: bool,
+    /// Whether striking them would be fair: it would earn the viewer no
+    /// infamy.
+    pub fair_game: bool,
     /// Whether they are asleep.
     pub asleep: bool,
     /// Whether the viewer may attack them right now.
@@ -314,6 +323,8 @@ impl Scene {
             spirit_tier: character.spirit_tier().name(),
             rested: character.rested(),
             taint: character.taint(),
+            infamy: character.infamy(),
+            outlaw: character.is_outlaw(),
             marked: character.standing() == Standing::Marked,
             skills: SkillKind::ALL
                 .map(|skill| Level { name: skill.name(), level: character.skill(skill).level() })
@@ -436,6 +447,8 @@ fn people(game: &Game, viewer: CharacterId, place: PlaceId, now: Tick) -> Vec<Pe
             name: character.name().to_owned(),
             you: id == viewer,
             marked: character.standing() == Standing::Marked,
+            outlaw: character.is_outlaw(),
+            fair_game: game.is_fair_game(viewer, id),
             asleep: character.is_asleep(now),
             can_attack: game.can_attack(viewer, id).is_ok(),
             can_rob: game.can_rob(viewer, id, now).is_ok(),
@@ -499,6 +512,8 @@ mod tests {
             name: "You".into(),
             you: true,
             marked: false,
+            outlaw: false,
+            fair_game: false,
             asleep: false,
             can_attack: false,
             can_rob: false,

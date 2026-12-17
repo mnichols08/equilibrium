@@ -551,7 +551,7 @@ mod tests {
         let (next, _) = neighbour(&game, keep);
         put(&mut game, id(3), next);
         put(&mut game, OUTSIDER, next);
-        assert_eq!(game.can_attack(OUTSIDER, id(3)), Err(Refusal::Unmarked), "a failed faction makes nobody fair game");
+        assert!(!game.is_fair_game(OUTSIDER, id(3)), "a failed faction makes nobody fair game");
     }
 
     #[test]
@@ -624,13 +624,13 @@ mod tests {
         put(&mut game, id(1), next);
         put(&mut game, OUTSIDER, next);
         assert_eq!(game.can_attack(id(1), id(5)), Ok(()));
-        assert_eq!(game.can_attack(OUTSIDER, id(5)), Err(Refusal::Unmarked), "only those she left");
+        assert!(!game.is_fair_game(OUTSIDER, id(5)), "only those she left");
         put(&mut game, id(5), keep);
         assert_eq!(own(&act(&mut game, Command::sign(id(5), "Saltward"), 40), id(5)), refused(FactionRefusal::Oathbreaker));
         // A week later it is behind her.
         game.factions.forgive(Tick::new(20) + OATHBREAKER_LASTS);
         put(&mut game, id(5), next);
-        assert_eq!(game.can_attack(id(1), id(5)), Err(Refusal::Unmarked));
+        assert!(!game.is_fair_game(id(1), id(5)));
 
         // Bryn signed it into being; Bryn leaving ends it.
         let betrayed = act(&mut game, Command::forsake(id(1)), 50);

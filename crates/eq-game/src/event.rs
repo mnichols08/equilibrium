@@ -473,6 +473,15 @@ pub enum Outcome {
         /// The health it took.
         harm: u32,
     },
+    /// Striking someone who was not fair game earned them infamy.
+    Infamy {
+        /// How much they have now.
+        infamy: u32,
+    },
+    /// Their infamy has made them an outlaw.
+    Outlawed,
+    /// Their infamy has faded below an outlaw's.
+    Pardoned,
     /// They picked up what lay on the ground.
     Took {
         /// How much of each resource, in pack order.
@@ -666,6 +675,9 @@ impl Outcome {
             | Self::Withdrew { .. }
             | Self::Collected { .. }
             | Self::CaveIn { .. }
+            | Self::Infamy { .. }
+            | Self::Outlawed { .. }
+            | Self::Pardoned { .. }
             | Self::Took { .. }
             | Self::LayDown { .. }
             | Self::Woke { .. }

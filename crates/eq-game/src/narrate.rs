@@ -270,6 +270,11 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             let place = game.character(viewer).map_or(game.anchor(), crate::Character::place);
             format!("The way {label} is {}", crossing_at(game, place).2)
         }
+        Outcome::Infamy { infamy } => {
+            format!("That was no fair fight. Word of it will spread (infamy {infamy}).")
+        }
+        Outcome::Outlawed => "You are an outlaw now. No haven will shelter you, and anyone may hunt you without blame.".into(),
+        Outcome::Pardoned => "Your infamy has faded. You are no longer an outlaw.".into(),
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
         Outcome::NothingToGather => "There is nothing to gather here.".into(),

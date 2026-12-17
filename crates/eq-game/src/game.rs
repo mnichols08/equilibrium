@@ -12,7 +12,7 @@ use eq_world_graph::{Graph, Passage, PlaceId};
 use crate::bloodline::Bloodline;
 use crate::board::{Board, Bounty, ContractId, Lot, TradeRefusal};
 use crate::character::{Character, CharacterId, Death, Rebirth};
-use crate::combat::{may_attack, may_rob, Blow, FoundRefusal, NameRefusal, Refusal, ReturnRefusal, RiteRefusal, RobRefusal, TendRefusal};
+use crate::combat::{may_rob, Blow, FoundRefusal, NameRefusal, Refusal, ReturnRefusal, RiteRefusal, RobRefusal, TendRefusal};
 use crate::command::{Action, Command};
 use crate::creature::{Being, Creature, CreatureId, CreatureKind, Grave, Relic, RelicTier};
 use crate::content::{
@@ -37,6 +37,7 @@ use crate::zone::{Epitaph, Weather, Zone};
 use crate::faction::Factions;
 
 mod behemoth;
+mod infamy;
 mod biomes;
 mod blood;
 mod leylines;
@@ -879,18 +880,10 @@ impl Game {
         if self.is_sheltered(victim) || self.at_own_keep(target) || self.glyph_ward(victim.place()) {
             return Err(Refusal::Haven);
         }
-        let safety = self.safety_for(victim);
-        // War opens the wilderness: an enemy needs no mark to be struck.
-        // So does a price on someone's head, turning your back on those
-        // you were sworn to, and, in a hard era, being abroad.
-        let open = self.pact_between(aggressor, victim) == Some(Pact::War)
-            || self.is_hunted(target)
-            || self.factions.wronged(target, attacker)
-            || (self.era.borders_open() && self.is_abroad(victim));
-        if safety != Safety::Haven && open {
-            return Ok(());
-        }
-        may_attack(safety, victim.standing())
+        // Anyone may be struck outside a haven. Whether it was fair is
+        // another matter: see `is_fair_game` and infamy.
+        let _ = aggressor;
+        if self.safety_for(victim) == Safety::Haven { Err(Refusal::Haven) } else { Ok(()) }
     }
 
     /// Whether `character` is outside the land they belong to.
@@ -902,7 +895,8 @@ impl Game {
     /// haven shelters only the people of its own land.
     fn safety_for(&self, victim: &Character) -> Safety {
         let safety = self.map.place(victim.place()).map_or(Safety::Haven, |place| place.safety);
-        if safety == Safety::Haven && self.era.havens_shrink() && self.is_abroad(victim) {
+        let turned_out = (self.era.havens_shrink() && self.is_abroad(victim)) || Self::haven_refuses(victim);
+        if safety == Safety::Haven && turned_out {
             Safety::Buffer
         } else {
             safety
@@ -1487,7 +1481,8 @@ impl Game {
     /// Pays whoever killed `victim` every bounty on their head, at
     /// whichever boards hold them. Taking a price for a newcomer the
     /// land had no quarrel with (`innocent`) marks the one who took it.
-    fn pay_bounties(&mut self, victim: CharacterId, by: Cause, innocent: bool, events: &mut Vec<Event>) {
+    /// An outlaw's price stains nobody.
+    fn pay_bounties(&mut self, victim: CharacterId, by: Cause, innocent: bool, outlaw: bool, events: &mut Vec<Event>) {
         let Cause::Character(killer) = by else { return };
         let mut paid = false;
         for zone in &mut self.zones {
@@ -1499,7 +1494,7 @@ impl Game {
         }
         // Blood money stains whoever takes it, and stains them through
         // if the land had no quarrel with the dead.
-        if let (true, Some(hunter)) = (paid, self.index_of(killer)) {
+        if let (true, false, Some(hunter)) = (paid, outlaw, self.index_of(killer)) {
             let stain = if innocent { TAINT_FOR_ROBBING } else { content::TAINT_FOR_BLOOD_MONEY };
             let marked = self.characters[hunter].shift_taint(stain);
             events.extend(marked.map(|outcome| Event::Character { who: killer, outcome }));
@@ -1647,7 +1642,8 @@ impl Game {
         robber.stow_all(spoils);
         robber.busy_until = now + TAKE_TIME;
         outcomes.push(Outcome::Stole { target, spoils });
-        if wronged {
+        // An outlaw is past the law: robbing marks them no further.
+        if wronged && !robber.is_outlaw() {
             outcomes.extend(robber.shift_taint(TAINT_FOR_ROBBING));
         }
     }
@@ -1670,6 +1666,7 @@ impl Game {
         }
         let Some(victim) = self.index_of(target) else { return };
         self.characters[index].busy_until = now + ATTACK_TIME;
+        let unjust = !self.is_fair_game(attacker, target);
 
         let caught_lying = self.characters[victim].is_lying_down();
         let (damage, health) = self.strike(index, victim, now);
@@ -1677,6 +1674,9 @@ impl Game {
         self.characters[index].learn_from_blow(self.era.fighting_xp_percent(), outcomes);
         events.push(Event::Character { who: target, outcome: Outcome::Hurt { by: attacker, damage, health } });
         self.rouse(victim, now, events);
+        if unjust {
+            self.earn_infamy(index, health == 0, outcomes);
+        }
         if health == 0 {
             let corruption = if caught_lying { CORRUPTION_PER_SLEEPER_DEATH } else { CORRUPTION_PER_DEATH };
             self.fell(victim, Cause::Character(attacker), corruption, now, events);
@@ -1724,6 +1724,7 @@ impl Game {
 
         let character = &mut self.characters[index];
         let innocent = character.is_newcomer() && character.standing() == Standing::Clean;
+        let outlaw = character.is_outlaw();
         let (dropped, cleansed) = character.die(Death { body, by, passing, lost_at, risen: false, buried: false, disturbed: false });
         self.relics.extend(Relic::new(who, body, dropped, now));
         // The spirit does not stay. It goes where every soul goes, the
@@ -1752,7 +1753,7 @@ impl Game {
             self.cinder_renewal(killer, body);
         }
         self.cinder_renewal(who, body);
-        self.pay_bounties(who, by, innocent, events);
+        self.pay_bounties(who, by, innocent, outlaw, events);
         events.push(Event::Character { who, outcome: Outcome::Died { by, place: body, passing, lost_at } });
         events.extend(cleansed.map(|outcome| Event::Character { who, outcome }));
     }
@@ -2233,6 +2234,7 @@ impl World for Game {
         }
         self.report_passages(now, events);
         self.fade_taint(now, events);
+        self.fade_infamy(now, events);
         self.tire(now);
         self.mend(now);
         self.end_long_sleeps(now, events);
@@ -2339,7 +2341,7 @@ mod tests {
     }
 
     #[test]
-    fn the_clean_cannot_be_attacked_in_the_wilderness_and_nobody_can_in_a_haven() {
+    fn striking_the_clean_in_the_wilderness_earns_infamy_and_nobody_can_be_struck_in_a_haven() {
         let mut game = Game::new(1, &["Ash", "Bryn"]);
         assert_eq!(game.can_attack(ASH, BRYN), Err(Refusal::Haven));
         assert_eq!(game.can_attack(ASH, ASH), Err(Refusal::Yourself));
@@ -2348,11 +2350,12 @@ mod tests {
         game.apply(&Command::go(ASH, "north"), Tick::new(0), &mut events);
         assert_eq!(game.can_attack(ASH, BRYN), Err(Refusal::NotHere));
         game.apply(&Command::go(BRYN, "north"), Tick::new(0), &mut events);
-        assert_eq!(game.can_attack(ASH, BRYN), Err(Refusal::Unmarked));
+        assert!(!game.is_fair_game(ASH, BRYN));
 
         game.apply(&Command::attack(ASH, BRYN), Tick::new(30), &mut events);
-        assert_eq!(outcome(&events), Some(&Outcome::CannotAttack { target: BRYN, why: Refusal::Unmarked }));
-        assert_eq!(game.character(BRYN).unwrap().health(), 100);
+        assert!(events.contains(&Event::Character { who: ASH, outcome: Outcome::Infamy { infamy: content::INFAMY_PER_BLOW } }));
+        assert!(game.character(BRYN).unwrap().health() < 100);
+        assert!(game.is_fair_game(BRYN, ASH), "the one who struck first may be struck back without blame");
     }
 
     #[test]
@@ -2622,7 +2625,7 @@ mod tests {
             game.apply(&Command::go(who, "north"), Tick::new(0), &mut events);
         }
         assert_eq!(game.can_attack(ASH, BRYN), Ok(()));
-        assert_eq!(game.can_attack(BRYN, ASH), Err(Refusal::Unmarked), "the price is on one head only");
+        assert!(!game.is_fair_game(BRYN, ASH), "the price is on one head only");
 
         // Ash, who is the stronger, takes it, and the land marks Ash for it.
         hardened(&mut game, ASH, 40);
@@ -4374,7 +4377,7 @@ mod tests {
             set_down(game, ASH, wilds);
             set_down(game, COLE, wilds);
         }
-        assert_eq!(peace.can_attack(ASH, COLE), Err(Refusal::Unmarked));
+        assert!(!peace.is_fair_game(ASH, COLE));
         assert_eq!(war.can_attack(ASH, COLE), Ok(()));
         set_down(&mut war, ASH, brynsland);
         set_down(&mut war, COLE, brynsland);
