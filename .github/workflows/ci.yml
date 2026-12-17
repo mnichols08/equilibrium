@@ -38,8 +38,8 @@ jobs:
           mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Play the Godot game headless
         run: |
-          "$RUNNER_TEMP/godot" --headless --path godot --import
-          "$RUNNER_TEMP/godot" --headless --path godot --script res://tests/smoke.gd
+          timeout 300 "$RUNNER_TEMP/godot" --headless --path godot --import
+          timeout 300 "$RUNNER_TEMP/godot" --headless --path godot --script res://tests/smoke.gd
 
   web:
     runs-on: ubuntu-latest

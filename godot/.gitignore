@@ -1,3 +1,5 @@
-.godot/
+.godot/*
+# Tells Godot to load the game's rules at startup, so a fresh clone runs.
+!.godot/extension_list.cfg
 *.import
 shot.png
