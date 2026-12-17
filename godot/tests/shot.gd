@@ -10,9 +10,14 @@ func _initialize() -> void:
 	if args.size() > 0:
 		out = args[0]
 	var main: Control = load("res://main.tscn").instantiate()
+	main.autostart = "founded"
 	root.add_child(main)
 	await process_frame
-	main.play("east")
+	main.play("call Saltmarch")
+	for exit in main.scene.exits:
+		if exit.open:
+			main.play(exit.label)
+			break
 	main.play("gather")
 	main._speed.selected = 3
 	for second in 20:

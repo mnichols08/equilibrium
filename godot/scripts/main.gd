@@ -11,8 +11,17 @@ const LOG_LINES := 200
 const SPEEDS := [0, 1, 10, 60]
 const SPEED_NAMES := ["Paused", "1×", "10×", "60×"]
 
+## Headings for each group of choices, in the order the game sends them.
+const GROUPS := {
+	"work": "Work", "people": "Here", "spirit": "Spirit", "land": "Your land",
+	"trade": "Board", "faction": "Faction", "rest": "Rest", "view": "Look",
+}
+
 @export var seed := 1
 @export var bots := 3
+## Start straight away in this world ("founded" or "shoreline") without
+## the start screen. Tests use it.
+@export var autostart := ""
 
 var game: EquilibriumGame
 var scene: Dictionary = {}
@@ -23,7 +32,10 @@ var _description: Label
 var _status: Label
 var _pack: Label
 var _exits: HFlowContainer
-var _actions: HFlowContainer
+var _actions: VBoxContainer
+var _ask: ConfirmationDialog
+var _ask_line: LineEdit
+var _start: PanelContainer
 var _log: RichTextLabel
 var _line: LineEdit
 var _speed: OptionButton
@@ -31,16 +43,41 @@ var _clock: Timer
 
 
 func _ready() -> void:
-	game = EquilibriumGame.create(seed, bots)
 	_build_panel()
+	_build_ask()
 	map.place_clicked.connect(_go_to)
 	_clock = Timer.new()
 	_clock.wait_time = 1.0
 	_clock.timeout.connect(_on_second)
 	add_child(_clock)
-	_clock.start()
+	match autostart:
+		"founded":
+			start_founded("Wren", seed)
+		"shoreline":
+			start_shoreline(seed, bots)
+		_:
+			_build_start()
+
+
+## The full game: four founded lands, yours the first.
+func start_founded(name: String, world_seed: int) -> void:
+	_begin(EquilibriumGame.founded(world_seed, name))
+	_say(PackedStringArray(["You are the first founder. Name your land, raise your house, grow strong enough to cross the pass, and deal with the other lands on the Meeting Ground."]))
+
+
+## The Rocky Shoreline, one land, with bots for company.
+func start_shoreline(world_seed: int, company: int) -> void:
+	_begin(EquilibriumGame.create(world_seed, company))
+
+
+func _begin(started: EquilibriumGame) -> void:
+	game = started
+	if _start != null:
+		_start.queue_free()
+		_start = null
 	_say(PackedStringArray([game.look()]))
 	_refresh()
+	_clock.start()
 
 
 ## Sends a line, as if typed, and shows what came of it.
@@ -51,6 +88,8 @@ func play(line: String) -> void:
 
 
 func _on_second() -> void:
+	if game == null:
+		return
 	var seconds: int = SPEEDS[_speed.selected]
 	if seconds == 0:
 		return
@@ -80,8 +119,12 @@ func _refresh() -> void:
 		status += " · Taint %d%s" % [int(you.taint), " (marked)" if you.marked else ""]
 	_status.text = status
 	_pack.text = _describe_pack(you)
+	if you.afterlife != null:
+		_status.text += "\nIn the afterlife: practised to %d of the %d you need to live again" % [int(you.afterlife.level), int(you.afterlife.needed)]
+	if you.forgotten != null and not you.forgotten.unborn:
+		_status.text += "\nForgotten: %d of %d memories found" % [int(you.forgotten.memories), int(you.forgotten.needed)]
 	_fill_exits()
-	_fill_actions(you)
+	_fill_choices(JSON.parse_string(game.choices()))
 
 
 func _describe_pack(you: Dictionary) -> String:
@@ -101,28 +144,53 @@ func _describe_pack(you: Dictionary) -> String:
 func _fill_exits() -> void:
 	_clear(_exits)
 	for exit in scene.exits:
-		var button := _button("Go %s\n%s" % [exit.label, exit.to_name], exit.label)
+		var button := _button("Go %s\n%s" % [exit.label, exit.to_name], play.bind(exit.label))
 		button.disabled = not exit.open
 		_exits.add_child(button)
 
 
-func _fill_actions(you: Dictionary) -> void:
+## Every choice the game offers, under a heading per group. The game
+## decides what is possible; this only lays the buttons out.
+func _fill_choices(choices: Array) -> void:
 	_clear(_actions)
-	if you.can_gather:
-		_actions.add_child(_button("Gather", "gather"))
-	if you.can_take:
-		_actions.add_child(_button("Take", "take"))
-	if you.can_rite:
-		_actions.add_child(_button("Rite", "rite"))
-	_actions.add_child(_button("Inspect", "inspect"))
-	_actions.add_child(_button("Sleep" if not you.asleep else "Wake", "sleep" if not you.asleep else "wake"))
+	var row: HFlowContainer = null
+	var group := ""
+	for choice in choices:
+		if choice.group != group:
+			group = choice.group
+			var heading := Label.new()
+			heading.text = GROUPS.get(group, group.capitalize())
+			heading.add_theme_font_size_override("font_size", 12)
+			heading.modulate = Color(1, 1, 1, 0.6)
+			_actions.add_child(heading)
+			row = HFlowContainer.new()
+			_actions.add_child(row)
+		if choice.ask == null:
+			row.add_child(_button(choice.label, play.bind(choice.line)))
+		else:
+			row.add_child(_button(choice.label + "…", _ask_for.bind(choice.ask, choice.line)))
 
 
-func _button(text: String, line: String) -> Button:
+## Asks for the words a command needs, starting from the game's example.
+func _ask_for(question: String, example: String) -> void:
+	_ask.dialog_text = question
+	_ask_line.text = example
+	_ask.popup_centered(Vector2i(460, 0))
+	_ask_line.grab_focus()
+	_ask_line.caret_column = example.length()
+
+
+func _on_asked() -> void:
+	var line := _ask_line.text.strip_edges()
+	if not line.is_empty():
+		play(line)
+
+
+func _button(text: String, pressed: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(100, 0)
-	button.pressed.connect(play.bind(line))
+	button.pressed.connect(pressed)
 	return button
 
 
@@ -184,8 +252,13 @@ func _build_panel() -> void:
 	_pack = _label(column)
 	_exits = HFlowContainer.new()
 	column.add_child(_exits)
-	_actions = HFlowContainer.new()
-	column.add_child(_actions)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_actions = VBoxContainer.new()
+	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_actions)
 
 	_log = RichTextLabel.new()
 	_log.scroll_following = true
@@ -229,6 +302,64 @@ func _box(fill: Color, edge: Color) -> StyleBoxFlat:
 	box.set_corner_radius_all(6)
 	box.set_content_margin_all(6)
 	return box
+
+
+func _build_ask() -> void:
+	_ask = ConfirmationDialog.new()
+	_ask.title = "Equilibrium"
+	_ask_line = LineEdit.new()
+	_ask.add_child(_ask_line)
+	_ask.register_text_enter(_ask_line)
+	_ask.confirmed.connect(_on_asked)
+	add_child(_ask)
+
+
+## The start screen: which world to play.
+func _build_start() -> void:
+	_start = PanelContainer.new()
+	_start.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_start.theme = _light_theme()
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color("f6f1e4")
+	look.set_border_width_all(1)
+	look.border_color = Color("3d3a34")
+	look.set_corner_radius_all(10)
+	look.set_content_margin_all(24)
+	_start.add_theme_stylebox_override("panel", look)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(420, 0)
+	column.add_theme_constant_override("separation", 12)
+	_start.add_child(column)
+	var title := Label.new()
+	title.text = "EQUILIBRIUM"
+	title.add_theme_font_size_override("font_size", 26)
+	column.add_child(title)
+	var about := _label(column)
+	about.text = "A world that remembers how you treated it. The full game is four founded lands: yours, and three founded by others, peaceful, warlike and aloof."
+	var name_line := LineEdit.new()
+	name_line.placeholder_text = "Your name"
+	name_line.text = "Wren"
+	column.add_child(name_line)
+	var seed_line := SpinBox.new()
+	seed_line.prefix = "World seed"
+	seed_line.max_value = 1000000
+	seed_line.value = seed
+	column.add_child(seed_line)
+	var founded := Button.new()
+	founded.text = "Found a land (the full game)"
+	founded.pressed.connect(func(): start_founded(_first_word(name_line.text), int(seed_line.value)))
+	column.add_child(founded)
+	var shore := Button.new()
+	shore.text = "The Rocky Shoreline (one land, %d bots)" % bots
+	shore.pressed.connect(func(): start_shoreline(int(seed_line.value), bots))
+	column.add_child(shore)
+	add_child(_start)
+
+
+## Names are one word in the world; keep the first, or a default.
+func _first_word(text: String) -> String:
+	var words := text.strip_edges().split(" ", false)
+	return words[0] if words.size() > 0 else "Wren"
 
 
 func _label(parent: Node) -> Label:

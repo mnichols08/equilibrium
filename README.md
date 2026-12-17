@@ -115,14 +115,16 @@ cargo build -p eq-godot
 godot --path godot            # or open godot/project.godot in the editor
 ```
 
-Click a place next door to walk there, use the buttons, or type any command you would type in the terminal. The world goes on while you stand still: pick its speed (paused, 1×, 10× or 60×) at the top of the panel.
+The start screen offers two worlds. **Found a land** is the full game: four founded lands, yours the first, with three bot founders (peaceful, warlike, aloof), the friends they invite, and four strangers who arrive unborn at the River of Souls. Every rule is in play there: pacts on the Meeting Ground and the world's balance, eras, bloodlines with their gifts and wounds, houses, factions, bounties, escorts, graves, the afterlife and the Behemoth. **The Rocky Shoreline** is the one hand-built land, with bots for company.
+
+Click a place next door to walk there, press what you want to do, or type any command you would type in the terminal. The buttons come from the rules (`eq_game::choices`): every line a player could type where they stand is tried on a copy of the world, and offered only if the world would allow it. Commands that need words (naming your land, a trade, a bounty) open a prompt with an example to edit. The world goes on while you stand still: pick its speed (paused, 1×, 10× or 60×) at the top of the panel.
 
 | Part | Job |
 | --- | --- |
-| `crates/eq-godot` | `EquilibriumGame`, the game as a Godot class: `create(seed, bots)`, `input(line)`, `pass(seconds)`, `scene()` (the same JSON the browser draws), `look()`. |
+| `crates/eq-godot` | `EquilibriumGame`, the game as a Godot class: `founded(seed, name)`, `create(seed, bots)`, `input(line)`, `pass(seconds)`, `scene()` (the same JSON the browser draws), `choices()` (what you could do now, as JSON), `look()`. |
 | `godot/scripts/map.gd` | The land from above, drawn from the scene. Tiles are coloured by wear; click a neighbour to walk there. |
-| `godot/scripts/main.gd` | The panel (where you are, the land, your pack, exits and actions, the log, a command line) and the clock that lets time pass. |
-| `godot/tests/smoke.gd` | Plays the real main scene headless: walks, clicks, gathers, lets time run and checks the game still replays. CI runs it. |
+| `godot/scripts/main.gd` | The start screen, the panel (where you are, the land, your pack, exits, every choice under its heading, prompts, the log, a command line) and the clock that lets time pass. |
+| `godot/tests/smoke.gd` | Plays the real main scene headless in both worlds: walks, clicks, gathers, answers a prompt to name a land, checks every choice is a button, lets time run and checks the game still replays. CI runs it. |
 | `godot/tests/shot.gd` | Draws the scene for a moment and saves a screenshot. |
 
 ## Crates

@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 use eq_clock::{Duration, Tick};
 use eq_events::{replay, Events, OutOfOrder, Session};
 
-use crate::bots::{Bots, Plan};
+use crate::bots::{Bots, Plan, Policy, Stance};
 use crate::seat::{interpret, Request};
 use crate::{narrate, Action, CharacterId, Command, Event, Game, Outcome};
 
@@ -29,6 +29,15 @@ pub struct Reply {
     pub quit: bool,
 }
 
+/// The other founders of a founded world, each of a different temper.
+/// Lands take the bloodlines in turn: the player's is Tidal, then Covenant,
+/// Ash and Stone.
+const FOUNDERS: [(&str, Stance); 3] = [("Bryn", Stance::Peaceful), ("Cole", Stance::Warlike), ("Dara", Stance::Aloof)];
+/// The friends each bot founder invites into their land.
+const FRIENDS: [&str; 3] = ["Edda", "Fenn", "Gale"];
+/// Who arrives once every land is founded, and so begins unborn.
+const STRANGERS: [&str; 4] = ["Ilse", "Joss", "Kell", "Lund"];
+
 /// Names for the bots that keep a player company, in order.
 const COMPANIONS: [&str; 8] = ["Ash", "Bryn", "Cole", "Dara", "Eli", "Fen", "Gil", "Hale"];
 
@@ -37,9 +46,8 @@ const COMPANIONS: [&str; 8] = ["Ash", "Bryn", "Cole", "Dara", "Eli", "Fen", "Gil
 pub struct Solo {
     seed: u64,
     company: usize,
-    /// Whether the world is a territory made from the seed, not the
-    /// hand-built Rocky Shoreline.
-    generated: bool,
+    /// Which world this is.
+    kind: Kind,
     session: Session<Game>,
     bots: Bots,
 }
@@ -58,13 +66,47 @@ impl Solo {
     /// careful, with a greedy one among every four.
     pub fn with_company(seed: u64, company: usize) -> Self {
         let crew = Plan::company(company).into_iter().enumerate().map(|(index, plan)| (companion_id(index), plan));
-        Self { seed, company, generated: false, session: Session::new(fresh_world(seed, company, false)), bots: Bots::new(crew) }
+        Self { seed, company, kind: Kind::Shoreline, session: Session::new(fresh_world(seed, company, Kind::Shoreline)), bots: Bots::new(crew) }
     }
 
     /// Starts a game alone in a territory made from `seed`: a haven and
     /// nine places to work, laid out differently for every seed.
     pub fn in_generated_territory(seed: u64) -> Self {
-        Self { seed, company: 0, generated: true, session: Session::new(fresh_world(seed, 0, true)), bots: Bots::new([]) }
+        Self { seed, company: 0, kind: Kind::Generated, session: Session::new(fresh_world(seed, 0, Kind::Generated)), bots: Bots::new([]) }
+    }
+
+    /// Starts a world of four founded lands with the player as the first
+    /// founder, under `name`. Three bots found the others (one peaceful,
+    /// one warlike, one aloof) and each invites a friend; four strangers
+    /// arrive once every land is founded, and so begin unborn at the River
+    /// of Souls. Every rule of the full game is in play: pacts and the
+    /// world's balance, eras, bloodlines, houses, factions, the Behemoth.
+    pub fn founded(seed: u64, name: &str) -> Self {
+        let id = |index: usize| CharacterId::new(index as u64);
+        let mut arrivals = alloc::vec![Command::join(id(0), name)];
+        let mut crew = Vec::new();
+        for (index, (founder, stance)) in FOUNDERS.into_iter().enumerate() {
+            arrivals.push(Command::join(id(index + 1), founder));
+            crew.push((id(index + 1), Plan::founder(stance)));
+        }
+        let first_friend = FOUNDERS.len() + 1;
+        for (index, friend) in FRIENDS.into_iter().enumerate() {
+            arrivals.push(Command::invite(id(index + 1), friend));
+            arrivals.push(Command::join(id(first_friend + index), friend));
+            // One greedy friend, to give the lands someone to mark.
+            let plan = if index == FRIENDS.len() - 1 { Plan::roam(Policy::Greedy) } else { Plan::traveller() };
+            crew.push((id(first_friend + index), plan));
+        }
+        for (index, stranger) in STRANGERS.into_iter().enumerate() {
+            let who = id(first_friend + FRIENDS.len() + index);
+            arrivals.push(Command::join(who, stranger));
+            crew.push((who, Plan::roam(Policy::Careful).as_warden()));
+        }
+        let mut session = Session::new(fresh_world(seed, 0, Kind::Founded));
+        for command in arrivals {
+            session.submit(Tick::ZERO, command).expect("everyone arrives at the start");
+        }
+        Self { seed, company: 0, kind: Kind::Founded, session, bots: Bots::new(crew) }
     }
 
     /// The world as it stands.
@@ -102,7 +144,7 @@ impl Solo {
     /// Replays the command log from scratch and says whether it rebuilds
     /// exactly this world.
     pub fn replays_identically(&self) -> bool {
-        let (rebuilt, _) = replay(fresh_world(self.seed, self.company, self.generated), self.session.log(), self.now());
+        let (rebuilt, _) = replay(fresh_world(self.seed, self.company, self.kind), self.session.log(), self.now());
         &rebuilt == self.game()
     }
 
@@ -190,14 +232,29 @@ const fn companion_id(index: usize) -> CharacterId {
     CharacterId::new(index as u64 + 1)
 }
 
+/// Which world a solo game is played in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    /// The hand-built Rocky Shoreline, with company.
+    Shoreline,
+    /// A territory made from the seed, alone.
+    Generated,
+    /// Four founded lands, the player's among them. Everyone arrives by
+    /// the commands at the start of the log.
+    Founded,
+}
+
 /// The world a game starts from: the player, then their company.
-fn fresh_world(seed: u64, company: usize, generated: bool) -> Game {
+fn fresh_world(seed: u64, company: usize, kind: Kind) -> Game {
+    if kind == Kind::Founded {
+        return Game::new_world(seed, FOUNDERS.len() + 1, &[]);
+    }
     let strangers: Vec<String> = (COMPANIONS.len()..company).map(|index| format!("Stranger {}", index + 1)).collect();
     let names: Vec<&str> = core::iter::once("You")
         .chain(COMPANIONS.into_iter().take(company))
         .chain(strangers.iter().map(String::as_str))
         .collect();
-    if generated {
+    if kind == Kind::Generated {
         Game::in_territory(seed, &names, crate::territory::generate(seed))
     } else {
         Game::new(seed, &names)
@@ -226,6 +283,22 @@ fn in_order(result: Result<Events<Game>, OutOfOrder>) -> Events<Game> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Zone;
+
+    #[test]
+    fn a_founded_world_has_four_lands_with_the_player_founding_the_first() {
+        let mut solo = Solo::founded(7, "Wren");
+        let game = solo.game();
+        let founded = game.zones().iter().filter(|zone| zone.founder.is_some()).count();
+        assert_eq!(founded, 4);
+        assert_eq!(game.zone_of(Solo::YOU).and_then(|zone| zone.founder), Some(Solo::YOU));
+        let unborn = game.characters().filter(|(_, who)| who.forgotten().is_some_and(|forgotten| forgotten.unborn)).count();
+        assert_eq!(unborn, STRANGERS.len(), "strangers arrive once every land is taken");
+        solo.handle("call Saltmarch");
+        solo.handle("wait 1h");
+        assert_eq!(solo.game().zone_of(Solo::YOU).and_then(Zone::name), Some("Saltmarch"));
+        assert!(solo.replays_identically());
+    }
 
     #[test]
     fn time_passed_by_a_client_clock_is_the_same_as_waiting() {
