@@ -11,6 +11,8 @@
 
 use alloc::vec::Vec;
 
+use eq_clock::Tick;
+
 use crate::character::CharacterId;
 use crate::content::MOST_CONTRACTS_EACH;
 use crate::types::Resource;
@@ -45,6 +47,9 @@ pub struct Contract {
     pub give: Lot,
     /// What accepting costs.
     pub want: Lot,
+    /// When it comes down if nobody has accepted it.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub until: Tick,
 }
 
 /// Why a trade at the board was not allowed.
@@ -161,11 +166,22 @@ impl Board {
 
     /// Pins up a contract. The caller has already taken `give` from the
     /// poster's pack.
-    pub(crate) fn post(&mut self, by: CharacterId, give: Lot, want: Lot) -> ContractId {
+    pub(crate) fn post(&mut self, by: CharacterId, give: Lot, want: Lot, now: Tick) -> ContractId {
         let id = ContractId::new(self.next);
         self.next += 1;
-        self.contracts.push(Contract { id, by, give, want });
+        self.contracts.push(Contract { id, by, give, want, until: now + crate::content::CONTRACT_LASTS });
         id
+    }
+
+    /// Takes down every contract whose time is up by `now`, holding what
+    /// each held for its poster to collect. Returns them.
+    pub(crate) fn expire(&mut self, now: Tick) -> Vec<Contract> {
+        let (ended, kept): (Vec<Contract>, Vec<Contract>) = self.contracts.iter().partition(|contract| contract.until <= now);
+        self.contracts = kept;
+        for contract in &ended {
+            self.hold_for(contract.by, contract.give);
+        }
+        ended
     }
 
     /// Takes a contract down and returns it.
@@ -209,12 +225,12 @@ mod tests {
     #[test]
     fn contracts_are_numbered_in_order_and_never_renumbered() {
         let mut board = Board::new();
-        let first = board.post(ASH, lot(Resource::Ore, 10), lot(Resource::Kelp, 30));
-        let second = board.post(BRYN, lot(Resource::Kelp, 5), lot(Resource::Ore, 1));
+        let first = board.post(ASH, lot(Resource::Ore, 10), lot(Resource::Kelp, 30), Tick::ZERO);
+        let second = board.post(BRYN, lot(Resource::Kelp, 5), lot(Resource::Ore, 1), Tick::ZERO);
         assert_eq!((first.get(), second.get()), (0, 1));
         assert_eq!(board.take_down(first).map(|contract| contract.by), Some(ASH));
         assert_eq!(board.take_down(first), None);
-        assert_eq!(board.post(ASH, lot(Resource::Ore, 1), lot(Resource::Kelp, 1)).get(), 2);
+        assert_eq!(board.post(ASH, lot(Resource::Ore, 1), lot(Resource::Kelp, 1), Tick::ZERO).get(), 2);
         assert_eq!(board.contracts().iter().map(|contract| contract.id.get()).collect::<Vec<_>>(), [1, 2]);
     }
 
@@ -226,7 +242,7 @@ mod tests {
         assert_eq!(board.may_post(ASH, ore, lot(Resource::Kelp, 0)), Err(TradeRefusal::Empty));
         for _ in 0..MOST_CONTRACTS_EACH {
             assert_eq!(board.may_post(ASH, ore, kelp), Ok(()));
-            board.post(ASH, ore, kelp);
+            board.post(ASH, ore, kelp, Tick::ZERO);
         }
         assert_eq!(board.may_post(ASH, ore, kelp), Err(TradeRefusal::TooMany));
         assert_eq!(board.may_post(BRYN, ore, kelp), Ok(()));
@@ -243,4 +259,17 @@ mod tests {
         assert_eq!(board.collect(ASH), [2, 0, 42, 0, 0, 0, 0, 0, 0]);
         assert_eq!(board.collect(ASH), [0; Resource::ALL.len()]);
     }
+
+    #[test]
+    fn a_contract_nobody_takes_comes_down_and_its_goods_wait_for_the_poster() {
+        let mut board = Board::default();
+        let id = board.post(ASH, lot(Resource::Ore, 10), lot(Resource::Kelp, 30), Tick::new(100));
+        let lasts = crate::content::CONTRACT_LASTS.as_ticks();
+        assert!(board.expire(Tick::new(100 + lasts - 1)).is_empty());
+        let ended = board.expire(Tick::new(100 + lasts));
+        assert_eq!(ended.iter().map(|contract| contract.id).collect::<Vec<_>>(), [id]);
+        assert!(board.contracts().is_empty());
+        assert_eq!(board.owed_to(ASH)[Resource::Ore.index()], 10);
+    }
+
 }

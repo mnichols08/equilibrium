@@ -913,3 +913,7 @@ pub const ASCENSION_LASTS: Duration = Duration::hours(1);
 pub const ASCENDED_STRIKE_PERCENT: u32 = 125;
 /// ...and take this much of every blow, in percent.
 pub const ASCENDED_GUARD_PERCENT: u32 = 75;
+
+/// A contract nobody has accepted comes down after this long, and what it
+/// held waits at the board for its poster to collect.
+pub const CONTRACT_LASTS: Duration = Duration::days(2);
