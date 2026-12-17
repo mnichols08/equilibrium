@@ -123,6 +123,7 @@ pub fn parse(line: &str) -> Input {
         "truce" => Input::Do(Action::Deal { with: given.into(), dealing: Dealing::Truce }),
         "raise" | "build" => Input::Do(Action::Raise),
         "rite" | "mend" => Input::Do(Action::Rite),
+        "commune" | "ancestral" => Input::Do(Action::Commune),
         "tend" | "vigil" => match rest {
             Some(name) => Input::Tend(name.into()),
             None => Input::Unknown("Tend whom? Try \"tend bryn\".".into()),

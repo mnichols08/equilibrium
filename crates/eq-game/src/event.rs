@@ -473,6 +473,17 @@ pub enum Outcome {
         /// The health it took.
         harm: u32,
     },
+    /// They added their voice to an Ancestral Rite.
+    Communed {
+        /// How many bloodlines the rite holds now.
+        bloodlines: usize,
+    },
+    /// An Ancestral Rite they were in was completed: the land's dead are
+    /// laid to rest, and it cost them.
+    AncestralDone {
+        /// The corruption lifted from the land.
+        lifted: i64,
+    },
     /// Striking someone who was not fair game earned them infamy.
     Infamy {
         /// How much they have now.
@@ -675,6 +686,8 @@ impl Outcome {
             | Self::Withdrew { .. }
             | Self::Collected { .. }
             | Self::CaveIn { .. }
+            | Self::Communed { .. }
+            | Self::AncestralDone { .. }
             | Self::Infamy { .. }
             | Self::Outlawed { .. }
             | Self::Pardoned { .. }

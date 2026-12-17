@@ -65,6 +65,9 @@ Commands:
   truce <land>         leave an alliance, or offer to end a war
   rite                 begin a Restoration Rite over the deposit here, or
                        answer one someone else has begun
+  commune              at a land's shrine, call on the ancestors with people of
+                       other bloodlines: three together lay the land's dead to
+                       rest, at a price to each of you
   tend <name>          look after someone asleep here, so they last longer
                        (a day each time, two from their own land's people)
   board                at camp, read the Contract Board and its bounties
@@ -410,6 +413,15 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         Outcome::CannotRite { why: RiteRefusal::NoNeed } => "The ground here is not hard pressed enough to need a rite.".into(),
         Outcome::CannotRite { why: RiteRefusal::Marked } => "The land will not answer you while it has you marked.".into(),
         Outcome::CannotRite { why: RiteRefusal::Warded } => "A ward already lies on this place.".into(),
+        Outcome::CannotRite { why: RiteRefusal::NotAtShrine } => "The ancestors are called at a land's shrine, in its haven.".into(),
+        Outcome::CannotRite { why: RiteRefusal::AlreadyJoined } => "Your voice is already in the rite. Wait for others to join it.".into(),
+        Outcome::Communed { bloodlines } => format!(
+            "You call on the ancestors. {bloodlines} of the {} bloodlines needed have joined; the rest have five minutes to answer (commune).",
+            crate::content::ANCESTRAL_BLOODLINES
+        ),
+        Outcome::AncestralDone { lifted } => format!(
+            "The voices of many bloods rise together, and the land's dead are laid to rest ({lifted} lifted). It takes its price from you: your strength, your rest and half your ectoplasm."
+        ),
         Outcome::RiteBegun => "You begin the rite. It needs a second voice: someone here must answer it soon.".into(),
         Outcome::RiteDone { with } => format!(
             "You answer {}'s rite. The ground eases, some of what was taken comes back, and a ward settles over the place.",

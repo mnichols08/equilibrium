@@ -73,6 +73,10 @@ pub enum RiteRefusal {
     Marked,
     /// A ward already lies on this place.
     Warded,
+    /// An Ancestral Rite is held at a land's shrine, in its haven.
+    NotAtShrine,
+    /// Their voice is already in the rite.
+    AlreadyJoined,
 }
 
 /// Why a sleeper could not be tended.

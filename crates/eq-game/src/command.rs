@@ -73,6 +73,10 @@ pub enum Action {
     /// Take part in a Restoration Rite over the deposit here. One
     /// person begins it; a second, answering in time, completes it.
     Rite,
+    /// At a land's shrine, add your voice to an Ancestral Rite. When enough
+    /// bloodlines have joined, all the dead have cost the land is lifted,
+    /// and every voice pays for it.
+    Commune,
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
