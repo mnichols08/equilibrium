@@ -8,6 +8,7 @@ var failures := 0
 
 func _initialize() -> void:
 	var main: Control = load("res://main.tscn").instantiate()
+	main.autostart = "shoreline"
 	root.add_child(main)
 	await process_frame
 
@@ -36,6 +37,9 @@ func _initialize() -> void:
 	check(main.game.now() == before + 60, "the world goes on while you stand still")
 	check(main.game.replays_identically(), "the whole game replays from its log")
 
+	main.queue_free()
+	await _founded_world()
+
 	await process_frame
 	print("smoke: %s" % ("ok" if failures == 0 else "%d failed" % failures))
 	quit(1 if failures > 0 else 0)
@@ -45,3 +49,36 @@ func check(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1
 		printerr("FAILED: " + what)
+
+
+## The full game: a founder's choices, a prompt answered, time running.
+func _founded_world() -> void:
+	var main: Control = load("res://main.tscn").instantiate()
+	main.autostart = "founded"
+	root.add_child(main)
+	await process_frame
+
+	var choices: Array = JSON.parse_string(main.game.choices())
+	var naming := choices.filter(func(choice): return choice.line == "call ")
+	check(naming.size() == 1 and naming[0].ask != null, "a founder is asked to name the land")
+	check(choices.any(func(choice): return choice.group == "view"), "views are always offered")
+	check(not choices.any(func(choice): return choice.line == "gather"), "there is nothing to gather in the haven")
+
+	main._ask_for(naming[0].ask, naming[0].line)
+	main._ask_line.text = "call Saltmarch"
+	main._on_asked()
+	check(main.scene.land == "Saltmarch", "answering the prompt names the land")
+	choices = JSON.parse_string(main.game.choices())
+	check(not choices.any(func(choice): return choice.line == "call "), "a land is named once")
+
+	var buttons := 0
+	for row in main._actions.get_children():
+		buttons += row.get_child_count() if row is HFlowContainer else 0
+	check(buttons == choices.size(), "every choice is a button")
+
+	main._speed.selected = 3
+	for minute in 30:
+		main._on_second()
+	check(main.game.now() >= 1800, "half an hour of a founded world passes")
+	check(main.game.replays_identically(), "the founded world replays from its log")
+	main.queue_free()

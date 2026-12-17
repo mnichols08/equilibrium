@@ -566,6 +566,116 @@ pub enum Outcome {
     },
 }
 
+impl Outcome {
+    /// Whether this is the world saying no: the action was not taken, and
+    /// nothing changed but the telling of it.
+    ///
+    /// Every outcome is named here, so a new one must be placed on one
+    /// side or the other before the game builds.
+    pub const fn is_refusal(&self) -> bool {
+        match self {
+            Self::CannotFound { .. }
+            | Self::CannotBury { .. }
+            | Self::NoSuchExit { .. }
+            | Self::ExitClosed { .. }
+            | Self::Busy { .. }
+            | Self::NothingToGather { .. }
+            | Self::TooSparse { .. }
+            | Self::NoShade { .. }
+            | Self::Bodiless { .. }
+            | Self::NotDead { .. }
+            | Self::CannotAttack { .. }
+            | Self::NoSuchCreature { .. }
+            | Self::CannotReturn { .. }
+            | Self::NothingToRemember { .. }
+            | Self::NotForgotten { .. }
+            | Self::CannotName { .. }
+            | Self::CannotDeal { .. }
+            | Self::Warded { .. }
+            | Self::CannotRite { .. }
+            | Self::CannotTend { .. }
+            | Self::CannotTrade { .. }
+            | Self::NoGrave { .. }
+            | Self::NothingToTake { .. }
+            | Self::Asleep { .. }
+            | Self::NotAsleep { .. }
+            | Self::CannotRob { .. }
+            | Self::CannotSwear { .. } => true,
+            Self::Joined { .. }
+            | Self::Founded { .. }
+            | Self::LandNamed { .. }
+            | Self::HouseNamed { .. }
+            | Self::Invited { .. }
+            | Self::Unborn { .. }
+            | Self::Buried { .. }
+            | Self::WasBuried { .. }
+            | Self::Moved { .. }
+            | Self::Gathered { .. }
+            | Self::SkillRose { .. }
+            | Self::AttributeRose { .. }
+            | Self::Practised { .. }
+            | Self::CameToRiver { .. }
+            | Self::Sparred { .. }
+            | Self::Drew { .. }
+            | Self::SpiritRose { .. }
+            | Self::Struck { .. }
+            | Self::Hurt { .. }
+            | Self::HitCreature { .. }
+            | Self::Slew { .. }
+            | Self::Battered { .. }
+            | Self::Mauled { .. }
+            | Self::BodyRose { .. }
+            | Self::RelicSealed { .. }
+            | Self::Died { .. }
+            | Self::Reborn { .. }
+            | Self::Stirred { .. }
+            | Self::WentDormant { .. }
+            | Self::Remembered { .. }
+            | Self::BloodlineNamed { .. }
+            | Self::HouseRaised { .. }
+            | Self::Offered { .. }
+            | Self::WasOffered { .. }
+            | Self::Named { .. }
+            | Self::Redeemed { .. }
+            | Self::Faded { .. }
+            | Self::RiteBegun { .. }
+            | Self::RiteDone { .. }
+            | Self::RiteAnswered { .. }
+            | Self::Tended { .. }
+            | Self::DugUp { .. }
+            | Self::Unearthed { .. }
+            | Self::GraveRobbed { .. }
+            | Self::Hiring { .. }
+            | Self::Guarding { .. }
+            | Self::Guarded { .. }
+            | Self::EscortOver { .. }
+            | Self::EscortDone { .. }
+            | Self::GuardLost { .. }
+            | Self::BountyPosted { .. }
+            | Self::Hunted { .. }
+            | Self::BountyEarned { .. }
+            | Self::Posted { .. }
+            | Self::Accepted { .. }
+            | Self::Filled { .. }
+            | Self::Withdrew { .. }
+            | Self::Collected { .. }
+            | Self::Took { .. }
+            | Self::LayDown { .. }
+            | Self::Woke { .. }
+            | Self::Stole { .. }
+            | Self::Robbed { .. }
+            | Self::StandingChanged { .. }
+            | Self::CharterOpened { .. }
+            | Self::Signed { .. }
+            | Self::Gave { .. }
+            | Self::Claimed { .. }
+            | Self::Forsook { .. }
+            | Self::BeganBreaking { .. }
+            | Self::BrokeMarker { .. } => false,
+        }
+    }
+}
+
 /// Something that happened in the world.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {

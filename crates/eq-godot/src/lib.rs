@@ -10,9 +10,14 @@
 //! var game := EquilibriumGame.create(1, 3)   # seed, bots for company
 //! var lines := game.input("north")           # what happened
 //! var scene: Dictionary = JSON.parse_string(game.scene())
+//! var choices: Array = JSON.parse_string(game.choices())   # what you could do
 //! ```
+//!
+//! `EquilibriumGame.founded(seed, name)` plays the full game instead: four
+//! founded lands, yours the first, with bot founders, friends and strangers.
 
 use eq_clock::Duration;
+use eq_game::choices::choices;
 use eq_game::Solo;
 use eq_scene::Scene;
 use godot::prelude::*;
@@ -46,6 +51,21 @@ impl EquilibriumGame {
     #[func]
     fn create(seed: i64, bots: i64) -> Gd<Self> {
         Gd::from_object(Self::playing(Solo::with_company(seed.unsigned_abs(), usize::try_from(bots).unwrap_or(0))))
+    }
+
+    /// Starts a world of four founded lands with the player, called `name`,
+    /// as the first founder. Every rule of the full game is in play.
+    #[func]
+    fn founded(seed: i64, name: GString) -> Gd<Self> {
+        Gd::from_object(Self::playing(Solo::founded(seed.unsigned_abs(), &name.to_string())))
+    }
+
+    /// Everything the player could do now, as JSON: an array of
+    /// `{label, line, ask, group}`. Send `line` with [`input`](Self::input);
+    /// when `ask` is set, ask the player that and let them edit `line` first.
+    #[func]
+    fn choices(&self) -> GString {
+        GString::from(&self.choices_json())
     }
 
     /// Handles one line of input, exactly as the terminal would, and returns
@@ -93,6 +113,10 @@ impl EquilibriumGame {
         Self { solo }
     }
 
+    fn choices_json(&self) -> String {
+        serde_json::to_string(&choices(self.solo.game(), Solo::YOU, self.solo.now())).expect("choices are plain data")
+    }
+
     /// The scene as JSON, or nothing.
     fn scene_json(&self) -> String {
         Scene::of(self.solo.game(), Solo::YOU, self.solo.now()).map(|scene| scene.to_json()).unwrap_or_default()
@@ -101,4 +125,20 @@ impl EquilibriumGame {
 
 fn lines(lines: Vec<String>) -> PackedStringArray {
     lines.iter().map(GString::from).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choices_in_a_founded_world_are_quick_enough_to_ask_every_second() {
+        let mut solo = Solo::founded(7, "Wren");
+        solo.handle("wait 6h");
+        let started = std::time::Instant::now();
+        let offered = choices(solo.game(), Solo::YOU, solo.now());
+        let took = started.elapsed();
+        eprintln!("{} choices in {took:?}", offered.len());
+        assert!(took.as_millis() < 250, "{took:?}");
+    }
 }

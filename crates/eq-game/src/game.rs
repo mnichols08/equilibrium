@@ -756,6 +756,16 @@ impl Game {
         self.zones.iter().position(|zone| zone.contains(place)).unwrap_or(0)
     }
 
+    /// Whether the world would let `command` be done at `now`: it is tried
+    /// on a copy, and allowed unless the one acting is refused. Nothing in
+    /// this world changes.
+    pub fn allows(&self, command: &Command, now: Tick) -> bool {
+        let mut trial = self.clone();
+        let mut events = Vec::new();
+        World::apply(&mut trial, command, now, &mut events);
+        !events.iter().any(|event| matches!(event, Event::Character { who, outcome } if *who == command.who && outcome.is_refusal()))
+    }
+
     /// Whether `who` may tend `target` at `now`.
     pub fn can_tend(&self, who: CharacterId, target: CharacterId, now: Tick) -> Result<(), TendRefusal> {
         if who == target {

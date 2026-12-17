@@ -16,6 +16,7 @@ missing_docs = "warn"
 
 [dependencies]
 eq-clock = { path = "../eq-clock" }
-eq-game = { path = "../eq-game" }
+eq-game = { path = "../eq-game", features = ["serde"] }
 eq-scene = { path = "../eq-scene" }
 godot = "0.5.6"
+serde_json = "1"

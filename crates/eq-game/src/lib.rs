@@ -32,6 +32,7 @@ extern crate alloc;
 pub mod balance;
 pub mod bloodline;
 pub mod board;
+pub mod choices;
 pub mod bots;
 mod character;
 pub mod combat;
