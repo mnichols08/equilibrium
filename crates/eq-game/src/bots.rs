@@ -719,7 +719,7 @@ fn burial_duty(game: &Game, bot: &Bot) -> Option<Command> {
     };
     let our_own_doing = |by: crate::Cause| match by {
         crate::Cause::Character(killer) => game.character(killer).is_some_and(|killer| ours(killer.home())),
-        crate::Cause::Creature(_) | crate::Cause::LongSleep => false,
+        crate::Cause::Creature(_) | crate::Cause::LongSleep | crate::Cause::Ascension => false,
     };
     let (friend, _) = game.bodies_at(me.place()).find(|(who, body)| {
         *who != bot.who && ours(body.home()) && body.death().is_some_and(|death| !death.risen && !our_own_doing(death.by))

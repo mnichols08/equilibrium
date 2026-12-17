@@ -37,6 +37,7 @@ use crate::zone::{Epitaph, Weather, Zone};
 use crate::faction::Factions;
 
 mod ancestral;
+mod ascension;
 mod behemoth;
 mod haunting;
 mod infamy;
@@ -1093,6 +1094,7 @@ impl Game {
             Action::Bury(target) => self.bury(index, *target, now, outcomes, events),
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
+            Action::Ascend => self.ascend(index, now, outcomes, events),
             Action::Tend(target) => self.tend(index, *target, now, outcomes),
             Action::Post { give, want } => self.post(index, *give, *want, now, outcomes),
             Action::Accept(id) => self.accept(index, *id, now, outcomes, events),

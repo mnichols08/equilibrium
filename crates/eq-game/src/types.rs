@@ -203,6 +203,9 @@ pub enum Passing {
     /// The body died in its sleep, unattended. There is nothing to go
     /// back to: the spirit must redeem itself or fade.
     Forgotten,
+    /// They gave up their body entirely to bless their land: nothing is
+    /// left of it, and the next life remembers this one.
+    Ascended,
 }
 
 /// What killed someone.
@@ -215,6 +218,8 @@ pub enum Cause {
     LongSleep,
     /// A creature.
     Creature(crate::creature::Being),
+    /// They gave their life to bless their land.
+    Ascension,
 }
 
 /// A resource node and what it gives.

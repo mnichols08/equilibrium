@@ -110,6 +110,9 @@ pub struct Zone {
     /// when.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) communing: Vec<(CharacterId, Bloodline, Tick)>,
+    /// Until when someone's ascension blesses the land.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) blessed_until: Option<Tick>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -145,6 +148,7 @@ impl Zone {
             bloodline: Bloodline::Tidal,
             biome: Some(Biome::Shoreline),
             communing: Vec::new(),
+            blessed_until: None,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),
@@ -207,6 +211,11 @@ impl Zone {
     /// The bloodline of those first born in this land.
     pub const fn bloodline(&self) -> Bloodline {
         self.bloodline
+    }
+
+    /// Whether someone's ascension blesses the land at `now`.
+    pub fn is_blessed(&self, now: Tick) -> bool {
+        self.blessed_until.is_some_and(|until| now < until)
     }
 
     /// What kind of country it is, if it is a land at all.

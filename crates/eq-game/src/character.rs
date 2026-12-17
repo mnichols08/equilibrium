@@ -351,6 +351,11 @@ impl Character {
         self.death.as_ref()
     }
 
+    /// Their death, to be changed.
+    pub(crate) const fn death_mut(&mut self) -> Option<&mut Death> {
+        self.death.as_mut()
+    }
+
     /// The character's state as a forgotten spirit, if they are one.
     pub const fn forgotten(&self) -> Option<&Forgotten> {
         self.forgotten.as_ref()

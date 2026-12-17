@@ -905,3 +905,11 @@ pub const MANIFEST_STRIKES: u32 = 40;
 pub const MANIFEST_EVERY: Duration = Duration::days(1);
 /// ...at this cost.
 pub const MANIFEST_COST: u64 = 100;
+
+/// Ascension (`game::ascension`): someone who gives their life at their
+/// land's shrine, or before the Behemoth, blesses the land this long...
+pub const ASCENSION_LASTS: Duration = Duration::hours(1);
+/// ...in which its people, and their allies, strike this hard...
+pub const ASCENDED_STRIKE_PERCENT: u32 = 125;
+/// ...and take this much of every blow, in percent.
+pub const ASCENDED_GUARD_PERCENT: u32 = 75;
