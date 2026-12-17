@@ -77,6 +77,15 @@ pub enum Action {
     /// bloodlines have joined, all the dead have cost the land is lifted,
     /// and every voice pays for it.
     Commune,
+    /// As a Wandering Phantom or higher, leave a sign where you stand that
+    /// the living will notice.
+    Beckon,
+    /// As a Spirit Sentinel or higher, shield someone living here from the
+    /// next blows that land on them.
+    Shield(CharacterId),
+    /// As an Ancestral Aspect, take a body for a moment and strike someone
+    /// living here. Once a day.
+    Manifest(CharacterId),
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),

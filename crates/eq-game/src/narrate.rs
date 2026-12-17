@@ -278,6 +278,21 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         }
         Outcome::Outlawed => "You are an outlaw now. No haven will shelter you, and anyone may hunt you without blame.".into(),
         Outcome::Pardoned => "Your infamy has faded. You are no longer an outlaw.".into(),
+        Outcome::CannotHaunt { why } => match why {
+            crate::spirit::HauntRefusal::Alive => "Only the dead can reach across like that.".into(),
+            crate::spirit::HauntRefusal::TooFaint { needs } => {
+                format!("You are not yet strong enough as a spirit for that. It takes a {}.", needs.name())
+            }
+            crate::spirit::HauntRefusal::TooLittle { needs } => format!("That takes {needs} ectoplasm, and you hold too little."),
+            crate::spirit::HauntRefusal::NotHere => "There is nobody living of that name here.".into(),
+            crate::spirit::HauntRefusal::TooSoon => "You took a body too lately to take one again yet.".into(),
+        },
+        Outcome::Beckoned => "You stir the air here until the living cannot help but notice. The sign will last a little while.".into(),
+        Outcome::Shielded { target } => format!("You gather yourself around {} like a cloak.", name_of(game, *target)),
+        Outcome::ShieldedBy { .. } => "A cold presence wraps itself around you. Something unseen is watching over you.".into(),
+        Outcome::Manifested { target, damage } => {
+            format!("For a moment you have a body again, and you strike {} ({damage}).", name_of(game, *target))
+        }
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
         Outcome::NothingToGather => "There is nothing to gather here.".into(),
@@ -628,6 +643,9 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
         )),
         None if character.is_spirit() => lines.push(practised),
         None => {}
+    }
+    if !character.is_spirit() && game.sign_at(character.place(), now) {
+        lines.push("The dust here is stirred as if something unseen were pointing. The dead want you to notice this place.".into());
     }
     if let Some(biome) = game.hazard_for(character) {
         lines.push(biome.hazard().into());

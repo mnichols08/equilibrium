@@ -38,6 +38,7 @@ use crate::faction::Factions;
 
 mod ancestral;
 mod behemoth;
+mod haunting;
 mod infamy;
 mod biomes;
 mod blood;
@@ -62,6 +63,9 @@ const UPKEEP_EVERY: Duration = Duration::seconds(10);
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Game {
     rng: Rng,
+    /// Signs left by the dead, where and until when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    signs: Vec<(PlaceId, Tick)>,
     /// The seed the world was made from. Territories are made from it.
     seed: u64,
     /// How many territories may still be made for founders.
@@ -128,6 +132,7 @@ impl Game {
         let lairs: Vec<PlaceId> = map.places().filter(|(_, place)| place.lair.is_some()).map(|(id, _)| id).collect();
         let mut game = Self {
             rng: Rng::from_seed(seed),
+            signs: Vec::new(),
             seed,
             founders_left: 0,
             meeting_ground: None,
@@ -1036,11 +1041,14 @@ impl Game {
             return;
         }
         if self.characters[index].is_spirit() {
-            self.act_as_spirit(index, action, now, outcomes);
+            self.act_as_spirit(index, action, now, outcomes, events);
             return;
         }
         match action {
             Action::Return | Action::Relinquish => return outcomes.push(Outcome::NotDead),
+            Action::Beckon | Action::Shield(_) | Action::Manifest(_) => {
+                return outcomes.push(Outcome::CannotHaunt { why: crate::spirit::HauntRefusal::Alive });
+            }
             Action::Seek => return outcomes.push(Outcome::NotForgotten),
             Action::Spar => return outcomes.push(Outcome::NoShade),
             _ => {}
@@ -1097,13 +1105,21 @@ impl Game {
             Action::Forsake => self.forsake(index, now, outcomes, events),
             Action::Break => self.begin_breaking(index, now, outcomes, events),
             Action::Tap => self.tap(index, now, outcomes),
-            Action::Wake | Action::Return | Action::Relinquish | Action::Seek | Action::Spar | Action::Join(_) => {}
+            Action::Wake
+            | Action::Return
+            | Action::Relinquish
+            | Action::Seek
+            | Action::Spar
+            | Action::Beckon
+            | Action::Shield(_)
+            | Action::Manifest(_)
+            | Action::Join(_) => {}
         }
     }
 
     /// A spirit can walk, go back into its body, or give the body up.
     /// It has no hands for anything else.
-    fn act_as_spirit(&mut self, index: usize, action: &Action, now: Tick, outcomes: &mut Vec<Outcome>) {
+    fn act_as_spirit(&mut self, index: usize, action: &Action, now: Tick, outcomes: &mut Vec<Outcome>, events: &mut Vec<Event>) {
         let busy_until = self.characters[index].busy_until();
         if now < busy_until {
             outcomes.push(Outcome::Busy { until: busy_until });
@@ -1114,6 +1130,9 @@ impl Game {
             Action::Gather => self.draw(index, now, outcomes),
             Action::Seek => self.seek(index, now, outcomes),
             Action::Spar => self.spar(index, now, outcomes),
+            Action::Beckon => self.beckon(index, now, outcomes),
+            Action::Shield(target) => self.shield(index, *target, now, outcomes, events),
+            Action::Manifest(target) => self.manifest(index, *target, now, outcomes, events),
             Action::Return => outcomes.push(Outcome::CannotReturn { why: ReturnRefusal::NoWayBack }),
             // There is no giving up and starting again. The way back is the afterlife.
             Action::Relinquish => outcomes.push(Outcome::CannotReturn { why: ReturnRefusal::Unredeemed }),
@@ -2018,6 +2037,7 @@ impl Game {
         if !now.get().is_multiple_of(HEALTH_MENDS_EVERY.as_ticks()) {
             return;
         }
+        self.lapse_shields(now);
         for index in 0..self.characters.len() {
             if self.characters[index].is_spirit() {
                 continue;

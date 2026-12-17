@@ -473,6 +473,30 @@ pub enum Outcome {
         /// The health it took.
         harm: u32,
     },
+    /// Something a spirit tried to do to the living was not done.
+    CannotHaunt {
+        /// Why not.
+        why: crate::spirit::HauntRefusal,
+    },
+    /// They left a sign where they stand.
+    Beckoned,
+    /// They shielded someone living.
+    Shielded {
+        /// Whom.
+        target: CharacterId,
+    },
+    /// A spirit shielded them.
+    ShieldedBy {
+        /// Who.
+        by: CharacterId,
+    },
+    /// They took a body for a moment and struck.
+    Manifested {
+        /// Whom they struck.
+        target: CharacterId,
+        /// How hard it landed.
+        damage: u32,
+    },
     /// They added their voice to an Ancestral Rite.
     Communed {
         /// How many bloodlines the rite holds now.
@@ -600,7 +624,8 @@ impl Outcome {
     /// side or the other before the game builds.
     pub const fn is_refusal(&self) -> bool {
         match self {
-            Self::CannotFound { .. }
+            Self::CannotHaunt { .. }
+            | Self::CannotFound { .. }
             | Self::CannotBury { .. }
             | Self::NoSuchExit { .. }
             | Self::ExitClosed { .. }
@@ -686,6 +711,10 @@ impl Outcome {
             | Self::Withdrew { .. }
             | Self::Collected { .. }
             | Self::CaveIn { .. }
+            | Self::Beckoned { .. }
+            | Self::Shielded { .. }
+            | Self::ShieldedBy { .. }
+            | Self::Manifested { .. }
             | Self::Communed { .. }
             | Self::AncestralDone { .. }
             | Self::Infamy { .. }
