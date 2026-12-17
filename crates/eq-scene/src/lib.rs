@@ -35,6 +35,9 @@ pub struct Scene {
     pub health: &'static str,
     /// What its founder called the land the viewer is in, if it has a name.
     pub land: Option<String>,
+    /// What kind of country the viewer stands in, if it is a land:
+    /// "the Volcanic Highlands" and the like.
+    pub biome: Option<&'static str>,
     /// What its founder called their house, if it has a name.
     pub house: Option<String>,
     /// The viewer.
@@ -332,6 +335,7 @@ impl Scene {
             vitality: game.zone_at(here).vitality(),
             health: game.zone_at(here).health().name(),
             land: game.zone_at(here).name().map(String::from),
+            biome: game.zone_at(here).biome().map(eq_game::biome::Biome::name),
             house: game.zone_at(here).house().map(String::from),
             you,
             company: people(game, viewer, here, now).into_iter().filter(|person| !person.you).collect(),

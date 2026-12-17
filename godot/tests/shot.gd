@@ -11,6 +11,7 @@ func _initialize() -> void:
 		out = args[0]
 	var main: Control = load("res://main.tscn").instantiate()
 	main.autostart = "founded"
+	main.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else main.seed
 	root.add_child(main)
 	await process_frame
 	main.play("call Saltmarch")

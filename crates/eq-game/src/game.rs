@@ -170,12 +170,16 @@ impl Game {
             // Where the lands meet. It is a zone of its own, with one place.
             let ground = game.map.add_place(content::meeting_ground());
             game.occupancy.grow(game.map.len());
-            game.zones.push(Zone::new(ground, 1, ground, None));
+            let mut nobodys = Zone::new(ground, 1, ground, None);
+            nobodys.biome = None;
+            game.zones.push(nobodys);
             game.meeting_ground = Some(ground);
             // Where souls enter the afterlife. Also a zone of its own.
             let river = game.map.add_place(content::river_of_souls());
             game.occupancy.grow(game.map.len());
-            game.zones.push(Zone::new(river, 1, river, None));
+            let mut river_zone = Zone::new(river, 1, river, None);
+            river_zone.biome = None;
+            game.zones.push(river_zone);
             game.river = Some(river);
         }
         game
@@ -365,7 +369,11 @@ impl Game {
         // left alone and the lands come out the same on every replay.
         let number = self.zones.len() as u64;
         let seed = Rng::from_seed(self.seed).split(number).below(u64::MAX);
-        let mut territory = crate::territory::generate(seed);
+        // The lands take the six bloodlines in turn, and each is the
+        // country of its bloodline.
+        let bloodline = Bloodline::of_land(self.zones.iter().filter(|zone| zone.founder.is_some()).count());
+        let biome = crate::biome::Biome::of(bloodline);
+        let mut territory = crate::territory::generate_in(seed, biome);
         let pass = territory.add_pass();
         let places = territory.map.len();
         let first = self.map.absorb(territory.map);
@@ -384,8 +392,8 @@ impl Game {
         }
         self.occupancy.grow(self.map.len());
         let mut zone = Zone::new(first, places, anchor, Some(founder));
-        // The lands take the six bloodlines in turn.
-        zone.bloodline = Bloodline::of_land(self.zones.iter().filter(|zone| zone.founder.is_some()).count());
+        zone.bloodline = bloodline;
+        zone.biome = Some(biome);
         let lairs: Vec<PlaceId> =
             zone.place_ids().filter(|&place| self.map.place(place).is_some_and(|data| data.lair.is_some())).collect();
         for lair in lairs {

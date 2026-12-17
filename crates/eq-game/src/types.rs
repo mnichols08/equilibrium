@@ -12,13 +12,41 @@ pub enum Resource {
     Driftwood,
     /// Kelp from the shallows.
     Kelp,
-    /// Tide-glass from the cave walls.
+    /// Tide-glass from the cave walls: the shoreline's rare ground.
     Tideglass,
+    /// Pyre-gem from the vents of the Volcanic Highlands.
+    Pyregem,
+    /// Lumin-crystal from the deep Subterranean Caverns.
+    Lumincrystal,
+    /// Mirror-sand from the pools of the Reflective Wetlands.
+    Mirrorsand,
+    /// Fossil bone from the cracked floor of the Salt Flats.
+    Fossil,
+    /// Heartwood from the oldest trees of the Bioluminescent Forest.
+    Heartwood,
 }
 
 impl Resource {
     /// Every resource, in pack order.
-    pub const ALL: [Self; 4] = [Self::Ore, Self::Driftwood, Self::Kelp, Self::Tideglass];
+    pub const ALL: [Self; 9] = [
+        Self::Ore,
+        Self::Driftwood,
+        Self::Kelp,
+        Self::Tideglass,
+        Self::Pyregem,
+        Self::Lumincrystal,
+        Self::Mirrorsand,
+        Self::Fossil,
+        Self::Heartwood,
+    ];
+
+    /// The rare things, one to each biome, found deepest in a land.
+    pub const RARE: [Self; 6] = [Self::Tideglass, Self::Pyregem, Self::Lumincrystal, Self::Mirrorsand, Self::Fossil, Self::Heartwood];
+
+    /// Whether this is one of the rare things a land holds deepest in.
+    pub const fn is_rare(self) -> bool {
+        !matches!(self, Self::Ore | Self::Driftwood | Self::Kelp)
+    }
 
     /// Position in [`Resource::ALL`].
     pub const fn index(self) -> usize {
@@ -32,6 +60,11 @@ impl Resource {
             Self::Driftwood => "driftwood",
             Self::Kelp => "kelp",
             Self::Tideglass => "tide-glass",
+            Self::Pyregem => "pyre-gem",
+            Self::Lumincrystal => "lumin-crystal",
+            Self::Mirrorsand => "mirror-sand",
+            Self::Fossil => "fossil bone",
+            Self::Heartwood => "heartwood",
         }
     }
 }
