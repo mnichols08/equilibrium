@@ -17,11 +17,12 @@ use crate::content::{
 pub enum SpiritTier {
     /// The base form: slow and of little account.
     LostShade,
-    /// Moves through the Spirit Layer at twice the pace.
+    /// Moves through the Spirit Layer at twice the pace, and can leave a
+    /// sign the living will notice.
     WanderingPhantom,
-    /// Can shield the living. (Not built yet; the name is earned.)
+    /// Can shield the living from blows.
     SpiritSentinel,
-    /// Can take a body for a moment. (Not built yet; the name is earned.)
+    /// Can take a body for a moment, once a day, and strike.
     AncestralAspect,
 }
 
@@ -53,6 +54,28 @@ impl SpiritTier {
             _ => 2,
         }
     }
+}
+
+/// Why a spirit could not reach the living.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum HauntRefusal {
+    /// Only the dead can do that.
+    Alive,
+    /// They have not come far enough as a spirit: this tier is needed.
+    TooFaint {
+        /// The tier it takes.
+        needs: SpiritTier,
+    },
+    /// They hold too little ectoplasm: this much is needed.
+    TooLittle {
+        /// The ectoplasm it takes.
+        needs: u64,
+    },
+    /// There is nobody living of that name here.
+    NotHere,
+    /// They took a body too lately to take one again yet.
+    TooSoon,
 }
 
 /// Ectoplasm one draw gives a spirit of this Attunement.

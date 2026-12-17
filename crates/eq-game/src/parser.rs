@@ -44,6 +44,10 @@ pub enum Input {
     Name(String),
     /// Tend a sleeper, by name.
     Tend(String),
+    /// Shield someone, as a Spirit Sentinel.
+    Shield(String),
+    /// Strike someone from beyond, as an Ancestral Aspect.
+    Manifest(String),
     /// Take the escort job of someone here, by name.
     Guard(String),
     /// Put a price on someone's head, by name.
@@ -124,6 +128,15 @@ pub fn parse(line: &str) -> Input {
         "raise" | "build" => Input::Do(Action::Raise),
         "rite" | "mend" => Input::Do(Action::Rite),
         "commune" | "ancestral" => Input::Do(Action::Commune),
+        "beckon" => Input::Do(Action::Beckon),
+        "shield" | "ward" => match rest {
+            Some(name) => Input::Shield(name.into()),
+            None => Input::Unknown("Shield whom? Try \"shield bryn\".".into()),
+        },
+        "manifest" | "haunt" => match rest {
+            Some(name) => Input::Manifest(name.into()),
+            None => Input::Unknown("Strike whom from beyond? Try \"manifest bryn\".".into()),
+        },
         "tend" | "vigil" => match rest {
             Some(name) => Input::Tend(name.into()),
             None => Input::Unknown("Tend whom? Try \"tend bryn\".".into()),

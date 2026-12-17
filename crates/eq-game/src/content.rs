@@ -884,3 +884,24 @@ pub const ANCESTRAL_WAIT: Duration = Duration::minutes(5);
 pub const ANCESTRAL_HEALTH_COST: u32 = 30;
 /// See [`ANCESTRAL_HEALTH_COST`].
 pub const ANCESTRAL_ECTOPLASM_PERCENT: u64 = 50;
+
+/// What the spirit tiers can do (`game::haunting`), and what it costs in
+/// ectoplasm: what is spent is not there to buy back the old life.
+///
+/// A Wandering Phantom's sign stays where it was left this long.
+pub const BECKON_LASTS: Duration = Duration::minutes(10);
+/// What leaving a sign costs.
+pub const BECKON_COST: u64 = 5;
+/// A Spirit Sentinel's shield takes this much of the blows that land on
+/// the living one it covers...
+pub const SHIELD_ABSORBS: u32 = 25;
+/// ...for this long at most.
+pub const SHIELD_LASTS: Duration = Duration::minutes(10);
+/// What a shield costs.
+pub const SHIELD_COST: u64 = 20;
+/// An Ancestral Aspect takes a body for a moment and strikes this hard...
+pub const MANIFEST_STRIKES: u32 = 40;
+/// ...once in this long...
+pub const MANIFEST_EVERY: Duration = Duration::days(1);
+/// ...at this cost.
+pub const MANIFEST_COST: u64 = 100;

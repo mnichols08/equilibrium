@@ -57,6 +57,14 @@ pub fn interpret(game: &Game, who: CharacterId, now: Tick, line: &str) -> Reques
                 None => say(format!("Nobody called \"{name}\" lies dead here.")),
             }
         }
+        Input::Shield(name) => match someone_here_called(game, who, &name) {
+            Some(target) => Request::Act(Action::Shield(target)),
+            None => nobody_here(&name),
+        },
+        Input::Manifest(name) => match someone_here_called(game, who, &name) {
+            Some(target) => Request::Act(Action::Manifest(target)),
+            None => nobody_here(&name),
+        },
         Input::Tend(name) => match someone_here_called(game, who, &name) {
             Some(target) => Request::Act(Action::Tend(target)),
             None => nobody_here(&name),

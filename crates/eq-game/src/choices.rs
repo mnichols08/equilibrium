@@ -138,6 +138,7 @@ const SIMPLE: &[(&str, &str, Group)] = &[
     ("tap", "Tap the leyline", Group::Work),
     ("dig", "Dig up the grave", Group::Work),
     ("attack shade", "Spar with your shade", Group::Spirit),
+    ("beckon", "Leave a sign", Group::Spirit),
     ("seek", "Seek a memory", Group::Spirit),
     ("return", "Return to your body", Group::Spirit),
     ("relinquish", "Give up your body", Group::Spirit),
@@ -157,6 +158,8 @@ const ON_SOMEONE: &[(&str, &str, Group)] = &[
     ("rob", "Rob", Group::People),
     ("tend", "Tend", Group::People),
     ("guard", "Guard", Group::Trade),
+    ("shield", "Shield", Group::Spirit),
+    ("manifest", "Strike from beyond", Group::Spirit),
 ];
 
 /// Ways of looking, which cost no time and are always open. Line, label.

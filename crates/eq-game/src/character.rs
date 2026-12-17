@@ -119,6 +119,13 @@ pub struct Character {
     /// What striking the blameless has earned them. Death pays it off.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) infamy: u32,
+    /// A Spirit Sentinel's shield over them: what it will still take of a
+    /// blow, and until when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) shield: Option<(u32, Tick)>,
+    /// When, as an Ancestral Aspect, they last took a body for a moment.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) manifested_at: Option<Tick>,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -182,6 +189,8 @@ impl Character {
             pack: [0; Resource::ALL.len()],
             taint: Meter::empty(0, 100),
             infamy: 0,
+            shield: None,
+            manifested_at: None,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -369,6 +378,17 @@ impl Character {
 
     /// Takes `damage` from health and returns what is left.
     pub(crate) fn hurt(&mut self, damage: u32) -> u32 {
+        // A shield takes what it can of the blow first.
+        let damage = match self.shield.take() {
+            Some((left, until)) => {
+                let taken = left.min(damage);
+                if left > taken {
+                    self.shield = Some((left - taken, until));
+                }
+                damage - taken
+            }
+            None => damage,
+        };
         self.health.adjust(-i64::from(damage));
         self.health()
     }
@@ -376,6 +396,11 @@ impl Character {
     /// Restores up to `points` of health.
     pub(crate) fn mend(&mut self, points: i64) {
         self.health.adjust(points);
+    }
+
+    /// How much ectoplasm they hold.
+    pub const fn ectoplasm_held(&self) -> u64 {
+        self.ectoplasm
     }
 
     /// Spends `amount` of the ectoplasm they hold, as far as it goes.
@@ -612,6 +637,12 @@ impl Character {
     #[cfg(test)]
     pub(crate) fn ectoplasm_for_test(&mut self, ectoplasm: u64) {
         self.ectoplasm = ectoplasm;
+    }
+
+    /// Sets how much ectoplasm has ever been drawn, for tests.
+    #[cfg(test)]
+    pub(crate) fn drawn_for_test(&mut self, drawn: u64) {
+        self.drawn = drawn;
     }
 
     /// Sets health, for tests.
