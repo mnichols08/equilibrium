@@ -1,0 +1,213 @@
+//! What each kind of country does to those in it.
+//!
+//! Every biome has a hazard and a boon. The hazard falls on the living who
+//! are out in the open (not in a haven or under their own roof) and are not
+//! of the biome's own blood: a land's natives take its blood, so a land is
+//! hard on visitors and kind to its own. The boon is for everyone there.
+//! Neither ever takes the last of anyone's health.
+//!
+//! | Biome | Hazard, for outsiders in the open | Boon, for everyone |
+//! | --- | --- | --- |
+//! | Shoreline | Cold spray: no mending at high tide | Low tide: mending doubled in the open |
+//! | Volcanic | Heat: health drains, down to a floor | Ore yields a quarter more |
+//! | Caverns | Cave-in: a third haul running at one seam brings the roof down | Storms never reach underground |
+//! | Wetlands | Mud: leaving a wild place takes twice as long | The water shows the dead: the living see spirits |
+//! | Salt Flats | Dehydration: no mending | Flat ground: everyone leaves a place a quarter faster |
+//! | Forest | Vines: a sleeper is held and hurt, not mended | Wood and kelp yield a quarter more |
+
+use eq_clock::Tick;
+use eq_world_graph::PlaceId;
+
+use super::Game;
+use crate::biome::Biome;
+use crate::character::{Character, CharacterId};
+use crate::content::{
+    CAVE_IN_AFTER_HAULS, CAVE_IN_HARM, HEAT_FLOOR, LOW_TIDE, MENDING, MUD_TRAVEL_PERCENT, RICH_YIELD_PERCENT,
+    SALT_FLATS_TRAVEL_PERCENT, TIDE,
+};
+use crate::types::{Resource, Safety};
+
+impl Game {
+    /// The biome of the land at `place`, if it is a land.
+    pub(super) fn biome_at(&self, place: PlaceId) -> Option<Biome> {
+        self.zone_at(place).biome()
+    }
+
+    /// Whether `character` is out in the open: alive, and neither in a
+    /// haven nor under their own roof.
+    fn in_the_open(&self, character: &Character) -> bool {
+        !character.is_spirit()
+            && !self.is_sheltered(character)
+            && self.map.place(character.place()).is_some_and(|place| place.safety != Safety::Haven)
+    }
+
+    /// The biome whose hazard `character` is open to where they stand, if
+    /// any: they are in the open, in a land not of their blood.
+    pub fn hazard_for(&self, character: &Character) -> Option<Biome> {
+        let biome = self.biome_at(character.place())?;
+        (self.in_the_open(character) && Biome::of(character.bloodline()) != biome).then_some(biome)
+    }
+
+    /// What the biome does to `usual` mending of the character at `index`.
+    pub(super) fn biome_mending(&self, index: usize, usual: i64, now: Tick) -> i64 {
+        let character = &self.characters[index];
+        let high_tide = !TIDE.is_within(now, LOW_TIDE);
+        match self.hazard_for(character) {
+            Some(Biome::Shoreline) if high_tide => 0,
+            Some(Biome::Volcanic) if i64::from(character.health()) > HEAT_FLOOR => -MENDING,
+            Some(Biome::Volcanic | Biome::SaltFlats) => 0,
+            Some(Biome::Forest) if character.is_lying_down() => -MENDING,
+            _ if !high_tide && self.in_the_open(character) && self.biome_at(character.place()) == Some(Biome::Shoreline) => {
+                usual * 2
+            }
+            _ => usual,
+        }
+    }
+
+    /// How long leaving `from` takes the character at `index`, in percent,
+    /// for the ground underfoot.
+    pub(super) fn biome_travel_percent(&self, index: usize, from: PlaceId) -> u64 {
+        let character = &self.characters[index];
+        let wild = self.map.place(from).is_some_and(|place| place.safety != Safety::Haven);
+        if !wild {
+            return 100;
+        }
+        match (self.biome_at(from), self.hazard_for(character)) {
+            (_, Some(Biome::Wetlands)) => MUD_TRAVEL_PERCENT,
+            (Some(Biome::SaltFlats), _) => SALT_FLATS_TRAVEL_PERCENT,
+            _ => 100,
+        }
+    }
+
+    /// The share, in percent, of a haul of `resource` at `place` that the
+    /// biome gives.
+    pub(super) fn biome_yield_percent(&self, place: PlaceId, resource: Resource) -> u64 {
+        match (self.biome_at(place), resource) {
+            (Some(Biome::Volcanic), Resource::Ore) | (Some(Biome::Forest), Resource::Driftwood | Resource::Kelp) => {
+                RICH_YIELD_PERCENT
+            }
+            _ => 100,
+        }
+    }
+
+    /// After the character at `index` has dug at `place`: an outsider who
+    /// keeps at one seam underground brings the roof down on themselves.
+    /// Returns the harm done, if any.
+    pub(super) fn cave_in(&mut self, index: usize, place: PlaceId, resource: Resource, now: Tick) -> Option<u32> {
+        let character = &self.characters[index];
+        let digging = resource.skill() == crate::types::SkillKind::Mining;
+        if !digging || self.hazard_for(character) != Some(Biome::Caverns) || character.worked.hauls(place, now) < CAVE_IN_AFTER_HAULS {
+            return None;
+        }
+        let character = &mut self.characters[index];
+        let harm = CAVE_IN_HARM.min(character.health().saturating_sub(1));
+        character.mend(-i64::from(harm));
+        Some(harm)
+    }
+
+    /// Whether storms cannot reach `place`: deep underground.
+    pub(super) fn out_of_the_weather(&self, place: PlaceId) -> bool {
+        self.biome_at(place) == Some(Biome::Caverns)
+    }
+
+    /// Whether `viewer`, alive, sees the dead in the water where they stand.
+    pub(super) fn sees_in_the_water(&self, viewer: CharacterId) -> bool {
+        self.character(viewer)
+            .is_some_and(|character| !character.is_spirit() && self.biome_at(character.place()) == Some(Biome::Wetlands))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bloodline::Bloodline;
+    use crate::content::HAVEN_MENDING;
+    use crate::Solo;
+
+    /// A founded world, with the player (Tidal, of the shoreline) carried to
+    /// a worked place in the land of `biome`.
+    fn visiting(biome: Biome) -> (Game, usize, PlaceId) {
+        let solo = Solo::founded(7, "Wren");
+        let mut game = solo.game().clone();
+        // The solo world has four lands; a fifth or sixth biome is tried in
+        // the second land's place.
+        let zone = game.zones.iter().position(|zone| zone.biome() == Some(biome)).unwrap_or_else(|| {
+            let second = game.zones.iter().enumerate().filter(|(_, zone)| zone.founder.is_some()).nth(1).expect("a second land").0;
+            game.zones[second].biome = Some(biome);
+            second
+        });
+        let place = game.zones[zone]
+            .place_ids()
+            .find(|&id| game.map.place(id).is_some_and(|place| place.safety == Safety::Buffer && place.deposit.is_some()))
+            .expect("open ground");
+        game.occupancy.leave(game.characters[0].place, crate::game::id_at(0));
+        game.characters[0].place = place;
+        game.occupancy.enter(place, crate::game::id_at(0));
+        (game, 0, place)
+    }
+
+    const HIGH_TIDE: Tick = Tick::new(LOW_TIDE.as_ticks() + 1);
+
+    #[test]
+    fn a_land_is_hard_on_visitors_and_kind_to_its_own() {
+        let (mut game, me, _) = visiting(Biome::Volcanic);
+        assert_eq!(game.hazard_for(&game.characters[me]), Some(Biome::Volcanic));
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), -MENDING, "the heat wears an outsider down");
+        game.characters[me].bloodline = Bloodline::Ash;
+        assert_eq!(game.hazard_for(&game.characters[me]), None);
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), MENDING, "the Ash line is at home in the heat");
+    }
+
+    #[test]
+    fn the_heat_never_takes_more_than_it_leaves() {
+        let (mut game, me, _) = visiting(Biome::Volcanic);
+        game.characters[me].mend(-(100 - HEAT_FLOOR));
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), 0);
+    }
+
+    #[test]
+    fn the_sea_spray_chills_at_high_tide_and_the_low_tide_mends_everyone() {
+        let (mut game, me, _) = visiting(Biome::Shoreline);
+        game.characters[me].bloodline = Bloodline::Ash;
+        assert_eq!(game.biome_mending(me, MENDING, HIGH_TIDE), 0);
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), 2 * MENDING);
+        game.characters[me].bloodline = Bloodline::Tidal;
+        assert_eq!(game.biome_mending(me, MENDING, HIGH_TIDE), MENDING);
+        assert_eq!(game.biome_mending(me, HAVEN_MENDING, Tick::ZERO), 2 * HAVEN_MENDING);
+    }
+
+    #[test]
+    fn the_wetlands_mire_outsiders_and_the_flats_speed_everyone() {
+        let (game, me, place) = visiting(Biome::Wetlands);
+        assert_eq!(game.biome_travel_percent(me, place), MUD_TRAVEL_PERCENT);
+        assert!(game.sees_in_the_water(crate::game::id_at(me)));
+        let (game, me, place) = visiting(Biome::SaltFlats);
+        assert_eq!(game.biome_travel_percent(me, place), SALT_FLATS_TRAVEL_PERCENT);
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), 0, "an outsider dries out in the open");
+    }
+
+    #[test]
+    fn hammering_one_seam_underground_brings_the_roof_down_on_an_outsider() {
+        let (mut game, me, place) = visiting(Biome::Caverns);
+        let now = Tick::new(10);
+        for _ in 0..CAVE_IN_AFTER_HAULS {
+            assert_eq!(game.cave_in(me, place, Resource::Ore, now), None);
+            game.characters[me].worked.work(place, now);
+        }
+        assert_eq!(game.cave_in(me, place, Resource::Ore, now), Some(CAVE_IN_HARM));
+        assert_eq!(game.cave_in(me, place, Resource::Kelp, now), None, "picking moss brings nothing down");
+        game.characters[me].bloodline = Bloodline::Stone;
+        assert_eq!(game.cave_in(me, place, Resource::Ore, now), None, "the Stone line knows the rock");
+        assert!(game.out_of_the_weather(place));
+    }
+
+    #[test]
+    fn the_forest_holds_a_sleeping_outsider_and_feeds_everyone() {
+        let (mut game, me, place) = visiting(Biome::Forest);
+        assert_eq!(game.biome_yield_percent(place, Resource::Driftwood), RICH_YIELD_PERCENT);
+        assert_eq!(game.biome_yield_percent(place, Resource::Ore), 100);
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), MENDING, "awake, the vines let you be");
+        game.characters[me].lie_down(Tick::ZERO);
+        assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), -MENDING);
+    }
+}

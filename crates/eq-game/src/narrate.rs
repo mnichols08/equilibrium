@@ -197,11 +197,10 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             Some(vitality_changed(*from, *to).into())
         }
         Event::VitalityChanged { .. } => None,
-        Event::PassageChanged { place, label, open } if *place == here => Some(if *open {
-            format!("The tide draws back. The way {label} is clear.")
-        } else {
-            format!("The tide comes in. The way {label} is under water.")
-        }),
+        Event::PassageChanged { place, label, open } if *place == here => {
+            let (opens, closes, closed) = crossing_at(game, *place);
+            Some(if *open { format!("{opens} The way {label} is clear.") } else { format!("{closes} The way {label} is {}", shut(closed)) })
+        }
         Event::PassageChanged { .. } => None,
         Event::CreatureAppeared { place, being } if *place == here => Some(match being.kind {
             CreatureKind::Lurker => "The black water stirs. A lurker has come back.".into(),
@@ -267,7 +266,11 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         Outcome::Invited { name } => format!("You send word for {name}. When they come into the world, it will be here."),
         Outcome::Moved { to, .. } => format!("You make your way to {}.", place_name(game, *to)),
         Outcome::NoSuchExit { label } => format!("You can't go \"{label}\" from here."),
-        Outcome::ExitClosed { label } => format!("The way {label} is under water. Wait for the tide."),
+        Outcome::ExitClosed { label } => {
+            let place = game.character(viewer).map_or(game.anchor(), crate::Character::place);
+            format!("The way {label} is {}", crossing_at(game, place).2)
+        }
+        Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
         Outcome::NothingToGather => "There is nothing to gather here.".into(),
         Outcome::TooSparse { resource } => {
@@ -608,6 +611,9 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
         )),
         None if character.is_spirit() => lines.push(practised),
         None => {}
+    }
+    if let Some(biome) = game.hazard_for(character) {
+        lines.push(biome.hazard().into());
     }
     let zone = game.zone_at(character.place());
     if character.place() == zone.anchor() {
@@ -1315,6 +1321,18 @@ fn capitalise(text: &str) -> String {
     }
 }
 
+/// How the crossing at `place` is told: the tide on the shoreline, and
+/// each biome's own cycle elsewhere.
+fn crossing_at(game: &Game, place: eq_world_graph::PlaceId) -> (&'static str, &'static str, &'static str) {
+    game.zone_at(place).biome().unwrap_or_default().crossing()
+}
+
+/// A crossing's reason for being shut, without its advice: "under water".
+fn shut(closed: &'static str) -> String {
+    let reason = closed.split(". ").next().unwrap_or(closed);
+    format!("{}.", reason.trim_end_matches('.'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1430,3 +1448,4 @@ mod tests {
         assert_eq!(inspect(&game, ghost), NOBODY);
     }
 }
+
