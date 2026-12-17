@@ -839,3 +839,23 @@ pub const DEPOSIT_ROUTES: [&[Leg]; 9] = [
     &[Leg::go("south")],
     &[Leg::go("south"), Leg::go("south")],
 ];
+
+/// What each biome does to those in it (`game::biomes`). Its hazard falls
+/// on outsiders in the open; its boon on everyone.
+///
+/// The Volcanic heat drains an outsider's health no lower than this.
+pub const HEAT_FLOOR: i64 = 25;
+/// Leaving a wild place in the Wetlands takes an outsider this long, in
+/// percent of the usual.
+pub const MUD_TRAVEL_PERCENT: u64 = 200;
+/// Leaving a wild place on the Salt Flats takes anyone this long, in
+/// percent of the usual.
+pub const SALT_FLATS_TRAVEL_PERCENT: u64 = 75;
+/// The Volcanic heat loosens ore, and the Forest is rich in wood and kelp:
+/// hauls of those there are this big, in percent of the usual.
+pub const RICH_YIELD_PERCENT: u64 = 125;
+/// Underground, an outsider who has dug this many hauls running at one
+/// seam brings the roof down with the next.
+pub const CAVE_IN_AFTER_HAULS: u32 = 2;
+/// What a cave-in takes, never the last of anyone's health.
+pub const CAVE_IN_HARM: u32 = 15;

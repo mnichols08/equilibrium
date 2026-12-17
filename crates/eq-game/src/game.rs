@@ -37,6 +37,7 @@ use crate::zone::{Epitaph, Weather, Zone};
 use crate::faction::Factions;
 
 mod behemoth;
+mod biomes;
 mod blood;
 mod leylines;
 mod resonance;
@@ -597,6 +598,7 @@ impl Game {
             }
             let sheltered = character.is_spirit()
                 || self.is_sheltered(character)
+                || self.out_of_the_weather(character.place())
                 || self.map.place(character.place()).is_none_or(|place| place.safety == Safety::Haven);
             let damage = harm.min(character.health().saturating_sub(1));
             if sheltered || damage == 0 {
@@ -835,7 +837,12 @@ impl Game {
     /// spirits see everyone.
     pub fn can_see(&self, viewer: CharacterId, other: CharacterId) -> bool {
         let is_spirit = |who| self.character(who).is_some_and(Character::is_spirit);
-        viewer == other || !is_spirit(other) || is_spirit(viewer) || self.lunar_sight(viewer) || self.era.veil_thin()
+        viewer == other
+            || !is_spirit(other)
+            || is_spirit(viewer)
+            || self.lunar_sight(viewer)
+            || self.era.veil_thin()
+            || self.sees_in_the_water(viewer)
     }
 
     /// The first territory.
@@ -2014,7 +2021,8 @@ impl Game {
             }
             let in_haven = self.map.place(self.characters[index].place()).is_some_and(|place| place.safety == Safety::Haven);
             let mending_well = in_haven || self.characters[index].is_asleep(now);
-            let points = self.mending(index, if mending_well { HAVEN_MENDING } else { MENDING }, in_haven, now);
+            let usual = self.biome_mending(index, if mending_well { HAVEN_MENDING } else { MENDING }, now);
+            let points = self.mending(index, usual, in_haven, now);
             self.characters[index].mend(points);
         }
     }
@@ -2119,7 +2127,7 @@ impl Game {
         } else {
             1
         };
-        let blood = if arrives_living { self.travel_percent(index, from) } else { 100 };
+        let blood = if arrives_living { self.travel_percent(index, from) * self.biome_travel_percent(index, from) / 100 } else { 100 };
         if arrives_living && self.on_wildfire(from, self.characters[index].bloodline()) {
             self.scorch(from);
         }
@@ -2176,7 +2184,9 @@ impl Game {
             attribute_level: character.attribute(resource.attributes()[0]).level(),
             taint: character.taint(),
         };
-        let amount = haul.amount();
+        let rich = self.biome_yield_percent(place, resource);
+        let character = &mut self.characters[index];
+        let amount = haul.amount() * rich / 100;
         character.stow(resource, amount);
         character.busy_until = now + GATHER_TIME;
 
@@ -2190,6 +2200,9 @@ impl Game {
         // Working a deposit that was already under pressure taints the one
         // who does it. The haul that first pushes it over does not.
         outcomes.extend(character.shift_taint(taint_for(pressure_before)));
+        if let Some(harm) = self.cave_in(index, place, resource, now) {
+            outcomes.push(Outcome::CaveIn { harm });
+        }
     }
 
     fn fade_taint(&mut self, now: Tick, events: &mut Vec<Event>) {

@@ -81,6 +81,32 @@ impl Biome {
         }
     }
 
+    /// How the way to its rare ground is told as it opens and shuts on
+    /// its cycle (the tide, on the shoreline): what is seen as it opens,
+    /// as it shuts, and why it is shut.
+    pub const fn crossing(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::Shoreline => ("The tide draws back.", "The tide comes in.", "under water. Wait for the tide."),
+            Self::Volcanic => ("The vent falls quiet.", "The vent breathes fire.", "full of fire. Wait for the vent to quiet."),
+            Self::Caverns => ("The deep river sinks.", "The deep river rises.", "flooded. Wait for the river to fall."),
+            Self::Wetlands => ("The mist lifts.", "The mist comes down.", "lost in the mist. Wait for it to lift."),
+            Self::SaltFlats => ("The dust settles.", "A dust storm sweeps in.", "lost in the dust. Wait for it to settle."),
+            Self::Forest => ("The canopy opens to the light.", "The canopy closes and the dark comes down.", "too dark to find. Wait for the light."),
+        }
+    }
+
+    /// What a visitor not of its blood is warned of in the open.
+    pub const fn hazard(self) -> &'static str {
+        match self {
+            Self::Shoreline => "The cold spray will not let your wounds close while the tide is in.",
+            Self::Volcanic => "The heat is wearing you down. Those not of the Ash line do not last out here.",
+            Self::Caverns => "The roof here is not to be trusted. Keep at one seam too long and it will come down.",
+            Self::Wetlands => "The mud sucks at every step. Getting anywhere will take twice as long.",
+            Self::SaltFlats => "There is no water out here. Your wounds will not close until you find shelter.",
+            Self::Forest => "Vines creep over anything that lies still. Do not sleep out here.",
+        }
+    }
+
     /// The places its lands are made of. Each list is longer than one land
     /// needs, so names never repeat within a land.
     pub(crate) const fn scenes(self) -> Scenes {

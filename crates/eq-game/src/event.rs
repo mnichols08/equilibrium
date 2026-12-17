@@ -467,6 +467,12 @@ pub enum Outcome {
         /// How much of each resource, in pack order.
         spoils: [u64; Resource::ALL.len()],
     },
+    /// Digging an outsider's third haul running at one seam underground
+    /// brought the roof down on them.
+    CaveIn {
+        /// The health it took.
+        harm: u32,
+    },
     /// They picked up what lay on the ground.
     Took {
         /// How much of each resource, in pack order.
@@ -659,6 +665,7 @@ impl Outcome {
             | Self::Filled { .. }
             | Self::Withdrew { .. }
             | Self::Collected { .. }
+            | Self::CaveIn { .. }
             | Self::Took { .. }
             | Self::LayDown { .. }
             | Self::Woke { .. }
