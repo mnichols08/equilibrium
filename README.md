@@ -106,6 +106,25 @@ CI builds the site and plays it in headless Chrome twice: alone (`web/test/e2e.h
 
 The page holds no rules. It sends the game the same lines you would type in the terminal and draws the scene it gets back. `cargo run -p eq-web --example scene -- north gather` prints that scene.
 
+### In Godot
+
+The same game in [Godot](https://godotengine.org) 4.7, drawn top-down in 2D. The rules are the Rust crates, loaded into Godot as a GDExtension (`eq-godot`, built with [godot-rust](https://godot-rust.github.io)); the Godot project only draws the scene and passes on what you click and type.
+
+```sh
+cargo build -p eq-godot
+godot --path godot            # or open godot/project.godot in the editor
+```
+
+Click a place next door to walk there, use the buttons, or type any command you would type in the terminal. The world goes on while you stand still: pick its speed (paused, 1×, 10× or 60×) at the top of the panel.
+
+| Part | Job |
+| --- | --- |
+| `crates/eq-godot` | `EquilibriumGame`, the game as a Godot class: `create(seed, bots)`, `input(line)`, `pass(seconds)`, `scene()` (the same JSON the browser draws), `look()`. |
+| `godot/scripts/map.gd` | The land from above, drawn from the scene. Tiles are coloured by wear; click a neighbour to walk there. |
+| `godot/scripts/main.gd` | The panel (where you are, the land, your pack, exits and actions, the log, a command line) and the clock that lets time pass. |
+| `godot/tests/smoke.gd` | Plays the real main scene headless: walks, clicks, gathers, lets time run and checks the game still replays. CI runs it. |
+| `godot/tests/shot.gd` | Draws the scene for a moment and saves a screenshot. |
+
 ## Crates
 
 | Crate | Job |
@@ -123,8 +142,9 @@ The page holds no rules. It sends the game the same lines you would type in the 
 | `eq-game` | The first playable build: rules for many characters, map, tuning, parser, narrator and bots |
 | `eq-cli` | Terminal client for `eq-game` |
 | `eq-web` | The game for the browser: a WebAssembly entry point and a drawable scene as JSON |
+| `eq-godot` | The game for Godot: a GDExtension with the same scene as JSON |
 
-Every crate except `eq-cli` and `eq-web` is `no_std`, and all but `eq-cli` build for wasm. The crates above `eq-game` are usable without the game.
+Every crate except `eq-cli`, `eq-web` and `eq-godot` is `no_std`, and all but `eq-cli` and `eq-godot` build for wasm. The crates above `eq-game` are usable without the game.
 
 ## Scale
 
