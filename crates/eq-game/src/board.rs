@@ -238,9 +238,9 @@ mod tests {
         board.hold_for(ASH, lot(Resource::Kelp, 30));
         board.hold_for(ASH, lot(Resource::Kelp, 12));
         board.hold_for(ASH, lot(Resource::Ore, 2));
-        assert_eq!(board.owed_to(ASH), [2, 0, 42, 0]);
-        assert_eq!(board.owed_to(BRYN), [0; 4]);
-        assert_eq!(board.collect(ASH), [2, 0, 42, 0]);
-        assert_eq!(board.collect(ASH), [0; 4]);
+        assert_eq!(board.owed_to(ASH), [2, 0, 42, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(board.owed_to(BRYN), [0; Resource::ALL.len()]);
+        assert_eq!(board.collect(ASH), [2, 0, 42, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(board.collect(ASH), [0; Resource::ALL.len()]);
     }
 }

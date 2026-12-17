@@ -215,6 +215,11 @@ fn lot(amount: &str, resource: &str) -> Option<Lot> {
         "driftwood" | "wood" => Resource::Driftwood,
         "kelp" => Resource::Kelp,
         "tide-glass" | "tideglass" | "glass" => Resource::Tideglass,
+        "pyre-gem" | "pyregem" | "gem" => Resource::Pyregem,
+        "lumin-crystal" | "lumincrystal" | "crystal" => Resource::Lumincrystal,
+        "mirror-sand" | "mirrorsand" | "sand" => Resource::Mirrorsand,
+        "fossil" | "bone" => Resource::Fossil,
+        "heartwood" => Resource::Heartwood,
         _ => return None,
     };
     Some(Lot { resource, amount: amount.parse().ok()? })

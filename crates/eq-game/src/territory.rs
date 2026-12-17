@@ -14,6 +14,7 @@ use alloc::vec::Vec;
 use eq_rng::Rng;
 use eq_world_graph::{Graph, Passage, PlaceId};
 
+use crate::biome::{Biome, Scene};
 use crate::content::{place, LOW_TIDE, TIDE};
 use crate::creature::CreatureKind;
 use crate::types::{Place, Resource, Safety};
@@ -74,51 +75,11 @@ impl Territory {
 /// How many places a territory has besides its haven.
 pub const DEPOSITS: usize = 9;
 
-/// A name and what a visitor sees.
-type Scene = (&'static str, &'static str);
-
-const HAVENS: [Scene; 6] = [
-    ("Hearthstone Hollow", "A sheltered dip in the ground around a ring of blackened stones. Nothing here will harm you."),
-    ("Saltwind Camp", "A windbreak of piled stone above the high-water mark, with a fire pit in its lee. Nothing here will harm you."),
-    ("Gull's Rest", "A flat shelf of turf where the birds do not bother to move for you. Nothing here will harm you."),
-    ("Cairn Steading", "Three old cairns and the ground worn bare between them. Nothing here will harm you."),
-    ("Low Fires", "A hollow under an overhang, its roof black with old smoke. Nothing here will harm you."),
-    ("Stillwater Camp", "A patch of level ground beside a pool the tide never reaches. Nothing here will harm you."),
-];
-
-const ORE: [Scene; 5] = [
-    ("Iron Scar", "A long gash in the hillside where heavy ore shows dark against the pale rock."),
-    ("Broken Stair", "Shelves of split stone climbing like steps, each one seamed with ore."),
-    ("Rust Hollow", "A bowl of red-stained rock. Ore lies loose where the frost has cracked it out."),
-    ("Black Shoulder", "A hump of dark stone standing clear of the turf, heavy with ore."),
-    ("Crow Quarry", "An old face of rock, worked by someone long gone. The seams run on into the hill."),
-];
-
-const DRIFTWOOD: [Scene; 4] = [
-    ("Bone Strand", "A pale beach heaped with sea-bleached timber, tangled like a wreck."),
-    ("Storm Rake", "A bank of weed and broken spars thrown high by the winter seas."),
-    ("Timber Cove", "A notch in the shore where every tide leaves its wood behind."),
-    ("Grey Tangle", "Driftwood lies here in drifts, silver and dry above the wet sand."),
-];
-
-const KELP: [Scene; 4] = [
-    ("Green Flats", "Shallow water over level rock, thick with slow-moving kelp."),
-    ("Weed Garden", "Kelp stands here like a wood under the water, stirring with the swell."),
-    ("Drowned Meadow", "A wide shelf the sea barely covers, bright with weed."),
-    ("Selkie Shallows", "Clear water to the knee, and kelp wherever the rock gives it a hold."),
-];
-
-const TIDEGLASS: [Scene; 4] = [
-    ("Glass Throat", "A narrow sea cave whose walls catch the light. Tide-glass grows in every crack."),
-    ("Singing Vault", "A chamber the swell breathes through. Tide-glass crusts the roof."),
-    ("Mirror Deep", "Black water under a low roof, and tide-glass shining just below its surface."),
-    ("Lantern Cave", "A hollow in the headland, lit green from under the water. The walls are bright with tide-glass."),
-];
-
-/// What a territory holds, and how many places of each. The same as
-/// the Rocky Shoreline.
-const HOLDINGS: [(Resource, usize); 4] =
-    [(Resource::Ore, 3), (Resource::Driftwood, 2), (Resource::Kelp, 2), (Resource::Tideglass, 2)];
+/// What a territory of `biome` holds, and how many places of each: what
+/// the Rocky Shoreline holds, with the biome's own rare thing deepest in.
+const fn holdings_of(biome: Biome) -> [(Resource, usize); 4] {
+    [(Resource::Ore, 3), (Resource::Driftwood, 2), (Resource::Kelp, 2), (biome.rare(), 2)]
+}
 
 /// The four ways out of a grid cell: the exit's name, the way back,
 /// and the step it takes. `y` grows south.
@@ -135,11 +96,18 @@ struct Cell {
     depth: u32,
 }
 
-/// Makes the territory for `seed`.
+/// Makes the territory for `seed`, on the Rocky Shoreline.
 pub fn generate(seed: u64) -> Territory {
+    generate_in(seed, Biome::Shoreline)
+}
+
+/// Makes the territory for `seed` in `biome`. Every biome lays out the
+/// same way for the same seed; only what the places are differs.
+pub fn generate_in(seed: u64, biome: Biome) -> Territory {
     let mut rng = Rng::from_seed(seed).split(0x7E44_1704);
     let cells = lay_out(&mut rng);
-    let holdings = share_out(&cells);
+    let holdings = share_out(&cells, biome);
+    let rare = biome.rare();
 
     // The deepest place of all is a lair, and the way into the two
     // richest kinds of ground is across the tide.
@@ -150,7 +118,8 @@ pub fn generate(seed: u64) -> Territory {
     );
     // Where in each list of scenes this territory starts, and how many
     // it has used: the haven's list first, then one per resource.
-    let lists: [&[Scene]; 5] = [&HAVENS, &ORE, &DRIFTWOOD, &KELP, &TIDEGLASS];
+    let scenes = biome.scenes();
+    let lists: [&[Scene]; 5] = [scenes.havens, scenes.ore, scenes.wood, scenes.kelp, scenes.rare];
     let starts = lists.map(|scenes| rng.below(scenes.len() as u64) as usize);
     let mut used = [0usize; 5];
     let mut map = Graph::new();
@@ -162,14 +131,14 @@ pub fn generate(seed: u64) -> Territory {
             Some(Resource::Ore) => 1,
             Some(Resource::Driftwood) => 2,
             Some(Resource::Kelp) => 3,
-            Some(Resource::Tideglass) => 4,
+            Some(_) => 4,
         };
         // Each list is longer than a territory needs, so names never repeat.
         let (name, description) = lists[list][(starts[list] + used[list]) % lists[list].len()];
         used[list] += 1;
         let safety = match resource {
             None => Safety::Haven,
-            Some(Resource::Tideglass) => Safety::Contested,
+            Some(resource) if resource == rare => Safety::Contested,
             Some(_) if index == deepest => Safety::Contested,
             Some(_) => Safety::Buffer,
         };
@@ -183,7 +152,7 @@ pub fn generate(seed: u64) -> Territory {
         let Some((parent, way)) = cell.from else { continue };
         let (out, back, _) = WAYS[way];
         // The sea lies across the way into contested ground from safer ground.
-        let crossing = holdings[index] == Some(Resource::Tideglass) && holdings[parent] != Some(Resource::Tideglass);
+        let crossing = holdings[index] == Some(rare) && holdings[parent] != Some(rare);
         let passage = if crossing { tidal } else { Passage::Open };
         map.connect_both(ids[parent], out, ids[index], back, passage).expect("both places were just added");
     }
@@ -212,11 +181,11 @@ fn lay_out(rng: &mut Rng) -> Vec<Cell> {
 
 /// Decides what each cell holds: nothing at the haven, then the common
 /// things near it and the rare things furthest in.
-fn share_out(cells: &[Cell]) -> Vec<Option<Resource>> {
+fn share_out(cells: &[Cell], biome: Biome) -> Vec<Option<Resource>> {
     let mut by_depth: Vec<usize> = (1..cells.len()).collect();
     by_depth.sort_by_key(|&index| (cells[index].depth, index));
     let mut holdings = alloc::vec![None; cells.len()];
-    let in_order = HOLDINGS.iter().flat_map(|&(resource, places)| core::iter::repeat_n(resource, places));
+    let in_order = holdings_of(biome).into_iter().flat_map(|(resource, places)| core::iter::repeat_n(resource, places));
     for (index, resource) in by_depth.into_iter().zip(in_order) {
         holdings[index] = Some(resource);
     }
@@ -246,7 +215,7 @@ mod tests {
             let territory = generate(seed);
             let all = places(&territory);
             assert_eq!(all.len(), DEPOSITS + 1, "seed {seed}");
-            for (resource, wanted) in HOLDINGS {
+            for (resource, wanted) in holdings_of(Biome::Shoreline) {
                 let found = all.iter().filter(|place| place.deposit.is_some_and(|deposit| deposit.resource == resource)).count();
                 assert_eq!(found, wanted, "seed {seed}: {resource:?}");
             }

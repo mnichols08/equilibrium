@@ -237,6 +237,11 @@ const fn resource_word(resource: Resource) -> &'static str {
         Resource::Driftwood => "driftwood",
         Resource::Kelp => "kelp",
         Resource::Tideglass => "tide-glass",
+        Resource::Pyregem => "pyre-gem",
+        Resource::Lumincrystal => "lumin-crystal",
+        Resource::Mirrorsand => "mirror-sand",
+        Resource::Fossil => "fossil",
+        Resource::Heartwood => "heartwood",
     }
 }
 

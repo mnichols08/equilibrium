@@ -12,6 +12,7 @@ use eq_clock::Tick;
 use eq_meter::Meter;
 use eq_world_graph::{Graph, PlaceId};
 
+use crate::biome::Biome;
 use crate::bloodline::Bloodline;
 use crate::board::Board;
 use crate::character::CharacterId;
@@ -105,6 +106,9 @@ pub struct Zone {
     pub(crate) house: Option<String>,
     /// The bloodline of those first born here.
     pub(crate) bloodline: Bloodline,
+    /// What kind of country it is. The Meeting Ground and the River of
+    /// Souls are nobody's country.
+    pub(crate) biome: Option<Biome>,
     /// Where its house stands, once its founder has raised it. The
     /// land's own people cannot be struck or robbed there.
     pub(crate) hall: Option<PlaceId>,
@@ -135,6 +139,7 @@ impl Zone {
             name: None,
             house: None,
             bloodline: Bloodline::Tidal,
+            biome: Some(Biome::Shoreline),
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),
@@ -197,6 +202,11 @@ impl Zone {
     /// The bloodline of those first born in this land.
     pub const fn bloodline(&self) -> Bloodline {
         self.bloodline
+    }
+
+    /// What kind of country it is, if it is a land at all.
+    pub const fn biome(&self) -> Option<Biome> {
+        self.biome
     }
 
     /// Where the land's house stands, once it has been raised.

@@ -301,6 +301,24 @@ mod tests {
     }
 
     #[test]
+    fn each_founded_land_is_the_country_of_its_bloodline_and_holds_its_rare_ground() {
+        use crate::biome::Biome;
+        let solo = Solo::founded(7, "Wren");
+        let game = solo.game();
+        let lands: Vec<&Zone> = game.zones().iter().filter(|zone| zone.founder.is_some()).collect();
+        let biomes: Vec<Option<Biome>> = lands.iter().map(|zone| zone.biome()).collect();
+        assert_eq!(biomes, [Biome::Shoreline, Biome::Forest, Biome::Volcanic, Biome::Caverns].map(Some));
+        for zone in lands {
+            let biome = zone.biome().unwrap();
+            assert_eq!(Biome::of(zone.bloodline()), biome);
+            let rare = zone.place_ids().filter_map(|id| game.map().place(id)?.deposit).filter(|deposit| deposit.resource == biome.rare()).count();
+            assert_eq!(rare, 2, "{biome:?}");
+        }
+        let nobodys = game.zones().iter().filter(|zone| zone.founder.is_none() && zone.biome().is_none()).count();
+        assert_eq!(nobodys, 2, "the Meeting Ground and the River of Souls are nobody's country");
+    }
+
+    #[test]
     fn time_passed_by_a_client_clock_is_the_same_as_waiting() {
         let mut ticking = Solo::with_company(4, 3);
         let mut waiting = ticking.clone();

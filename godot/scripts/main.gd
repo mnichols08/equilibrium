@@ -113,8 +113,10 @@ func _refresh() -> void:
 	var you: Dictionary = scene.you
 	_where.text = "%s   %s · %s tide" % [you.place_name, scene.clock, scene.tide]
 	_description.text = you.description
-	var land: String = scene.land if scene.land != null else "The land"
-	var status := "%s %d (%s) · %s, %s\nHealth %d · Life %d" % [land, int(scene.vitality), scene.health, scene.era, scene.mood, int(you.health), int(you.life)]
+	var land: String = scene.land if scene.land != null else "An unnamed land"
+	if scene.biome != null:
+		land += ", " + scene.biome
+	var status := "%s\nVitality %d (%s) · %s, %s\nHealth %d · Life %d · of %s" % [land, int(scene.vitality), scene.health, scene.era, scene.mood, int(you.health), int(you.life), you.bloodline]
 	if int(you.taint) > 0:
 		status += " · Taint %d%s" % [int(you.taint), " (marked)" if you.marked else ""]
 	_status.text = status

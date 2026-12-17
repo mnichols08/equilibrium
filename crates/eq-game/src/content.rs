@@ -587,8 +587,8 @@ impl Resource {
     /// The skill that gathering this trains.
     pub const fn skill(self) -> SkillKind {
         match self {
-            Self::Ore | Self::Tideglass => SkillKind::Mining,
-            Self::Driftwood | Self::Kelp => SkillKind::Foraging,
+            Self::Ore | Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Fossil => SkillKind::Mining,
+            Self::Driftwood | Self::Kelp | Self::Mirrorsand | Self::Heartwood => SkillKind::Foraging,
         }
     }
 
@@ -597,7 +597,7 @@ impl Resource {
         match self {
             Self::Driftwood | Self::Kelp => 0,
             Self::Ore => 1,
-            Self::Tideglass => 3,
+            Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => 3,
         }
     }
 
@@ -607,7 +607,13 @@ impl Resource {
         match self {
             Self::Ore => &[Attribute::Vigor, Attribute::Resilience],
             Self::Driftwood | Self::Kelp => &[Attribute::Finesse],
+            // Each rare thing trains what its biome's bloodline leans to.
             Self::Tideglass => &[Attribute::Vigor, Attribute::Attunement],
+            Self::Pyregem => &[Attribute::Vigor, Attribute::Willpower],
+            Self::Lumincrystal => &[Attribute::Resilience, Attribute::Lineage],
+            Self::Mirrorsand => &[Attribute::Attunement, Attribute::Willpower],
+            Self::Fossil => &[Attribute::Finesse, Attribute::Lineage],
+            Self::Heartwood => &[Attribute::Resilience, Attribute::Vigor],
         }
     }
 
@@ -618,7 +624,8 @@ impl Resource {
                 NodeConfig { capacity: 240, regrow_cost: 100, strain_per_unit: 4, recovery_every: 2 }
             }
             Self::Kelp => NodeConfig { capacity: 450, regrow_cost: 33, strain_per_unit: 2, recovery_every: 2 },
-            Self::Tideglass => {
+            // Every rare thing is as scarce and slow as tide-glass.
+            Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => {
                 NodeConfig { capacity: 120, regrow_cost: 200, strain_per_unit: 7, recovery_every: 3 }
             }
         }
