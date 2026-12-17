@@ -323,6 +323,17 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         }
         Outcome::Died { by: Cause::Character(by), .. } => died(game, name_of(game, *by)),
         Outcome::Died { by: Cause::Creature(being), .. } => died(game, &capitalise(&being_name(game, *being, viewer))),
+        Outcome::Died { by: Cause::Ascension, .. } => {
+            "You give yourself to the land, body and all. Nothing of you is left behind, and the river takes you gently; your next life will remember this one.".into()
+        }
+        Outcome::CannotAscend { why: crate::combat::AscendRefusal::NotHere } => {
+            "A life is given at your own land's shrine, or before the Behemoth.".into()
+        }
+        Outcome::CannotAscend { why: crate::combat::AscendRefusal::Unworthy } => "The land will not take an offering from you as you are.".into(),
+        Outcome::LandBlessed { by } => format!(
+            "{} has given their life for this land. For an hour its people, and their friends, strike harder and are harder to hurt here.",
+            name_of(game, *by)
+        ),
         Outcome::CameToRiver => "You are on the bank of the River of Souls, where every soul enters the afterlife. Shades drift here to be fought (attack shade), and ways lead from the bank into the lands of the living, where a spirit can practise the work (gather). Nothing leads back.".into(),
         Outcome::Battered { damage, health } => {
             format!("The storm catches you in the open and takes {damage} from you. You have {health} health left. A haven, or your own roof, would have kept it off.")
@@ -546,6 +557,7 @@ fn witnessed(who: CharacterId, outcome: &Outcome, game: &Game, viewer: Character
         return (*place == here).then(|| match by {
             Cause::Character(_) => format!("{name} dies. What they carried lies beside the body."),
             Cause::LongSleep => format!("{name} has slept too long and will not wake. What they carried lies where they lay."),
+            Cause::Ascension => format!("{name} gives their life to the land. Nothing is left of them but a warmth in the air."),
             Cause::Creature(being) => {
                 format!("{} kills {name}. What they carried lies beside the body.", capitalise(&being_name(game, *being, viewer)))
             }
@@ -1192,6 +1204,7 @@ pub fn history(game: &Game, viewer: CharacterId) -> String {
                 format!("{} was killed by {}", name_of(game, who), being_name(game, being, viewer))
             }
             Chronicle::Died { who, by: Cause::LongSleep } => format!("{} slept too long and did not wake", name_of(game, who)),
+            Chronicle::Died { who, by: Cause::Ascension } => format!("{} gave their life to bless the land", name_of(game, who)),
             Chronicle::Faded { who } => format!("{} faded, and their name is on the shrine", name_of(game, who)),
         };
         lines.push(format!("  {}: {line}", clock(entry.at)));

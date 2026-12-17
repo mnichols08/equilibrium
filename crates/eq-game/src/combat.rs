@@ -79,6 +79,16 @@ pub enum RiteRefusal {
     AlreadyJoined,
 }
 
+/// Why someone could not give their life for the land.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AscendRefusal {
+    /// It is done at your own land's shrine, or before the Behemoth.
+    NotHere,
+    /// The land will not take an offering from the marked or an outlaw.
+    Unworthy,
+}
+
 /// Why a sleeper could not be tended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TendRefusal {

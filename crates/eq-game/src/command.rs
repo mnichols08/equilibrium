@@ -77,6 +77,10 @@ pub enum Action {
     /// bloodlines have joined, all the dead have cost the land is lifted,
     /// and every voice pays for it.
     Commune,
+    /// At your land's shrine, or before the Behemoth, give up your life and
+    /// body to bless the land: for a while its people strike harder and take
+    /// less.
+    Ascend,
     /// As a Wandering Phantom or higher, leave a sign where you stand that
     /// the living will notice.
     Beckon,

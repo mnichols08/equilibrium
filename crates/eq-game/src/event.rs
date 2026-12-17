@@ -497,6 +497,16 @@ pub enum Outcome {
         /// How hard it landed.
         damage: u32,
     },
+    /// They could not give their life for the land.
+    CannotAscend {
+        /// Why not.
+        why: crate::combat::AscendRefusal,
+    },
+    /// Someone gave their life to bless the land they stand in.
+    LandBlessed {
+        /// Who gave it.
+        by: CharacterId,
+    },
     /// They added their voice to an Ancestral Rite.
     Communed {
         /// How many bloodlines the rite holds now.
@@ -625,6 +635,7 @@ impl Outcome {
     pub const fn is_refusal(&self) -> bool {
         match self {
             Self::CannotHaunt { .. }
+            | Self::CannotAscend { .. }
             | Self::CannotFound { .. }
             | Self::CannotBury { .. }
             | Self::NoSuchExit { .. }
@@ -711,6 +722,7 @@ impl Outcome {
             | Self::Withdrew { .. }
             | Self::Collected { .. }
             | Self::CaveIn { .. }
+            | Self::LandBlessed { .. }
             | Self::Beckoned { .. }
             | Self::Shielded { .. }
             | Self::ShieldedBy { .. }

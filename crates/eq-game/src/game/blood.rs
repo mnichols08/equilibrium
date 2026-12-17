@@ -46,6 +46,13 @@ impl Game {
         if striker.is_some_and(|index| self.in_silt(self.characters[index].place(), self.characters[index].bloodline())) {
             damage = damage * crate::content::SILT_PERCENT / 100;
         }
+        // A land blessed by someone's ascension stands behind its own.
+        if let Some(index) = striker {
+            damage = damage * self.blessing_percent(index, true, now) / 100;
+        }
+        if let Some(index) = struck {
+            damage = damage * self.blessing_percent(index, false, now) / 100;
+        }
         if let Some(index) = struck {
             let character = &self.characters[index];
             let in_a_house = self.zones.iter().any(|zone| zone.hall() == Some(character.place()));

@@ -128,6 +128,7 @@ pub fn parse(line: &str) -> Input {
         "raise" | "build" => Input::Do(Action::Raise),
         "rite" | "mend" => Input::Do(Action::Rite),
         "commune" | "ancestral" => Input::Do(Action::Commune),
+        "ascend" | "sacrifice" => Input::Do(Action::Ascend),
         "beckon" => Input::Do(Action::Beckon),
         "shield" | "ward" => match rest {
             Some(name) => Input::Shield(name.into()),
