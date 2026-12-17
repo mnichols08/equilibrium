@@ -1,0 +1,21 @@
+[package]
+name = "eq-godot"
+description = "Equilibrium in Godot: the game's rules as a GDExtension, for a Godot project to draw."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Not the workspace lints: those forbid `unsafe`, and Godot's entry point
+# must be declared `unsafe impl`. That is the only `unsafe` in this crate.
+[lints.rust]
+missing_docs = "warn"
+
+[dependencies]
+eq-clock = { path = "../eq-clock" }
+eq-game = { path = "../eq-game" }
+eq-scene = { path = "../eq-scene" }
+godot = "0.5.6"

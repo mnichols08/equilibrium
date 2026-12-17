@@ -20,8 +20,26 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      # The terminal client, the server and the on-disk store are native only; everything else must also build for wasm.
-      - run: cargo build --workspace --exclude eq-cli --exclude eq-server --exclude eq-store --target wasm32-unknown-unknown
+      # The terminal client, the server, the on-disk store and the Godot extension are native only; everything else must also build for wasm.
+      - run: cargo build --workspace --exclude eq-cli --exclude eq-server --exclude eq-store --exclude eq-godot --target wasm32-unknown-unknown
+
+  godot:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.1-stable
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo build -p eq-godot
+      - name: Fetch Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - name: Play the Godot game headless
+        run: |
+          "$RUNNER_TEMP/godot" --headless --path godot --import
+          "$RUNNER_TEMP/godot" --headless --path godot --script res://tests/smoke.gd
 
   web:
     runs-on: ubuntu-latest

@@ -122,6 +122,15 @@ impl Solo {
         lines
     }
 
+    /// Lets `time` pass with nothing asked of the player, and returns
+    /// what they would notice. A client that keeps its own clock (a game
+    /// engine drawing frames) calls this as real time goes by, so the
+    /// world goes on between the player's actions.
+    pub fn pass(&mut self, time: Duration) -> Vec<String> {
+        let passed = self.pass_time_until(self.now() + time);
+        fold_repeats(passed.into_iter())
+    }
+
     fn wait(&mut self, time: Duration) -> Vec<String> {
         let passed = self.pass_time_until(self.now() + time);
         let mut lines = alloc::vec![String::from("Time passes.")];
@@ -217,6 +226,18 @@ fn in_order(result: Result<Events<Game>, OutOfOrder>) -> Events<Game> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn time_passed_by_a_client_clock_is_the_same_as_waiting() {
+        let mut ticking = Solo::with_company(4, 3);
+        let mut waiting = ticking.clone();
+        for _ in 0..600 {
+            ticking.pass(Duration::ticks(1));
+        }
+        waiting.handle("wait 10m");
+        assert_eq!((ticking.now(), ticking.game()), (waiting.now(), waiting.game()));
+        assert!(ticking.replays_identically());
+    }
 
     fn play(lines: &[&str]) -> (Solo, Vec<String>) {
         let mut solo = Solo::new(1);
