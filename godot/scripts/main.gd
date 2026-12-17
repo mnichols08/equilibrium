@@ -119,6 +119,8 @@ func _refresh() -> void:
 	var status := "%s\nVitality %d (%s) · %s, %s\nHealth %d · Life %d · of %s" % [land, int(scene.vitality), scene.health, scene.era, scene.mood, int(you.health), int(you.life), you.bloodline]
 	if int(you.taint) > 0:
 		status += " · Taint %d%s" % [int(you.taint), " (marked)" if you.marked else ""]
+	if int(you.infamy) > 0:
+		status += " · Infamy %d%s" % [int(you.infamy), " (outlaw)" if you.outlaw else ""]
 	_status.text = status
 	_pack.text = _describe_pack(you)
 	if you.afterlife != null:

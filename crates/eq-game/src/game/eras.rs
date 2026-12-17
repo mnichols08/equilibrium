@@ -87,10 +87,10 @@ fn in_a_hard_era_anyone_abroad_may_be_struck_without_a_mark() {
     let wilds = wilds(&game);
     put(&mut game, BRYN, wilds);
     put(&mut game, COLE, wilds);
-    assert_eq!(game.can_attack(COLE, BRYN), Err(Refusal::Unmarked), "in peace a stranger is safe");
+    assert!(!game.is_fair_game(COLE, BRYN), "in peace a stranger is safe");
     game.era = Era::Conflict;
     assert_eq!(game.can_attack(COLE, BRYN), Ok(()), "abroad in a time of conflict");
-    assert_eq!(game.can_attack(BRYN, COLE), Err(Refusal::Unmarked), "at home is home");
+    assert!(!game.is_fair_game(BRYN, COLE), "at home is home");
     // A haven still shelters everyone, until the Void.
     let haven = game.character(ASH).unwrap().home();
     put(&mut game, BRYN, haven);

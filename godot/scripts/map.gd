@@ -150,7 +150,7 @@ func _draw_place(place: Dictionary, reachable: bool) -> void:
 func _draw_occupants(place: Dictionary, tile: Rect2) -> void:
 	var spot := tile.position + Vector2(14, tile.size.y - 16)
 	for person in place.people:
-		var colour := YOU if person.you else (MARKED if person.marked else OTHER)
+		var colour := YOU if person.you else (MARKED if person.marked or person.outlaw else OTHER)
 		if person.asleep:
 			draw_circle(spot, 7.0, colour, false, 2.0, true)
 		else:

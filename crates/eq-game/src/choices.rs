@@ -78,9 +78,11 @@ pub fn choices(game: &Game, who: CharacterId, now: Tick) -> Vec<Choice> {
         .filter(|(id, other)| *id != who && other.place() == here && game.can_see(who, *id))
         .map(|(id, other)| (id, word(other.name())))
         .collect();
-    for (_, name) in &others {
+    for (id, name) in &others {
         for (verb, label, group) in ON_SOMEONE {
-            offer(*group, format!("{label} {}", title(name)), format!("{verb} {name}"));
+            // A blow at someone who is not fair game earns infamy: say so.
+            let warning = if *verb == "attack" && !game.is_fair_game(who, *id) { " (earns infamy)" } else { "" };
+            offer(*group, format!("{label} {}{warning}", title(name)), format!("{verb} {name}"));
         }
     }
     for (_, body) in game.bodies_at(here) {

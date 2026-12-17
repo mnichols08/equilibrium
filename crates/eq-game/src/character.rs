@@ -116,6 +116,9 @@ pub struct Character {
     attributes: [Proficiency; Attribute::ALL.len()],
     pack: [u64; Resource::ALL.len()],
     taint: Meter,
+    /// What striking the blameless has earned them. Death pays it off.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) infamy: u32,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -178,6 +181,7 @@ impl Character {
             attributes: [Proficiency::new(); Attribute::ALL.len()],
             pack: [0; Resource::ALL.len()],
             taint: Meter::empty(0, 100),
+            infamy: 0,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -385,6 +389,7 @@ impl Character {
         self.death = Some(death);
         self.asleep_from = None;
         self.vigil = Duration::ZERO;
+        self.infamy = 0;
         let cleansed = self.shift_taint(-i64::from(self.taint()));
         (core::mem::take(&mut self.pack), cleansed)
     }
@@ -398,6 +403,7 @@ impl Character {
         }
         self.vigil = Duration::ZERO;
         self.forgotten = Some(Forgotten { played: Duration::ZERO, dormant: true, found_in: Vec::new(), unborn: false });
+        self.infamy = 0;
         let cleansed = self.shift_taint(-i64::from(self.taint()));
         (core::mem::take(&mut self.pack), cleansed)
     }
@@ -635,6 +641,28 @@ impl Character {
     pub const fn taint(&self) -> u32 {
         // The meter is bounded to 0..=100.
         self.taint.value() as u32
+    }
+
+    /// What striking the blameless has earned them.
+    pub const fn infamy(&self) -> u32 {
+        self.infamy
+    }
+
+    /// Whether they are an outlaw: so infamous that no haven shelters them.
+    pub const fn is_outlaw(&self) -> bool {
+        self.infamy >= crate::content::OUTLAW_AT
+    }
+
+    /// Moves infamy by `delta` and reports becoming or ceasing to be an outlaw.
+    pub(crate) fn shift_infamy(&mut self, delta: i64) -> Option<Outcome> {
+        let was = self.is_outlaw();
+        let moved = i64::from(self.infamy).saturating_add(delta).clamp(0, i64::from(crate::content::MOST_INFAMY));
+        self.infamy = u32::try_from(moved).unwrap_or(0);
+        match (was, self.is_outlaw()) {
+            (false, true) => Some(Outcome::Outlawed),
+            (true, false) => Some(Outcome::Pardoned),
+            _ => None,
+        }
     }
 
     /// How the land regards the character.
