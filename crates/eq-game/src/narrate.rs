@@ -1107,6 +1107,9 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
         character.stamina(),
         if character.stamina() < crate::content::SPENT_BELOW { " (spent: every way takes twice as long; rest)" } else { "" }
     ));
+    if character.thirst() > 0 {
+        lines.push(format!("Thirst       {} (stamina cannot rise above {} until you drink at a haven)", character.thirst(), 100 - character.thirst()));
+    }
     lines.push(format!(
         "Fortitude    {}{}",
         character.fortitude(),
