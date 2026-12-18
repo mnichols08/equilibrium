@@ -72,13 +72,34 @@ impl Game {
         for &(resource, needs) in &recipe {
             character.spend(resource, needs);
         }
-        character.kit.push(Worn { gear, left: gear.uses() });
+        character.kit.push(Worn { gear, left: gear.uses(), tuned: false });
         character.busy_until = now + CRAFT_TIME;
         outcomes.push(Outcome::Crafted { gear });
         // Harder recipes teach more: base × (1 + tier / 10).
         let (main, amount) = gear.recipe()[0];
         let units = amount * 10 * (10 + gear.tier()) / 10;
         character.train(main, u32::try_from(units).unwrap_or(u32::MAX), outcomes);
+    }
+
+    /// Binds a piece of gear the character at `index` carries to their
+    /// soul, for ectoplasm. Only one piece is bound at a time.
+    pub(super) fn tune(&mut self, index: usize, gear: Gear, outcomes: &mut Vec<Outcome>) {
+        if !self.at_a_fire(index) {
+            return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::NoFire });
+        }
+        let character = &mut self.characters[index];
+        let Some(slot) = character.kit.iter().position(|worn| worn.gear == gear) else {
+            return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::NotCarried });
+        };
+        if character.kit.iter().any(|worn| worn.tuned) {
+            return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::AlreadyTuned });
+        }
+        if character.ectoplasm_held() < crate::content::TUNING_COST {
+            return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::TooLittleEctoplasm { needs: crate::content::TUNING_COST } });
+        }
+        character.spend_ectoplasm(crate::content::TUNING_COST);
+        character.kit[slot].tuned = true;
+        outcomes.push(Outcome::Tuned { gear });
     }
 
     /// How big a haul of `resource` the character at `index` gets with
@@ -179,10 +200,29 @@ mod tests {
     #[test]
     fn a_blade_strikes_harder_and_mail_takes_the_edge_off() {
         let mut game = Game::new(1, &["Ash", "Bryn"]);
-        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 1 });
-        game.characters[1].kit.push(Worn { gear: Gear::Mail, left: 5 });
+        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 1, tuned: false });
+        game.characters[1].kit.push(Worn { gear: Gear::Mail, left: 5, tuned: false });
         let (damage, broke) = game.with_gear(Some(0), Some(1), 20);
         assert_eq!(damage, (20 + BLADE_DAMAGE) * MAIL_PERCENT / 100);
         assert_eq!(broke, [(0, Gear::Blade)]);
     }
+
+    #[test]
+    fn a_piece_bound_to_the_soul_survives_death_and_the_rest_is_lost() {
+        let mut game = Game::new(1, &["Ash"]);
+        game.characters[0].kit.push(Worn { gear: Gear::Pick, left: 50, tuned: false });
+        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 50, tuned: false });
+        assert_eq!(
+            act(&mut game, crate::Action::Tune(Gear::Pick), 0),
+            [Outcome::CannotCraft { why: CraftRefusal::TooLittleEctoplasm { needs: crate::content::TUNING_COST } }]
+        );
+        game.characters[0].ectoplasm_for_test(crate::content::TUNING_COST);
+        assert_eq!(act(&mut game, crate::Action::Tune(Gear::Pick), 30), [Outcome::Tuned { gear: Gear::Pick }]);
+        assert_eq!(act(&mut game, crate::Action::Tune(Gear::Blade), 60), [Outcome::CannotCraft { why: CraftRefusal::AlreadyTuned }]);
+        let mut events = Vec::new();
+        game.fell(0, crate::types::Cause::LongSleep, 0, Tick::new(90), &mut events);
+        assert!(game.characters[0].has(Gear::Pick), "the bound pick comes with them");
+        assert!(!game.characters[0].has(Gear::Blade), "the blade stays on the body");
+    }
+
 }

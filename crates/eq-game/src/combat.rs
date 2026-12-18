@@ -96,6 +96,15 @@ pub enum CraftRefusal {
     },
     /// They already carry one.
     AlreadyHave,
+    /// They do not carry that.
+    NotCarried,
+    /// A piece of their gear is bound to their soul already.
+    AlreadyTuned,
+    /// Binding it takes this much ectoplasm, and they hold less.
+    TooLittleEctoplasm {
+        /// The ectoplasm it takes.
+        needs: u64,
+    },
 }
 
 /// Why someone could not give their life for the land.

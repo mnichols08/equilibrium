@@ -69,6 +69,8 @@ Commands:
                        driftwood into planks, kelp into rope)
   craft pick           make gear from what you have refined: a pick or a
                        hatchet for bigger hauls, a blade or mail for a fight
+  tune pick            at a fire, bind a piece of your gear to your soul with
+                       100 ectoplasm: it is not lost when you die
   commune              at a land's shrine, call on the ancestors with people of
                        other bloodlines: three together lay the land's dead to
                        rest, at a price to each of you
@@ -315,11 +317,18 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::NotRefined => "That is not something you can refine. Ore, driftwood and kelp are.".into(),
             crate::combat::CraftRefusal::TooLittle { resource, needs } => format!("That takes {needs} {}.", resource.name()),
             crate::combat::CraftRefusal::AlreadyHave => "You already carry one.".into(),
+            crate::combat::CraftRefusal::NotCarried => "You do not carry one.".into(),
+            crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
+            crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
         Outcome::Refined { used, made } => {
             format!("You work {} {} into {} {}.", used.amount, used.resource.name(), made.amount, made.resource.name())
         }
         Outcome::Crafted { gear } => format!("You make a {}.", gear.name()),
+        Outcome::Tuned { gear } => format!(
+            "You pour something of your spirit into your {}. It is bound to you now, and will come with you when you die.",
+            gear.name()
+        ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
@@ -887,7 +896,7 @@ pub fn pack(game: &Game, viewer: CharacterId) -> String {
         format!("You carry: {}.", pile(&carried))
     };
     let gear: Vec<String> =
-        character.kit().iter().map(|worn| format!("a {} ({} uses left)", worn.gear.name(), worn.left)).collect();
+        character.kit().iter().map(|worn| format!("a {}{} ({} uses left)", if worn.tuned { "soul-bound " } else { "" }, worn.gear.name(), worn.left)).collect();
     if !gear.is_empty() {
         said.push_str(&format!(" Gear: {}.", gear.join(", ")));
     }
