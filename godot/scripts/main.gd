@@ -5,7 +5,10 @@
 ## go by, and redraws from the scene the game hands back.
 extends Control
 
-const PANEL_WIDTH := 380
+const PANEL_WIDTH := 340
+const Art := preload("res://scripts/art.gd")
+const PARCHMENT := Color("efe6d2")
+const GOLD := Color("e0b44c")
 const LOG_LINES := 200
 ## World seconds per real second, by the speed picker's index.
 const SPEEDS := [0, 1, 10, 60]
@@ -30,6 +33,7 @@ var scene: Dictionary = {}
 var _where: Label
 var _description: Label
 var _status: Label
+var _health: ProgressBar
 var _pack: Label
 var _exits: HFlowContainer
 var _actions: VBoxContainer
@@ -116,6 +120,7 @@ func _refresh() -> void:
 	var land: String = scene.land if scene.land != null else "An unnamed land"
 	if scene.biome != null:
 		land += ", " + scene.biome
+	_health.value = float(you.health)
 	var status := "%s\nVitality %d (%s) · %s, %s\nHealth %d · Life %d · of %s" % [land, int(scene.vitality), scene.health, scene.era, scene.mood, int(you.health), int(you.life), you.bloodline]
 	if int(you.taint) > 0:
 		status += " · Taint %d%s" % [int(you.taint), " (marked)" if you.marked else ""]
@@ -227,11 +232,11 @@ func _build_panel() -> void:
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -PANEL_WIDTH
-	var look := StyleBoxFlat.new()
-	look.bg_color = Color("f6f1e4")
-	look.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", look)
+	panel.offset_left = -PANEL_WIDTH - 14
+	panel.offset_right = -14
+	panel.offset_top = 14
+	panel.offset_bottom = -14
+	panel.add_theme_stylebox_override("panel", _card())
 	panel.theme = _light_theme()
 	add_child(panel)
 
@@ -241,7 +246,8 @@ func _build_panel() -> void:
 
 	var title := Label.new()
 	title.text = "EQUILIBRIUM"
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", GOLD)
 	column.add_child(title)
 
 	var top := HBoxContainer.new()
@@ -257,7 +263,32 @@ func _build_panel() -> void:
 	top.add_child(_speed)
 
 	_description = _label(column)
+	_description.add_theme_color_override("font_color", Color(PARCHMENT, 0.7))
+	_description.add_theme_font_size_override("font_size", 13)
+	var vitals := HBoxContainer.new()
+	column.add_child(vitals)
+	var heart := TextureRect.new()
+	heart.texture = Art.sprite("icons", "health")
+	heart.custom_minimum_size = Vector2(22, 22)
+	heart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vitals.add_child(heart)
+	_health = ProgressBar.new()
+	_health.show_percentage = false
+	_health.custom_minimum_size = Vector2(0, 12)
+	_health.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_health.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bar := StyleBoxFlat.new()
+	bar.bg_color = Color("c0392b")
+	bar.set_corner_radius_all(4)
+	var trough := StyleBoxFlat.new()
+	trough.bg_color = Color(1, 1, 1, 0.12)
+	trough.set_corner_radius_all(4)
+	_health.add_theme_stylebox_override("fill", bar)
+	_health.add_theme_stylebox_override("background", trough)
+	vitals.add_child(_health)
 	_status = _label(column)
+	_status.add_theme_font_size_override("font_size", 13)
 	_pack = _label(column)
 	_exits = HFlowContainer.new()
 	column.add_child(_exits)
@@ -272,7 +303,8 @@ func _build_panel() -> void:
 	_log = RichTextLabel.new()
 	_log.scroll_following = true
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.add_theme_color_override("default_color", Color("24221e"))
+	_log.add_theme_color_override("default_color", Color(PARCHMENT, 0.8))
+	_log.add_theme_font_size_override("normal_font_size", 13)
 	column.add_child(_log)
 
 	_line = LineEdit.new()
@@ -281,26 +313,40 @@ func _build_panel() -> void:
 	column.add_child(_line)
 
 
-## The panel's look: dark ink on paper, like the browser page.
+## The look of the panels: parchment text on dark glass, with gold.
 func _light_theme() -> Theme:
 	var theme := Theme.new()
-	var ink := Color("24221e")
-	theme.set_color("font_color", "Label", ink)
+	theme.set_color("font_color", "Label", PARCHMENT)
 	for state in ["font_color", "font_hover_color", "font_focus_color"]:
-		theme.set_color(state, "Button", ink)
-	theme.set_color("font_pressed_color", "Button", Color.WHITE)
-	theme.set_color("font_disabled_color", "Button", Color(ink, 0.4))
-	theme.set_stylebox("normal", "Button", _box(Color("fffaf0"), Color("3d3a34")))
-	theme.set_stylebox("hover", "Button", _box(Color("ffffff"), Color("1f4e79")))
-	theme.set_stylebox("pressed", "Button", _box(Color("1f4e79"), Color("1f4e79")))
+		theme.set_color(state, "Button", PARCHMENT)
+	theme.set_color("font_pressed_color", "Button", Color("1b1a17"))
+	theme.set_color("font_disabled_color", "Button", Color(PARCHMENT, 0.35))
+	theme.set_stylebox("normal", "Button", _box(Color(1, 1, 1, 0.07), Color(GOLD, 0.35)))
+	theme.set_stylebox("hover", "Button", _box(Color(GOLD, 0.18), GOLD))
+	theme.set_stylebox("pressed", "Button", _box(GOLD, GOLD))
 	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	theme.set_stylebox("disabled", "Button", _box(Color("efe9da"), Color(ink, 0.25)))
-	theme.set_color("font_color", "LineEdit", ink)
-	theme.set_color("font_placeholder_color", "LineEdit", Color(ink, 0.45))
-	theme.set_color("caret_color", "LineEdit", ink)
-	theme.set_stylebox("normal", "LineEdit", _box(Color("fffaf0"), Color("3d3a34")))
-	theme.set_stylebox("focus", "LineEdit", _box(Color("fffaf0"), Color("1f4e79")))
+	theme.set_stylebox("disabled", "Button", _box(Color(1, 1, 1, 0.03), Color(1, 1, 1, 0.1)))
+	theme.set_font_size("font_size", "Button", 13)
+	theme.set_color("font_color", "LineEdit", PARCHMENT)
+	theme.set_color("font_placeholder_color", "LineEdit", Color(PARCHMENT, 0.4))
+	theme.set_color("caret_color", "LineEdit", GOLD)
+	theme.set_stylebox("normal", "LineEdit", _box(Color(0, 0, 0, 0.35), Color(1, 1, 1, 0.15)))
+	theme.set_stylebox("focus", "LineEdit", _box(Color(0, 0, 0, 0.45), GOLD))
+	theme.set_color("font_color", "OptionButton", PARCHMENT)
 	return theme
+
+
+## A dark glass card for the panels to sit on.
+func _card() -> StyleBoxFlat:
+	var card := StyleBoxFlat.new()
+	card.bg_color = Color(0.06, 0.06, 0.08, 0.84)
+	card.border_color = Color(GOLD, 0.4)
+	card.set_border_width_all(1)
+	card.set_corner_radius_all(14)
+	card.set_content_margin_all(16)
+	card.shadow_color = Color(0, 0, 0, 0.4)
+	card.shadow_size = 12
+	return card
 
 
 func _box(fill: Color, edge: Color) -> StyleBoxFlat:
@@ -308,8 +354,8 @@ func _box(fill: Color, edge: Color) -> StyleBoxFlat:
 	box.bg_color = fill
 	box.border_color = edge
 	box.set_border_width_all(1)
-	box.set_corner_radius_all(6)
-	box.set_content_margin_all(6)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(7)
 	return box
 
 
@@ -328,13 +374,7 @@ func _build_start() -> void:
 	_start = PanelContainer.new()
 	_start.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_start.theme = _light_theme()
-	var look := StyleBoxFlat.new()
-	look.bg_color = Color("f6f1e4")
-	look.set_border_width_all(1)
-	look.border_color = Color("3d3a34")
-	look.set_corner_radius_all(10)
-	look.set_content_margin_all(24)
-	_start.add_theme_stylebox_override("panel", look)
+	_start.add_theme_stylebox_override("panel", _card())
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(420, 0)
 	column.add_theme_constant_override("separation", 12)
@@ -374,6 +414,6 @@ func _first_word(text: String) -> String:
 func _label(parent: Node) -> Label:
 	var label := Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_color_override("font_color", Color("24221e"))
+	label.add_theme_color_override("font_color", PARCHMENT)
 	parent.add_child(label)
 	return label
