@@ -26,6 +26,9 @@ pub enum Gear {
     /// Leather boots: rough ground does not slow whoever wears them. They
     /// wear a little with every way walked.
     Boots,
+    /// A lantern of iron and wood: light in the caverns' total darkness. It
+    /// wears a little with every way walked underground.
+    Lantern,
 }
 
 /// A piece of gear someone has, and how much use is left in it.
@@ -47,7 +50,7 @@ pub struct Worn {
 
 impl Gear {
     /// Every piece of gear, in the order it is shown.
-    pub const ALL: [Self; 6] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail, Self::Ram, Self::Boots];
+    pub const ALL: [Self; 7] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail, Self::Ram, Self::Boots, Self::Lantern];
 
     /// The name shown to players.
     pub const fn name(self) -> &'static str {
@@ -58,6 +61,7 @@ impl Gear {
             Self::Mail => "mail",
             Self::Ram => "ram",
             Self::Boots => "boots",
+            Self::Lantern => "lantern",
         }
     }
 
@@ -70,6 +74,7 @@ impl Gear {
             Self::Mail => &[(Resource::Iron, 6), (Resource::Rope, 3)],
             Self::Ram => &[(Resource::Iron, 5), (Resource::Planks, 6), (Resource::Rope, 3)],
             Self::Boots => &[(Resource::Leather, 3), (Resource::Rope, 1)],
+            Self::Lantern => &[(Resource::Iron, 2), (Resource::Planks, 1), (Resource::Rope, 1)],
         }
     }
 
@@ -81,7 +86,7 @@ impl Gear {
             Self::Pick | Self::Hatchet => 600,
             Self::Blade | Self::Mail => 300,
             Self::Ram => 1,
-            Self::Boots => 300,
+            Self::Boots | Self::Lantern => 300,
         }
     }
 
@@ -90,7 +95,7 @@ impl Gear {
         match self {
             Self::Pick => Some(SkillKind::Mining),
             Self::Hatchet => Some(SkillKind::Foraging),
-            Self::Blade | Self::Mail | Self::Ram | Self::Boots => None,
+            Self::Blade | Self::Mail | Self::Ram | Self::Boots | Self::Lantern => None,
         }
     }
 
@@ -102,7 +107,7 @@ impl Gear {
             Self::Blade => 5,
             Self::Mail => 6,
             Self::Ram => 7,
-            Self::Boots => 4,
+            Self::Boots | Self::Lantern => 4,
         }
     }
 }

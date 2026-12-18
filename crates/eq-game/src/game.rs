@@ -2514,6 +2514,11 @@ impl Game {
         if arrives_living && character.wear(crate::crafting::Gear::Boots) {
             outcomes.push(Outcome::GearBroke { gear: crate::crafting::Gear::Boots });
         }
+        let underground = self.biome_at(from) == Some(crate::biome::Biome::Caverns);
+        let character = &mut self.characters[index];
+        if arrives_living && underground && character.wear(crate::crafting::Gear::Lantern) {
+            outcomes.push(Outcome::GearBroke { gear: crate::crafting::Gear::Lantern });
+        }
         character.place = exit.to;
         character.arrived_at = now;
         character.busy_until = now + Duration::ticks(TRAVEL_TIME.as_ticks() / pace * blood / 100);

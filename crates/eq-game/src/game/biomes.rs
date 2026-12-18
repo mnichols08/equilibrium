@@ -84,6 +84,10 @@ impl Game {
             (_, Some(Biome::Wetlands)) if character.has(crate::crafting::Gear::Boots) => 100,
             (_, Some(Biome::Wetlands)) => character.rough_ground_percent(MUD_TRAVEL_PERCENT),
             (Some(Biome::SaltFlats), _) => SALT_FLATS_TRAVEL_PERCENT,
+            // Total darkness underground, unless they carry light or spellwork lights the land.
+            (_, Some(Biome::Caverns)) if !character.has(crate::crafting::Gear::Lantern) && !self.is_lit(from) => {
+                crate::content::DARK_TRAVEL_PERCENT
+            }
             _ => 100,
         }
     }
@@ -220,6 +224,20 @@ mod tests {
         let plain = game.landing(None, Some(me), 100, Tick::ZERO);
         game.characters[me].caravan = Some(0);
         assert_eq!(game.landing(None, Some(me), 100, Tick::ZERO), plain * crate::content::CARAVAN_EXPOSED_PERCENT / 100);
+    }
+
+    #[test]
+    fn the_caverns_are_dark_to_an_outsider_without_a_lantern_or_a_lit_land() {
+        use crate::crafting::{Gear, Worn};
+        let (mut game, me, place) = visiting(Biome::Caverns);
+        assert_eq!(game.biome_travel_percent(me, place), crate::content::DARK_TRAVEL_PERCENT);
+        game.characters[me].kit.push(Worn { gear: Gear::Lantern, left: 10, tuned: false, glyph: false });
+        assert_eq!(game.biome_travel_percent(me, place), 100, "a lantern lights the way");
+        game.characters[me].kit.clear();
+        for _ in 0..crate::content::LIT_AT {
+            game.kindle(place);
+        }
+        assert_eq!(game.biome_travel_percent(me, place), 100, "and so does a land lit with spellwork");
     }
 
     #[test]
