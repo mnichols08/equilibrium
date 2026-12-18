@@ -65,6 +65,7 @@ impl Game {
                 }
                 self.shards[slot].at = ShardAt::Set;
                 self.keepers.push((who, shard.biome));
+                self.encode(index, super::Deed::SetShard(shard.biome));
                 outcomes.push(Outcome::Pathed { biome: shard.biome, path });
                 self.reveal_if_whole(now, events);
             }
@@ -87,6 +88,7 @@ impl Game {
             }
             ShardPath::Transcend => {
                 self.shards[slot].at = ShardAt::Bound(who);
+                self.encode(index, super::Deed::BoundShard(shard.biome));
                 outcomes.push(Outcome::Pathed { biome: shard.biome, path });
                 self.fell(index, Cause::Ascension, 0, now, events);
                 self.relics.retain(|relic| !(relic.owner == who && relic.place == place));

@@ -53,6 +53,8 @@ mod lore;
 mod affinities;
 mod attributes;
 mod spirit_storms;
+mod dying;
+pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
 mod infamy;
@@ -165,6 +167,9 @@ pub struct Game {
     /// Forgotten spirits standing with a living Covenant this tick.
     #[cfg_attr(feature = "serde", serde(skip))]
     anchored_spirits: Vec<CharacterId>,
+    /// The world's legends: who, what they did, and their land's haven.
+    #[cfg_attr(feature = "serde", serde(default))]
+    legends: Vec<(CharacterId, Deed, PlaceId)>,
 }
 
 impl Game {
@@ -223,6 +228,7 @@ impl Game {
             mirrors: Vec::new(),
             traced: Vec::new(),
             anchored_spirits: Vec::new(),
+            legends: Vec::new(),
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -1051,7 +1057,10 @@ impl Game {
                 self.characters().filter(|(_, character)| self.land_of(character) == land).map(|(id, _)| id).collect()
             }
             // Everyone standing in that territory feels it.
-            Event::VitalityChanged { anchor, .. } | Event::Erupted { anchor, .. } | Event::SpiritStorm { anchor } => {
+            Event::VitalityChanged { anchor, .. }
+            | Event::Erupted { anchor, .. }
+            | Event::SpiritStorm { anchor }
+            | Event::Decay { anchor, .. } => {
                 let zone = self.zone_at(*anchor);
                 self.characters().filter(|(_, character)| zone.contains(character.place())).map(|(id, _)| id).collect()
             }
@@ -1889,6 +1898,7 @@ impl Game {
         self.occupancy.leave(body, who);
         self.occupancy.enter(onward, who);
         self.zones[zone].mourn(corruption);
+        self.count_death(zone, now, events);
         // A land at war feels every one of its dead, wherever they fall,
         // and so does every land it is at war with.
         let home = self.land_of(&self.characters[index]);
@@ -2012,8 +2022,12 @@ impl Game {
             self.remove_creature(slot, now);
             if being.kind == CreatureKind::Behemoth {
                 self.behemoth_fell(place, now, events);
+                self.encode(index, Deed::SlewBehemoth);
             }
             if being.kind.is_guardian() {
+                if let Some(biome) = self.biome_at(place) {
+                    self.encode(index, Deed::SlewGuardian(biome));
+                }
                 self.guardian_fell(place, now, events);
             }
         }
@@ -2208,6 +2222,9 @@ impl Game {
             let mending_well = in_haven || self.characters[index].is_asleep(now);
             let usual = self.biome_mending(index, if mending_well { HAVEN_MENDING } else { MENDING }, now);
             let points = self.mending(index, usual, in_haven, now);
+            // In a decaying land the water is toxic: nobody mends in the open.
+            let toxic = !in_haven && self.is_decaying(self.zone_index(self.characters[index].place()), now);
+            let points = if toxic { points.min(0) } else { points };
             self.characters[index].mend(points);
         }
     }
@@ -2451,9 +2468,13 @@ impl World for Game {
         if self.in_paradox() {
             weather.growth_percent = 0;
         }
-        for zone in &mut self.zones {
+        let decaying: Vec<bool> = (0..self.zones.len()).map(|zone| self.is_decaying(zone, now)).collect();
+        for (zone, decays) in self.zones.iter_mut().zip(decaying) {
+            // A decaying land regrows nothing.
+            let weather = if decays { Weather { growth_percent: 0, ..weather } } else { weather };
             zone.tick(&mut self.map, now, weather, events);
         }
+        self.tend_decay(now, events);
         self.report_passages(now, events);
         self.tend_volcanoes(now, events);
         self.drift_markets(now);

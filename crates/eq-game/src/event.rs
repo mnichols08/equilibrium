@@ -996,6 +996,14 @@ pub enum Event {
         /// The places lava now covers.
         places: Vec<PlaceId>,
     },
+    /// A land began to die (an Ecosystem Decay Event), or recovered.
+    /// Everyone standing in it feels it.
+    Decay {
+        /// The land's haven.
+        anchor: PlaceId,
+        /// Whether it began.
+        began: bool,
+    },
     /// A spirit storm swept a land heavy with its dead. Everyone standing
     /// in it feels it.
     SpiritStorm {

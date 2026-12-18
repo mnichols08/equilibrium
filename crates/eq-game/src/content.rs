@@ -428,6 +428,18 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// How many deaths in one land within `DYING_WINDOW` make it decay.
+pub const DYING_DEATHS: usize = 12;
+
+/// The window the Dying World counts deaths in.
+pub const DYING_WINDOW: Duration = Duration::hours(48);
+
+/// How long an Ecosystem Decay Event lasts.
+pub const DECAY_LASTS: Duration = Duration::days(1);
+
+/// How many of a decaying land's open places wraiths cross onto.
+pub const DECAY_WRAITHS: usize = 2;
+
 /// The corruption at which spirit storms sweep a land.
 pub const SPIRIT_STORM_CORRUPTION: i64 = 10;
 

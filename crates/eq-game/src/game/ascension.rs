@@ -37,6 +37,7 @@ impl Game {
             return outcomes.push(Outcome::CannotAscend { why: AscendRefusal::Unworthy });
         }
         let blessed = self.zone_index(place);
+        self.encode(index, super::Deed::Ascended);
         self.fell(index, Cause::Ascension, 0, now, events);
         // Nothing is left: no body to rise or rob, and nothing beside it.
         self.relics.retain(|relic| !(relic.owner == who && relic.place == place));

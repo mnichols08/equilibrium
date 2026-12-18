@@ -209,6 +209,11 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             land_name(game, *second),
             place_name(game, *place)
         )),
+        Event::Decay { began: true, .. } => Some(
+            "The land begins to die. Too many have died here too fast: plants wither, the water turns foul, and wraiths step across from the Spirit Layer."
+                .into(),
+        ),
+        Event::Decay { began: false, .. } => Some("The decay lifts. The water runs clear again, and the wraiths are gone.".into()),
         Event::SpiritStorm { .. } => Some(
             "A spirit storm howls across the land, heavy with its dead. The living feel only a chill; the dead are torn at, and leave shards of themselves behind."
                 .into(),
@@ -948,6 +953,15 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
             None => format!("{} lies {}, where the lands meet.", place_name(game, exit.to), exit.label),
         });
     }
+    let legends: Vec<String> = game
+        .legends()
+        .iter()
+        .filter(|(_, _, land)| *land == character.place())
+        .map(|&(who, deed, _)| format!("{}, who {}", name_of(game, who), deed_told(deed)))
+        .collect();
+    if !legends.is_empty() {
+        lines.push(format!("Above the shrine the stars keep this land's legends: {}.", legends.join("; ")));
+    }
     if game.lore_at(character.place()).is_some() {
         lines.push("Words are cut into a standing stone here (\"decipher\" to read them).".into());
     }
@@ -1123,6 +1137,17 @@ fn indicator(game: &Game, place: PlaceId) -> Option<&'static str> {
     }
     (zone.health() == crate::types::Health::Collapsed)
         .then_some("Everything that grows or can be worked here looks spent. Something is taking too much from this land.")
+}
+
+/// A legendary deed, as it follows "who".
+fn deed_told(deed: crate::Deed) -> String {
+    match deed {
+        crate::Deed::SlewBehemoth => "brought down the Behemoth".into(),
+        crate::Deed::SlewGuardian(biome) => format!("brought down the guardian of {}", biome.shard()),
+        crate::Deed::SetShard(biome) => format!("set {} into the monument", biome.shard()),
+        crate::Deed::BoundShard(biome) => format!("bound themselves to {}", biome.shard()),
+        crate::Deed::Ascended => "gave their life to bless the land".into(),
+    }
 }
 
 /// The monument on the Meeting Ground: the relic's shards, and its keepers.
