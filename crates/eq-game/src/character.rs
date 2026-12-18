@@ -129,6 +129,9 @@ pub struct Character {
     /// The gear they have made and carry, one of each kind at most.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) kit: Vec<crate::crafting::Worn>,
+    /// What they have brewed and carry.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) brews: Vec<crate::alchemy::Brew>,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -195,6 +198,7 @@ impl Character {
             shield: None,
             manifested_at: None,
             kit: Vec::new(),
+            brews: Vec::new(),
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -342,6 +346,17 @@ impl Character {
     /// Empties the pack and returns what was in it.
     pub(crate) fn empty_pack(&mut self) -> [u64; Resource::ALL.len()] {
         core::mem::take(&mut self.pack)
+    }
+
+    /// The most health they can have.
+    pub const fn max_health(&self) -> u32 {
+        // The meter holds a small number.
+        self.health.max() as u32
+    }
+
+    /// What they have brewed and carry.
+    pub fn brews(&self) -> &[crate::alchemy::Brew] {
+        &self.brews
     }
 
     /// Health, from 0 to 100.
@@ -761,6 +776,20 @@ impl Character {
     }
 
     /// Trains the skill and attributes that gathering `resource` uses.
+    /// Trains `attributes` as a profession's work of `units` at recipe
+    /// `tier` does: base × (1 + tier / 10).
+    pub(crate) fn train_attributes(&mut self, attributes: &[Attribute], units: u64, tier: u64, outcomes: &mut Vec<Outcome>) {
+        let rested = self.rested();
+        let xp = with_rested_bonus(units * ATTRIBUTE_XP_PER_UNIT * (10 + tier) / 10, rested);
+        for &attribute in attributes {
+            let xp = if self.bloodline.leans_to(attribute) { xp * BLOODLINE_LEARNING_PERCENT / 100 } else { xp };
+            let progress = &mut self.attributes[attribute.index()];
+            if progress.practice(xp, &ATTRIBUTE_RULES).levels_gained > 0 {
+                outcomes.push(Outcome::AttributeRose { attribute, level: progress.level() });
+            }
+        }
+    }
+
     pub(crate) fn train(&mut self, resource: Resource, units: u32, outcomes: &mut Vec<Outcome>) {
         let units = u64::from(units);
         let rested = self.rested();

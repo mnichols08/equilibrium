@@ -37,6 +37,9 @@ pub struct Worn {
     /// and comes with them into the next life.
     #[cfg_attr(feature = "serde", serde(default))]
     pub tuned: bool,
+    /// Whether a glyph is cut into it (see `crate::alchemy`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub glyph: bool,
 }
 
 impl Gear {

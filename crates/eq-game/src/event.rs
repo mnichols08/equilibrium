@@ -553,6 +553,28 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// Something could not be brewed, used or cut.
+    CannotBrew {
+        /// Why not.
+        why: crate::alchemy::AlchemyRefusal,
+    },
+    /// They brewed something.
+    Brewed {
+        /// What.
+        brew: crate::alchemy::Brew,
+    },
+    /// They drank or used something brewed.
+    UsedBrew {
+        /// What.
+        brew: crate::alchemy::Brew,
+        /// What it brought them, if it was gathered.
+        gained: u64,
+    },
+    /// They cut a glyph into gear.
+    Inscribed {
+        /// Into what.
+        gear: crate::crafting::Gear,
+    },
     /// They put up a supply order.
     Ordered {
         /// Its number.
@@ -755,6 +777,7 @@ impl Outcome {
             | Self::LavaBars { .. }
             | Self::Walled
             | Self::CannotShard { .. }
+            | Self::CannotBrew { .. }
             | Self::Busy { .. }
             | Self::NothingToGather { .. }
             | Self::TooSparse { .. }
@@ -840,6 +863,9 @@ impl Outcome {
             | Self::Refined { .. }
             | Self::Bartered { .. }
             | Self::Ordered { .. }
+            | Self::Brewed { .. }
+            | Self::UsedBrew { .. }
+            | Self::Inscribed { .. }
             | Self::Supplied { .. }
             | Self::CleansingPosted { .. }
             | Self::CleansingPaid { .. }

@@ -183,6 +183,18 @@ pub fn parse(line: &str) -> Input {
             "harmony" => crate::shard::ShardPath::Harmony,
             _ => crate::shard::ShardPath::Transcend,
         })),
+        "brew" => match rest.and_then(brew) {
+            Some(made) => Input::Do(Action::Brew(made)),
+            None => Input::Unknown("Brew what? A draught, a cleanser or powder: try \"brew draught\".".into()),
+        },
+        "drink" | "use" | "pour" | "blast" => match rest.and_then(brew) {
+            Some(used) => Input::Do(Action::UseBrew(used)),
+            None => Input::Unknown("Use what? Try \"drink draught\", \"use cleanser\" or \"use powder\".".into()),
+        },
+        "inscribe" | "cut" | "engrave" => match rest.and_then(gear) {
+            Some(cut) => Input::Do(Action::Inscribe(cut)),
+            None => Input::Unknown("Cut a glyph into what? Try \"inscribe blade\" or \"inscribe mail\".".into()),
+        },
         "order" => match offer(rest, words) {
             Some((want, pay)) => Input::Do(Action::Order { want, pay }),
             None => Input::Unknown("Order what, for what? Try \"order 5 iron for 60 ore\": the iron is brought to your keep.".into()),
@@ -261,6 +273,11 @@ fn hire<'a>(first: Option<&str>, mut rest: impl Iterator<Item = &'a str>) -> Opt
 }
 
 /// An amount and what it is an amount of.
+/// The brew called `word`.
+fn brew(word: &str) -> Option<crate::alchemy::Brew> {
+    crate::alchemy::Brew::ALL.into_iter().find(|brew| brew.name() == word)
+}
+
 /// The gear called `word`.
 fn gear(word: &str) -> Option<crate::crafting::Gear> {
     crate::crafting::Gear::ALL.into_iter().find(|gear| gear.name() == word)

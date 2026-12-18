@@ -397,6 +397,29 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::Brewed { brew } => format!("You brew a {}.", brew.name()),
+        Outcome::UsedBrew { brew, gained } => match brew {
+            crate::alchemy::Brew::Draught => "You drink the draught. Warmth runs through you, and your wounds close.".into(),
+            crate::alchemy::Brew::Cleanser => {
+                "You pour the cleanser over the ground. It hisses, and the place is whole again; the land breathes easier.".into()
+            }
+            crate::alchemy::Brew::Powder => format!(
+                "The powder goes off with a roar. When the dust settles you gather {gained}, and nothing is left. The land will not forget it."
+            ),
+        },
+        Outcome::Inscribed { gear } => format!("You cut a glyph into your {}. It glows faintly, and will as long as it lasts.", gear.name()),
+        Outcome::CannotBrew { why } => match why {
+            crate::alchemy::AlchemyRefusal::NoFire => "That is done by a fire: in a haven or under your own roof.".into(),
+            crate::alchemy::AlchemyRefusal::TooLittle { resource, needs } => {
+                format!("That takes {needs} {}. No land yields every rare thing: the markets do.", resource.name())
+            }
+            crate::alchemy::AlchemyRefusal::PackFull => "You carry as many brews as you can.".into(),
+            crate::alchemy::AlchemyRefusal::NoneCarried => "You carry none of that.".into(),
+            crate::alchemy::AlchemyRefusal::NoDeposit => "That is used where something can be gathered.".into(),
+            crate::alchemy::AlchemyRefusal::NoGear => "A glyph goes on a blade or on mail you carry.".into(),
+            crate::alchemy::AlchemyRefusal::AlreadyCut => "That bears a glyph already.".into(),
+            crate::alchemy::AlchemyRefusal::Whole => "You are whole already.".into(),
+        },
         Outcome::Ordered { id, want, pay } => {
             format!("You put up order {}: {} brought to your keep, paying {}. The pay is held until then.", id.get(), lot(*want), lot(*pay))
         }

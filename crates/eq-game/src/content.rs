@@ -1027,6 +1027,24 @@ pub const BLADE_DAMAGE: u32 = 5;
 /// Mail lets this much of a blow through, in percent.
 pub const MAIL_PERCENT: u32 = 80;
 
+/// How much harder a blade with a glyph cut in strikes, on top of the blade.
+pub const BLADE_GLYPH_DAMAGE: u32 = 5;
+
+/// How much of a blow lands on mail with a ward cut in, in percent.
+pub const MAIL_WARD_PERCENT: u32 = 65;
+
+/// How much a draught mends.
+pub const DRAUGHT_MENDS: i64 = 50;
+
+/// How much of its land's corruption a cleanser eases.
+pub const CLEANSER_LIFTS: i64 = 5;
+
+/// How much blasting a deposit with powder taints whoever does it.
+pub const POWDER_TAINT: i64 = 30;
+
+/// The most brews anyone carries at once.
+pub const MOST_BREWS: usize = 5;
+
 /// Soul-Relic Tuning: what binding a piece of gear to the soul costs, in
 /// ectoplasm. A tuned piece is not lost at death.
 pub const TUNING_COST: u64 = 100;

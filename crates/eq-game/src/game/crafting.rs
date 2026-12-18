@@ -23,7 +23,7 @@ use crate::types::{Resource, Safety};
 impl Game {
     /// Whether the character at `index` stands by a fire: in a haven, or
     /// under their own roof.
-    fn at_a_fire(&self, index: usize) -> bool {
+    pub(super) fn at_a_fire(&self, index: usize) -> bool {
         let character = &self.characters[index];
         self.is_sheltered(character)
             || self.at_own_keep(super::id_at(index))
@@ -72,7 +72,7 @@ impl Game {
         for &(resource, needs) in &recipe {
             character.spend(resource, needs);
         }
-        character.kit.push(Worn { gear, left: gear.uses(), tuned: false });
+        character.kit.push(Worn { gear, left: gear.uses(), tuned: false, glyph: false });
         character.busy_until = now + CRAFT_TIME;
         outcomes.push(Outcome::Crafted { gear });
         // Harder recipes teach more: base × (1 + tier / 10).
@@ -123,12 +123,16 @@ impl Game {
         let mut broke = Vec::new();
         if let Some(index) = striker.filter(|&index| self.characters[index].has(Gear::Blade)) {
             damage += BLADE_DAMAGE;
+            if self.has_glyph(index, Gear::Blade) {
+                damage += crate::content::BLADE_GLYPH_DAMAGE;
+            }
             if self.characters[index].wear(Gear::Blade) {
                 broke.push((index, Gear::Blade));
             }
         }
         if let Some(index) = struck.filter(|&index| self.characters[index].has(Gear::Mail)) {
-            damage = damage * MAIL_PERCENT / 100;
+            let warded = self.has_glyph(index, Gear::Mail);
+            damage = damage * if warded { crate::content::MAIL_WARD_PERCENT } else { MAIL_PERCENT } / 100;
             if self.characters[index].wear(Gear::Mail) {
                 broke.push((index, Gear::Mail));
             }
@@ -200,8 +204,8 @@ mod tests {
     #[test]
     fn a_blade_strikes_harder_and_mail_takes_the_edge_off() {
         let mut game = Game::new(1, &["Ash", "Bryn"]);
-        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 1, tuned: false });
-        game.characters[1].kit.push(Worn { gear: Gear::Mail, left: 5, tuned: false });
+        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 1, tuned: false, glyph: false });
+        game.characters[1].kit.push(Worn { gear: Gear::Mail, left: 5, tuned: false, glyph: false });
         let (damage, broke) = game.with_gear(Some(0), Some(1), 20);
         assert_eq!(damage, (20 + BLADE_DAMAGE) * MAIL_PERCENT / 100);
         assert_eq!(broke, [(0, Gear::Blade)]);
@@ -210,8 +214,8 @@ mod tests {
     #[test]
     fn a_piece_bound_to_the_soul_survives_death_and_the_rest_is_lost() {
         let mut game = Game::new(1, &["Ash"]);
-        game.characters[0].kit.push(Worn { gear: Gear::Pick, left: 50, tuned: false });
-        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 50, tuned: false });
+        game.characters[0].kit.push(Worn { gear: Gear::Pick, left: 50, tuned: false, glyph: false });
+        game.characters[0].kit.push(Worn { gear: Gear::Blade, left: 50, tuned: false, glyph: false });
         assert_eq!(
             act(&mut game, crate::Action::Tune(Gear::Pick), 0),
             [Outcome::CannotCraft { why: CraftRefusal::TooLittleEctoplasm { needs: crate::content::TUNING_COST } }]
