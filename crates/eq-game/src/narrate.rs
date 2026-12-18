@@ -1082,6 +1082,10 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
         0 => String::new(),
         kept => format!("  (began with {kept}% of the last)"),
     };
+    lines.push(match character.class() {
+        Some(class) => format!("Class        {} (earned by how this life is lived)", class.name()),
+        None => "Class        none yet: titles come with how a life is lived".into(),
+    });
     let [first, second] = character.bloodline().leanings();
     lines.push(format!(
         "Bloodline    {} (learns {} and {} faster)",

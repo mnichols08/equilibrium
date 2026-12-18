@@ -435,6 +435,12 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// How much more a class's synergy gives, in percent.
+pub const CLASS_PERCENT_UP: u32 = 110;
+
+/// How much a Vanguard takes of a blow, in percent.
+pub const CLASS_PERCENT_DOWN: u32 = 90;
+
 /// How many places in their land a founder may name.
 pub const LANDMARKS_PER_LAND: usize = 3;
 

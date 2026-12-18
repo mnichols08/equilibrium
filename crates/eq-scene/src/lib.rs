@@ -97,6 +97,8 @@ pub struct You {
     pub ectoplasm: u64,
     /// Their spirit tier, by name.
     pub spirit_tier: &'static str,
+    /// The class title their life has earned, if any.
+    pub class: Option<&'static str>,
     /// How rested they are, 0 to 100. The rested learn faster.
     pub rested: u32,
     /// Taint, 0 to 100.
@@ -338,6 +340,7 @@ impl Scene {
             }),
             ectoplasm: character.ectoplasm(),
             spirit_tier: character.spirit_tier().name(),
+            class: character.class().map(|class| class.name()),
             rested: character.rested(),
             taint: character.taint(),
             infamy: character.infamy(),

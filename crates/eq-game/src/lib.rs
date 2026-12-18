@@ -34,6 +34,7 @@ pub mod biome;
 pub mod bloodline;
 pub mod board;
 pub mod choices;
+pub mod classes;
 pub mod crafting;
 pub mod bots;
 mod character;

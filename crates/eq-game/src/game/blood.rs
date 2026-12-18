@@ -52,10 +52,16 @@ impl Game {
             damage = damage * self.relic_striking_percent(index, now) / 100;
             damage = damage * self.library_percent(index) / 100;
             damage = damage * self.flare_striking_percent(index, now) / 100;
+            if self.characters[index].class() == Some(crate::classes::Class::Stalker) {
+                damage = damage * crate::content::CLASS_PERCENT_UP / 100;
+            }
         }
         if let Some(index) = struck {
             damage = damage * self.blessing_percent(index, false, now) / 100;
             damage = damage * self.relic_guard_percent(index) / 100;
+            if self.characters[index].class() == Some(crate::classes::Class::Vanguard) {
+                damage = damage * crate::content::CLASS_PERCENT_DOWN / 100;
+            }
         }
         if let Some(index) = struck {
             let character = &self.characters[index];
