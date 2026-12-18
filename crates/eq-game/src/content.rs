@@ -412,6 +412,9 @@ pub const SIEGE_BLOODLINES: usize = 3;
 /// How long a ram takes to break a keep.
 pub const RAM_BREAK_TIME: Duration = Duration::minutes(3);
 
+/// The corruption at which a land shows the weight of its dead.
+pub const INDICATOR_CORRUPTION: i64 = 6;
+
 /// The Attunement it takes to read the stones of a land not of your blood.
 pub const DECIPHER_ATTUNEMENT: u32 = 20;
 

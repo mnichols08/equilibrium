@@ -855,6 +855,9 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
     if let Some(biome) = game.hazard_for(character) {
         lines.push(biome.hazard().into());
     }
+    if let Some(sign) = indicator(game, character.place()) {
+        lines.push(sign.into());
+    }
     let zone = game.zone_at(character.place());
     if character.place() == zone.anchor() {
         if let Some(founder) = zone.founder() {
@@ -1093,6 +1096,26 @@ fn pile(amounts: &[u64; Resource::ALL.len()]) -> String {
 /// How long `viewer` has been awake as a forgotten spirit.
 fn played(game: &Game, viewer: CharacterId) -> Duration {
     game.character(viewer).and_then(|you| you.forgotten()).map_or(Duration::ZERO, |forgotten| forgotten.played)
+}
+
+/// What the land itself shows of its state, with no one to say so (design
+/// doc 9.1, ecosystem indicators): its dead weighing on it, or its ground
+/// worked out.
+fn indicator(game: &Game, place: PlaceId) -> Option<&'static str> {
+    use crate::biome::Biome;
+    let zone = game.zone_at(place);
+    if zone.corruption() >= crate::content::INDICATOR_CORRUPTION {
+        return Some(match zone.biome().unwrap_or_default() {
+            Biome::Shoreline => "The tide pools here run red and muddy. Too many have died in this land.",
+            Biome::Volcanic => "The vents smoke black, and the mountain grumbles. Too many have died in this land.",
+            Biome::Caverns => "The crystal in the walls has dimmed. Too many have died in this land.",
+            Biome::Wetlands => "The still pools show no stars tonight, only faces. Too many have died in this land.",
+            Biome::SaltFlats => "The salt is stained grey, and the wind smells of iron. Too many have died in this land.",
+            Biome::Forest => "The glowing fungus has gone dark in patches. Too many have died in this land.",
+        });
+    }
+    (zone.health() == crate::types::Health::Collapsed)
+        .then_some("Everything that grows or can be worked here looks spent. Something is taking too much from this land.")
 }
 
 /// The monument on the Meeting Ground: the relic's shards, and its keepers.
