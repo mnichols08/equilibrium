@@ -2666,7 +2666,7 @@ impl World for Game {
         self.spirit_storms(now, events);
         self.raise_flares(now, events);
         self.tend_fauna(now, events);
-        self.fade_light(now);
+        self.fade_light(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);

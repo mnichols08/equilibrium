@@ -9,6 +9,8 @@
 //!
 //! - **Consequence.** Spent (below `SPENT_BELOW`), every way takes twice as
 //!   long: long marches through the wild need rests along them.
+//! - **Heat.** In the Volcanic Highlands an outsider in the open gets no
+//!   rest at all: the heat drains `HEAT_DRAINS` at every mending instead.
 //! - **Reward.** Resilience carries you further; and havens and houses on
 //!   the way are worth more for the rest they give.
 
@@ -39,6 +41,12 @@ impl Game {
     /// Stamina comes back to the living character at `index` where they rest.
     pub(super) fn rest_stamina(&mut self, index: usize, now: eq_clock::Tick) {
         let character = &self.characters[index];
+        // Volcanic heat stress (design doc 5.2) drains outsiders in the open.
+        if self.hazard_for(character) == Some(crate::biome::Biome::Volcanic) {
+            let character = &mut self.characters[index];
+            character.stamina = character.stamina.saturating_sub(crate::content::HEAT_DRAINS);
+            return;
+        }
         let in_haven = self.map.place(character.place()).is_some_and(|place| place.safety == Safety::Haven);
         let still = now.since(character.arrived_at) >= crate::content::HEALTH_MENDS_EVERY;
         let back = if in_haven || self.is_sheltered(character) || character.is_asleep(now) {

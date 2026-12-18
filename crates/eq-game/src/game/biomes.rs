@@ -196,6 +196,17 @@ mod tests {
     }
 
     #[test]
+    fn the_volcanic_heat_drains_an_outsider_in_the_open_instead_of_resting_them() {
+        let (mut game, me, _) = visiting(Biome::Volcanic);
+        game.rest_stamina(me, Tick::ZERO);
+        assert_eq!(game.characters[me].stamina(), 100 - crate::content::HEAT_DRAINS);
+        let (mut game, me, _) = visiting(Biome::Forest);
+        game.characters[me].stamina = 50;
+        game.rest_stamina(me, Tick::new(crate::content::HEALTH_MENDS_EVERY.as_ticks()));
+        assert!(game.characters[me].stamina() > 50, "elsewhere, standing still rests");
+    }
+
+    #[test]
     fn hammering_one_seam_underground_brings_the_roof_down_on_an_outsider() {
         let (mut game, me, place) = visiting(Biome::Caverns);
         let now = Tick::new(10);

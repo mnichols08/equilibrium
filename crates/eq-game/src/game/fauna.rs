@@ -35,7 +35,7 @@ impl Game {
     }
 
     /// Puts a creature of `kind` on the land `zone`'s open ground until `until`.
-    fn let_loose(&mut self, kind: CreatureKind, zone: usize, until: Tick, now: Tick, events: &mut Vec<Event>) {
+    pub(super) fn let_loose(&mut self, kind: CreatureKind, zone: usize, until: Tick, now: Tick, events: &mut Vec<Event>) {
         let ground = self.open_places(zone);
         if ground.is_empty() {
             return;
