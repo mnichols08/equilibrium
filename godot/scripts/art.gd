@@ -48,6 +48,70 @@ static func ground(biome: String, resource: String, place_name: String) -> Textu
 	return sprite("ground", rare.get(biome, "deep_water"))
 
 
+## The ground sheet as one texture, for the terrain shader: a 4x4 atlas.
+static func ground_atlas() -> Texture2D:
+	var key := "ground atlas"
+	if not _cache.has(key):
+		var image := Image.load_from_file(ProjectSettings.globalize_path("res://art/sheets/ground.jpg"))
+		image.generate_mipmaps()
+		_cache[key] = ImageTexture.create_from_image(image)
+	return _cache[key]
+
+
+## Where in the ground atlas each kind of ground is, in the order of the
+## sheet (see art/slice.py).
+const GROUNDS := [
+	"shore_turf", "wet_sand", "shallow_water", "deep_water",
+	"basalt", "lava_crust", "lava", "ash",
+	"cave_floor", "crystal_floor", "forest_moss", "leaf_litter",
+	"marsh_mud", "still_water", "salt_flat", "steppe_grass",
+]
+
+
+## The atlas index of the ground for a place, as `ground` picks it.
+static func ground_index(biome: String, resource: String, place_name: String) -> int:
+	return GROUNDS.find(ground_name(biome, resource, place_name))
+
+
+## The name of the ground a place stands on.
+static func ground_name(biome: String, resource: String, place_name: String) -> String:
+	var by_biome := {
+		"the Rocky Shoreline": {"": "shore_turf", "heavy ore": "shore_turf", "driftwood": "wet_sand", "kelp": "wet_sand"},
+		"the Volcanic Highlands": {"": "ash", "heavy ore": "basalt", "driftwood": "ash", "kelp": "lava_crust"},
+		"the Subterranean Caverns": {"": "cave_floor", "heavy ore": "cave_floor", "driftwood": "cave_floor", "kelp": "cave_floor"},
+		"the Reflective Wetlands": {"": "marsh_mud", "heavy ore": "marsh_mud", "driftwood": "marsh_mud", "kelp": "marsh_mud"},
+		"the Salt Flats": {"": "steppe_grass", "heavy ore": "salt_flat", "driftwood": "steppe_grass", "kelp": "steppe_grass"},
+		"the Bioluminescent Forest": {"": "forest_moss", "heavy ore": "leaf_litter", "driftwood": "leaf_litter", "kelp": "forest_moss"},
+	}
+	var rare := {
+		"the Rocky Shoreline": "wet_sand", "the Volcanic Highlands": "lava_crust", "the Subterranean Caverns": "crystal_floor",
+		"the Reflective Wetlands": "marsh_mud", "the Salt Flats": "salt_flat", "the Bioluminescent Forest": "forest_moss",
+	}
+	if place_name == "The Meeting Ground":
+		return "steppe_grass"
+	if place_name == "The River of Souls":
+		return "shore_turf"
+	var grounds: Dictionary = by_biome.get(biome, by_biome["the Rocky Shoreline"])
+	if grounds.has(resource):
+		return grounds[resource]
+	return rare.get(biome, "wet_sand")
+
+
+## What lies beyond a land, and how it moves: [ground name, kind], where kind
+## is 0 still, 1 water, 2 fire, 3 the dark.
+static func beyond(biome: String) -> Array:
+	return {
+		"the Rocky Shoreline": ["deep_water", 1], "the Volcanic Highlands": ["lava", 2],
+		"the Subterranean Caverns": ["cave_floor", 3], "the Reflective Wetlands": ["still_water", 1],
+		"the Salt Flats": ["salt_flat", 0], "the Bioluminescent Forest": ["forest_moss", 3],
+	}.get(biome, ["deep_water", 1])
+
+
+## The ground of the trails in a biome.
+static func path(biome: String) -> String:
+	return {"the Subterranean Caverns": "cave_floor", "the Volcanic Highlands": "ash", "the Salt Flats": "steppe_grass"}.get(biome, "wet_sand")
+
+
 ## What stands in a place: its haven's fire, its house, its deposit.
 static func feature(place: Dictionary) -> Texture2D:
 	if place.name == "The River of Souls":

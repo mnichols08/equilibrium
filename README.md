@@ -123,6 +123,7 @@ The land is one 2D world to walk: each place is an area of its biome's ground, j
 | --- | --- |
 | `crates/eq-godot` | `EquilibriumGame`, the game as a Godot class: `founded(seed, name)`, `create(seed, bots)`, `input(line)`, `pass(seconds)`, `scene()` (the same JSON the browser draws), `choices()` (what you could do now, as JSON), `look()`. |
 | `godot/scripts/world.gd` | The land as one walkable world: areas of each biome's ground with what stands in them, trails and tidal crossings, you walking (keys or clicks) with a camera following, and everyone else walking the trails when the rules move them. Walking into a neighbouring area is reported as the move to make. |
+| `godot/shaders/terrain.gdshader` | The ground itself, drawn in one pass from the ground sheet: each area in its biome's ground with ragged, noise-warped edges, dirt trails and tidal crossings between them, and the biome's wild ground beyond (moving sea and lava with foam or a burning rim, cave dark, forest gloom). |
 | `godot/scripts/map.gd` | The window onto the world: hands it each scene and passes on where you walked. |
 | `godot/scripts/art.gd` | Loads the sprites, and picks the ground, feature, figure or creature for what the scene says. |
 | `godot/art/` | The art: the original sheets (`sheets/`), and the sprites cut from them (`sprites/`) by `slice.py`, which keys out the magenta background. Run `python3 godot/art/slice.py` after changing a sheet. |
