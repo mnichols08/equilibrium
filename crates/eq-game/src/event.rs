@@ -507,6 +507,16 @@ pub enum Outcome {
         /// Who gave it.
         by: CharacterId,
     },
+    /// A contract of theirs nobody accepted has come down. What it held
+    /// waits at the board for them to collect.
+    ContractExpired {
+        /// Its number.
+        id: ContractId,
+        /// What it held.
+        give: Lot,
+        /// The board's place.
+        at: PlaceId,
+    },
     /// They added their voice to an Ancestral Rite.
     Communed {
         /// How many bloodlines the rite holds now.
@@ -722,6 +732,7 @@ impl Outcome {
             | Self::Withdrew { .. }
             | Self::Collected { .. }
             | Self::CaveIn { .. }
+            | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
             | Self::Beckoned { .. }
             | Self::Shielded { .. }

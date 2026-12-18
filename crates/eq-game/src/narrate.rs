@@ -293,6 +293,13 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         Outcome::Manifested { target, damage } => {
             format!("For a moment you have a body again, and you strike {} ({damage}).", name_of(game, *target))
         }
+        Outcome::ContractExpired { id, give, at } => format!(
+            "Nobody took contract #{} in time, and it has come down. Its {} {} wait for you to collect at {}.",
+            id.get(),
+            give.amount,
+            give.resource.name(),
+            place_name(game, *at)
+        ),
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
         Outcome::NothingToGather => "There is nothing to gather here.".into(),

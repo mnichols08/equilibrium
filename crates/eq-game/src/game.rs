@@ -1352,7 +1352,7 @@ impl Game {
             return outcomes.push(Outcome::CannotTrade { why: TradeRefusal::CannotPay });
         }
         poster.busy_until = now + BOARD_TIME;
-        let id = self.zone_of_index_mut(index).board.post(who, give, want);
+        let id = self.zone_of_index_mut(index).board.post(who, give, want, now);
         outcomes.push(Outcome::Posted { id, give, want });
     }
 
@@ -2230,6 +2230,20 @@ impl Game {
         }
     }
 
+    /// Once a minute, contracts nobody took come down, and their posters
+    /// are told what waits for them to collect.
+    fn expire_contracts(&mut self, now: Tick, events: &mut Vec<Event>) {
+        if !now.get().is_multiple_of(60) {
+            return;
+        }
+        for zone in &mut self.zones {
+            let at = zone.anchor();
+            for contract in zone.board.expire(now) {
+                events.push(Event::Character { who: contract.by, outcome: Outcome::ContractExpired { id: contract.id, give: contract.give, at } });
+            }
+        }
+    }
+
     fn fade_taint(&mut self, now: Tick, events: &mut Vec<Event>) {
         if !now.get().is_multiple_of(TAINT_FADES_EVERY.as_ticks()) {
             return;
@@ -2259,6 +2273,7 @@ impl World for Game {
         self.report_passages(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
+        self.expire_contracts(now, events);
         self.tire(now);
         self.mend(now);
         self.end_long_sleeps(now, events);
