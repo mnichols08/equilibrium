@@ -13,7 +13,7 @@
 //! | Immovable Body | Vigor and Resilience at `THRESHOLD` | Above half health, storms, crashing tides and lava cannot batter them |
 //! | Ancestral Resonance | Attunement and Lineage at `THRESHOLD` | A practice costs half the ectoplasm |
 //! | Internal Friction | Vigor and Attunement at `THRESHOLD` | Practices rest a tenth less, but gathering takes a tenth longer |
-//! | Precision Focus | Finesse and Willpower at `THRESHOLD` | With fortitude high, criticals come twice as often; each wears fortitude (see `criticals`) |
+//! | Precision Focus | Finesse and Willpower at `THRESHOLD` | Each critical restores Mental Fortitude (see `criticals`) |
 
 use super::Game;
 use crate::character::Character;
