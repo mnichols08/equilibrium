@@ -241,6 +241,31 @@ mod tests {
     }
 
     #[test]
+    fn at_low_tide_the_shore_gives_up_tide_glass_with_the_kelp() {
+        let (game, me, _) = visiting(Biome::Shoreline);
+        let zone = game.zone_index(game.characters[me].place());
+        let kelp = game.zones[zone].place_ids().find(|&id| {
+            game.map.place(id).is_some_and(|place| place.safety == Safety::Buffer && place.deposit.is_some_and(|deposit| deposit.resource == Resource::Kelp))
+        });
+        let kelp = kelp.expect("kelp on the shore");
+        let gather_at = |at: Tick| {
+            let mut game = game.clone();
+            game.occupancy.leave(game.characters[me].place, crate::game::id_at(me));
+            game.characters[me].place = kelp;
+            game.occupancy.enter(kelp, crate::game::id_at(me));
+            game.characters[me].strengthen(crate::types::Attribute::Vigor, 40);
+            let mut events = alloc::vec::Vec::new();
+            eq_events::World::apply(&mut game, &crate::command::Command::gather(crate::game::id_at(me)), at, &mut events);
+            (game.characters[me].carried(Resource::Kelp), game.characters[me].carried(Resource::Tideglass))
+        };
+        let (hauled, glass) = gather_at(Tick::new(1));
+        assert!(TIDE.is_within(Tick::new(1), LOW_TIDE) && hauled >= crate::content::BYPRODUCT_EVERY, "{hauled}");
+        assert_eq!(glass, hauled / crate::content::BYPRODUCT_EVERY);
+        let (_, glass) = gather_at(HIGH_TIDE);
+        assert_eq!(glass, 0, "nothing at high tide");
+    }
+
+    #[test]
     fn the_volcanic_heat_drains_an_outsider_in_the_open_instead_of_resting_them() {
         let (mut game, me, _) = visiting(Biome::Volcanic);
         game.rest_stamina(me, Tick::ZERO);
