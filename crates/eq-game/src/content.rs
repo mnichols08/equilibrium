@@ -720,6 +720,10 @@ pub const MOST_THIRST: u64 = 50;
 /// there is no cover, in percent.
 pub const CARAVAN_EXPOSED_PERCENT: u32 = 125;
 
+/// How long a way takes an outsider in the caverns' total darkness with no
+/// light, in percent.
+pub const DARK_TRAVEL_PERCENT: u64 = 150;
+
 /// What the Volcanic Highlands' heat drains from an outsider in the open at every mending.
 pub const HEAT_DRAINS: u64 = 3;
 
