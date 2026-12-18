@@ -713,6 +713,21 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// They set out from home as a caravan.
+    SetOut {
+        /// How much they carry.
+        load: u64,
+    },
+    /// Their caravan reached another land's market, and was paid more.
+    Delivered {
+        /// How much more it paid.
+        bonus: u64,
+    },
+    /// They could not set out as a caravan.
+    CannotCaravan {
+        /// Why not.
+        why: CaravanRefusal,
+    },
     /// Their blow found the gap in a guard and landed as a critical.
     Critical {
         /// Whom.
@@ -853,6 +868,7 @@ impl Outcome {
             Self::CannotHaunt { .. }
             | Self::CannotCraft { .. }
             | Self::CannotBarter { .. }
+            | Self::CannotCaravan { .. }
             | Self::CannotAscend { .. }
             | Self::CannotFound { .. }
             | Self::CannotBury { .. }
@@ -975,6 +991,8 @@ impl Outcome {
             | Self::Tuned { .. }
             | Self::GearBroke { .. }
             | Self::Critical { .. }
+            | Self::SetOut { .. }
+            | Self::Delivered { .. }
             | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
             | Self::Beckoned { .. }
@@ -1169,4 +1187,15 @@ pub enum Event {
         /// Whether it is now open.
         open: bool,
     },
+}
+
+/// Why someone could not set out as a caravan.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaravanRefusal {
+    /// Caravans set out from their own land's haven.
+    NotAtHome,
+    /// They carry too little to be worth the road.
+    TooLight,
+    /// They are a caravan already.
+    AlreadyOnTheRoad,
 }

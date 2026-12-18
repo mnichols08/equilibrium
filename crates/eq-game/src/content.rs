@@ -701,6 +701,12 @@ pub const CHARTER_SCROLL: (Resource, u64) = (Resource::Driftwood, 20);
 /// faction pays one more for every this many pairs of markers it holds.
 pub const UPKEEP_SPRAWL: u64 = 20;
 
+/// How much a caravan must carry to set out.
+pub const CARAVAN_LOAD: u64 = 100;
+
+/// What a caravan's barter at another land's market pays, in percent.
+pub const CARAVAN_PERCENT: u64 = 125;
+
 /// What a boundary marker costs the vault to set.
 pub const MARKER_COST: (Resource, u64) = (Resource::Ore, 20);
 
