@@ -722,7 +722,7 @@ fn market_duty(game: &Game, bot: &Bot, part: Resource, recipe: &[(Resource, u64)
     let market = game.market_at(me.place());
     // Raw goods are kept for refining; it is what else it carries that goes.
     let used = |resource: Resource| {
-        resource == raw || crate::crafting::refining(resource).is_some() || recipe.iter().any(|&(needed, _)| needed == resource)
+        !resource.is_rare() || resource == raw || recipe.iter().any(|&(needed, _)| needed == resource)
     };
     let surplus = Resource::ALL.into_iter().filter(|&resource| !used(resource)).max_by_key(|&resource| me.carried(resource))?;
     if me.carried(surplus) < BARTER_SURPLUS {

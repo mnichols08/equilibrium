@@ -435,6 +435,18 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// The hides a lurker gives up (a sentinel twice as many).
+pub const LURKER_HIDES: u64 = 3;
+
+/// The meat a lurker gives up (a sentinel twice as much).
+pub const LURKER_MEAT: u64 = 4;
+
+/// What a piece of meat mends.
+pub const MEAT_MENDS: i64 = 10;
+
+/// How long eating takes.
+pub const EAT_TIME: Duration = Duration::seconds(10);
+
 /// How many deaths in one land within `DYING_WINDOW` make it decay.
 pub const DYING_DEATHS: usize = 12;
 
@@ -735,15 +747,17 @@ impl Resource {
         match self {
             Self::Ore | Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Fossil | Self::Iron => SkillKind::Mining,
             Self::Driftwood | Self::Kelp | Self::Mirrorsand | Self::Heartwood | Self::Planks | Self::Rope => SkillKind::Foraging,
+            // Hunting is fighting; tanning is the hunter's craft.
+            Self::Hide | Self::Meat | Self::Leather => SkillKind::Fighting,
         }
     }
 
     /// Difficulty tier. Higher tiers give more attribute experience.
     pub const fn tier(self) -> u64 {
         match self {
-            Self::Driftwood | Self::Kelp => 0,
-            Self::Ore => 1,
-            Self::Iron | Self::Planks | Self::Rope => 2,
+            Self::Driftwood | Self::Kelp | Self::Meat => 0,
+            Self::Ore | Self::Hide => 1,
+            Self::Iron | Self::Planks | Self::Rope | Self::Leather => 2,
             Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => 3,
         }
     }
@@ -766,6 +780,9 @@ impl Resource {
             Self::Iron => &[Attribute::Vigor, Attribute::Willpower],
             Self::Planks => &[Attribute::Resilience, Attribute::Vigor],
             Self::Rope => &[Attribute::Finesse, Attribute::Resilience],
+            // Fauna Hunting, and Weaving & Tanning.
+            Self::Hide | Self::Meat => &[Attribute::Finesse, Attribute::Willpower],
+            Self::Leather => &[Attribute::Finesse, Attribute::Resilience],
         }
     }
 
@@ -780,8 +797,9 @@ impl Resource {
             Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => {
                 NodeConfig { capacity: 120, regrow_cost: 200, strain_per_unit: 7, recovery_every: 3 }
             }
-            // Refined goods are made, never found; no place holds them.
-            Self::Iron | Self::Planks | Self::Rope => NodeConfig { capacity: 0, regrow_cost: 1, strain_per_unit: 1, recovery_every: 1 },
+            // Refined goods are made, and hides and meat hunted, never
+            // found; no place holds them.
+            Self::Iron | Self::Planks | Self::Rope | Self::Leather | Self::Hide | Self::Meat => NodeConfig { capacity: 0, regrow_cost: 1, strain_per_unit: 1, recovery_every: 1 },
         }
     }
 }

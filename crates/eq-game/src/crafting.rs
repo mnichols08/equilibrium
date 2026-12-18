@@ -23,6 +23,9 @@ pub enum Gear {
     /// A siege engine: carried to a besieged keep, it breaks it quickly,
     /// and is spent.
     Ram,
+    /// Leather boots: rough ground does not slow whoever wears them. They
+    /// wear a little with every way walked.
+    Boots,
 }
 
 /// A piece of gear someone has, and how much use is left in it.
@@ -44,7 +47,7 @@ pub struct Worn {
 
 impl Gear {
     /// Every piece of gear, in the order it is shown.
-    pub const ALL: [Self; 5] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail, Self::Ram];
+    pub const ALL: [Self; 6] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail, Self::Ram, Self::Boots];
 
     /// The name shown to players.
     pub const fn name(self) -> &'static str {
@@ -54,6 +57,7 @@ impl Gear {
             Self::Blade => "blade",
             Self::Mail => "mail",
             Self::Ram => "ram",
+            Self::Boots => "boots",
         }
     }
 
@@ -65,6 +69,7 @@ impl Gear {
             Self::Blade => &[(Resource::Iron, 4), (Resource::Rope, 1)],
             Self::Mail => &[(Resource::Iron, 6), (Resource::Rope, 3)],
             Self::Ram => &[(Resource::Iron, 5), (Resource::Planks, 6), (Resource::Rope, 3)],
+            Self::Boots => &[(Resource::Leather, 3), (Resource::Rope, 1)],
         }
     }
 
@@ -76,6 +81,7 @@ impl Gear {
             Self::Pick | Self::Hatchet => 600,
             Self::Blade | Self::Mail => 300,
             Self::Ram => 1,
+            Self::Boots => 300,
         }
     }
 
@@ -84,7 +90,7 @@ impl Gear {
         match self {
             Self::Pick => Some(SkillKind::Mining),
             Self::Hatchet => Some(SkillKind::Foraging),
-            Self::Blade | Self::Mail | Self::Ram => None,
+            Self::Blade | Self::Mail | Self::Ram | Self::Boots => None,
         }
     }
 
@@ -96,6 +102,7 @@ impl Gear {
             Self::Blade => 5,
             Self::Mail => 6,
             Self::Ram => 7,
+            Self::Boots => 4,
         }
     }
 }
@@ -107,6 +114,7 @@ pub const fn refining(raw: Resource) -> Option<(u64, Resource, u64)> {
         Resource::Ore => Some((10, Resource::Iron, 1)),
         Resource::Driftwood => Some((10, Resource::Planks, 2)),
         Resource::Kelp => Some((10, Resource::Rope, 2)),
+        Resource::Hide => Some((5, Resource::Leather, 2)),
         _ => None,
     }
 }
@@ -120,7 +128,7 @@ mod tests {
         for gear in Gear::ALL {
             for (part, _) in gear.recipe() {
                 assert!(part.is_refined(), "{gear:?} needs {part:?}");
-                assert!([Resource::Ore, Resource::Driftwood, Resource::Kelp].into_iter().any(|raw| refining(raw).is_some_and(|(_, made, _)| made == *part)));
+                assert!([Resource::Ore, Resource::Driftwood, Resource::Kelp, Resource::Hide].into_iter().any(|raw| refining(raw).is_some_and(|(_, made, _)| made == *part)));
             }
         }
         assert_eq!(refining(Resource::Iron), None, "iron is not refined again");

@@ -102,6 +102,8 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// Eat a piece of meat you carry.
+    Eat,
     /// At your faction's keep, cut a ward glyph that makes it slow to break.
     WardKeep,
     /// Decipher what is cut in the stone here: a Lore Shard or a Ruin

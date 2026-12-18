@@ -188,6 +188,7 @@ pub fn parse(line: &str) -> Input {
         "practice" | "practise" => Input::Do(Action::Practice),
         "decipher" | "read" | "study" => Input::Do(Action::Decipher),
         "donate" => Input::Do(Action::Donate),
+        "eat" => Input::Do(Action::Eat),
         "brew" => match rest.and_then(brew) {
             Some(made) => Input::Do(Action::Brew(made)),
             None => Input::Unknown("Brew what? A draught, a cleanser or powder: try \"brew draught\".".into()),
@@ -312,6 +313,9 @@ fn lot(amount: &str, resource: &str) -> Option<Lot> {
         "iron" | "bar" | "bars" => Resource::Iron,
         "planks" | "plank" => Resource::Planks,
         "rope" => Resource::Rope,
+        "hide" | "hides" | "pelt" | "pelts" => Resource::Hide,
+        "meat" => Resource::Meat,
+        "leather" => Resource::Leather,
         _ => return None,
     };
     Some(Lot { resource, amount: amount.parse().ok()? })

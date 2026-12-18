@@ -406,6 +406,9 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::Skinned { hides, meat } => format!("You skin it where it fell: {hides} hides and {meat} meat."),
+        Outcome::Ate { health } => format!("You eat, and feel stronger ({health} health)."),
+        Outcome::NothingToEat => "You have no meat. Beasts brought down give it up.".into(),
         Outcome::WardedKeep { until } => {
             format!("You cut a ward glyph into the keep's stones. Until {} it will take twice as long to break.", clock(*until))
         }

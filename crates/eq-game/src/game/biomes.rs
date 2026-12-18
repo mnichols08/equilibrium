@@ -77,6 +77,8 @@ impl Game {
             return 100;
         }
         match (self.biome_at(from), self.hazard_for(character)) {
+            // Boots take rough ground in their stride.
+            (_, Some(Biome::Wetlands)) if character.has(crate::crafting::Gear::Boots) => 100,
             (_, Some(Biome::Wetlands)) => character.rough_ground_percent(MUD_TRAVEL_PERCENT),
             (Some(Biome::SaltFlats), _) => SALT_FLATS_TRAVEL_PERCENT,
             _ => 100,

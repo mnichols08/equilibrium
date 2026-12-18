@@ -44,6 +44,9 @@ pub const fn value(resource: Resource) -> u64 {
         Resource::Ore => 200,
         Resource::Planks | Resource::Rope => 600,
         Resource::Iron => 2_500,
+        Resource::Meat => 100,
+        Resource::Hide => 150,
+        Resource::Leather => 700,
         Resource::Tideglass
         | Resource::Pyregem
         | Resource::Lumincrystal
@@ -54,7 +57,7 @@ pub const fn value(resource: Resource) -> u64 {
 }
 
 const fn is_refined(resource: Resource) -> bool {
-    matches!(resource, Resource::Iron | Resource::Planks | Resource::Rope)
+    resource.is_refined()
 }
 
 const fn is_rare(resource: Resource) -> bool {
