@@ -294,6 +294,12 @@ impl Bots {
             return Ok(());
         }
         let (bot, world) = (&self.bots[index], session.world());
+        // Spent, in a haven: rest before setting out again.
+        let in_haven = world.map().place(me.place()).is_some_and(|place| place.safety == Safety::Haven);
+        if in_haven && me.stamina() < RESTED_STAMINA {
+            self.bots[index].free_at = now + PAUSE;
+            return Ok(());
+        }
         // The command to give, and the least time before the next turn.
         let choice = match sleep_duty(world, bot, now) {
             Sleep::Until(wake_at) => {
@@ -707,6 +713,9 @@ fn craft_duty(game: &Game, bot: &Bot) -> Option<Command> {
     }
     market_duty(game, bot, part, &recipe, raw)
 }
+
+/// A bot in a haven rests until its Stamina is back up to this.
+const RESTED_STAMINA: u64 = 50;
 
 /// The least of a good a bot must carry before it will barter it away.
 const BARTER_SURPLUS: u64 = 30;

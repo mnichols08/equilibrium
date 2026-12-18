@@ -435,6 +435,15 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// What leaving a wild place costs in Stamina, before Resilience.
+pub const STAMINA_PER_WAY: u64 = 4;
+
+/// How much Stamina comes back at each mending, resting.
+pub const STAMINA_MENDS: u64 = 10;
+
+/// Below this Stamina, someone is spent and every way takes twice as long.
+pub const SPENT_BELOW: u64 = 10;
+
 /// The corruption at which a land wears down the wits of the living in it.
 pub const MADNESS_AT: i64 = 10;
 

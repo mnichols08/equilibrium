@@ -1083,6 +1083,11 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
         kept => format!("  (began with {kept}% of the last)"),
     };
     lines.push(format!(
+        "Stamina      {}{}",
+        character.stamina(),
+        if character.stamina() < crate::content::SPENT_BELOW { " (spent: every way takes twice as long; rest)" } else { "" }
+    ));
+    lines.push(format!(
         "Fortitude    {}{}",
         character.fortitude(),
         if character.is_mad() { " (mad: your hands shake and your aim wanders)" } else { "" }

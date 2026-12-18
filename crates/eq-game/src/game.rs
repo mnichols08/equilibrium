@@ -59,6 +59,7 @@ mod seventh;
 mod flares;
 mod fauna;
 mod fortitude;
+mod stamina;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2361,6 +2362,7 @@ impl Game {
             let points = if toxic { points.min(0) } else { points };
             self.characters[index].mend(points);
             self.tend_fortitude(index);
+            self.rest_stamina(index, now);
         }
     }
 
@@ -2479,7 +2481,13 @@ impl Game {
             1
         };
         let blood = if arrives_living {
-            self.travel_percent(index, from) * self.biome_travel_percent(index, from) / 100 * self.flare_travel_percent(index, now) / 100
+            let percent = self.travel_percent(index, from) * self.biome_travel_percent(index, from) / 100
+                * self.flare_travel_percent(index, now)
+                / 100
+                * self.stamina_travel_percent(index)
+                / 100;
+            self.spend_stamina(index, from);
+            percent
         } else {
             100
         };
