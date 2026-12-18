@@ -615,7 +615,9 @@ fn business_abroad(game: &Game, bot: &Bot) -> Option<(alloc::string::String, cra
 
 /// What a founder's bot does before its ordinary work: raise its
 /// land's house as soon as it stands somewhere a house can stand with
-/// the means to build one, and, on the Meeting Ground, deal.
+/// the means to build one, and, on the Meeting Ground, deal. A peaceful
+/// founder with business abroad and rare goods to spare takes them as a
+/// caravan, and sells them at the first market abroad.
 fn founder_duty(game: &Game, bot: &Bot) -> Option<Command> {
     bot.plan.stance?;
     let me = game.character(bot.who)?;
@@ -623,8 +625,27 @@ fn founder_duty(game: &Game, bot: &Bot) -> Option<Command> {
     if land.founder() != Some(bot.who) {
         return None;
     }
+    let rare_surplus = Resource::ALL.into_iter().filter(|resource| resource.is_rare()).max_by_key(|&resource| me.carried(resource));
+    let surplus = rare_surplus.filter(|&resource| me.carried(resource) >= BARTER_SURPLUS);
+    let abroad_market = me.place() == game.zone_at(me.place()).anchor() && !land.contains(me.place());
+    if let (true, true, Some(resource)) = (me.is_caravan(), abroad_market, surplus) {
+        let give = crate::board::Lot { resource, amount: me.carried(resource) };
+        if game.market_at(me.place()).quote(resource, give.amount, Resource::Iron).is_ok() {
+            return Some(Command { who: bot.who, action: crate::Action::Barter { give, want: Resource::Iron } });
+        }
+    }
     if Some(me.place()) == game.meeting_ground() {
         return business_abroad(game, bot).map(|(with, dealing)| Command::deal(bot.who, &with, dealing));
+    }
+    let setting_out = bot.plan.stance == Some(Stance::Peaceful)
+        && me.place() == land.anchor()
+        && !me.is_caravan()
+        && surplus.is_some()
+        && me.carried_total() >= crate::content::CARAVAN_LOAD
+        && strong_enough(me)
+        && business_abroad(game, bot).is_some();
+    if setting_out {
+        return Some(Command { who: bot.who, action: crate::Action::Caravan });
     }
     let site = game.map().place(me.place()).is_some_and(|data| data.safety != Safety::Haven && data.lair.is_none());
     let afford = game.house_cost().iter().all(|(resource, amount)| me.carried(*resource) >= *amount);
