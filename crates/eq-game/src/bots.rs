@@ -722,7 +722,15 @@ fn craft_duty(game: &Game, bot: &Bot) -> Option<Command> {
     if !at_fire {
         return None;
     }
-    let wanted: &[Gear] = if bot.plan.warden { &[Gear::Blade, Gear::Mail, Gear::Pick, Gear::Hatchet] } else { &[Gear::Pick, Gear::Hatchet] };
+    // A greedy bot with a foreign keep in its land wants a ram for the siege.
+    let land = game.zone_at(me.home());
+    let foreign_keep =
+        game.factions().all().iter().any(|faction| faction.is_formed() && !faction.has(bot.who) && land.contains(faction.keep));
+    let wanted: &[Gear] = match (bot.plan.warden, bot.plan.policy == Policy::Greedy && foreign_keep) {
+        (true, _) => &[Gear::Blade, Gear::Mail, Gear::Pick, Gear::Hatchet],
+        (false, true) => &[Gear::Pick, Gear::Hatchet, Gear::Ram],
+        (false, false) => &[Gear::Pick, Gear::Hatchet],
+    };
     let gear = wanted.iter().copied().find(|&gear| !me.has(gear))?;
     let recipe = game.recipe_for(bot.who, gear);
     let Some(&(part, _)) = recipe.iter().find(|&&(part, needs)| me.carried(part) < needs) else {

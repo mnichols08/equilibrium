@@ -194,7 +194,9 @@ fn claim(game: &Game, bot: &Bot) -> Option<Command> {
 }
 
 /// Where a greedy bot goes looking for ore: a marker of another faction's
-/// in its own land, not a keep, that nobody of that faction is watching.
+/// in its own land that nobody of that faction is watching. A keep is a
+/// marker like the rest while the siege window is open: greedy bots of
+/// several bloodlines in a land find themselves besieging it together.
 pub(super) fn marker_to_break(game: &Game, bot: &Bot) -> Option<PlaceId> {
     if bot.plan.policy != Policy::Greedy {
         return None;
@@ -206,7 +208,7 @@ pub(super) fn marker_to_break(game: &Game, bot: &Bot) -> Option<PlaceId> {
             let watched = game.occupants(place).iter().any(|&other| {
                 faction.has(other) && game.character(other).is_some_and(|other| !other.is_spirit() && !other.is_lying_down())
             });
-            place != faction.keep && land.contains(place) && !watched
+            (place != faction.keep || game.under_siege()) && land.contains(place) && !watched
         })
     })
 }
