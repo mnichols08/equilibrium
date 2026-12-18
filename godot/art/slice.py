@@ -65,6 +65,13 @@ SHEETS = {
     ],
 }
 
+# Walk cycles, one sheet per bloodline: a row per direction (toward the
+# viewer, left, right, away), four frames each. Every frame of a sheet is
+# cut with the same box, feet on the same line, so the figure does not
+# jump from frame to frame.
+WALKS = ["tidal", "covenant", "ash", "stone", "lunar", "nomadic"]
+WALK_FRAMES = [f"{way}_{frame}" for way in ("down", "left", "right", "up") for frame in range(4)]
+
 # Sheets drawn edge to edge, with no background to key out.
 FILLED = {"ground"}
 
@@ -109,7 +116,39 @@ def trim_square(sprite: np.ndarray) -> np.ndarray:
     return cv2.resize(square, (OUT, OUT), interpolation=cv2.INTER_AREA)
 
 
+def slice_walk(blood: str) -> bool:
+    """Cuts one bloodline's walk sheet, if there is one, with one box for
+    every frame: the smallest that holds what any frame draws."""
+    path = HERE / "sheets" / f"walk_{blood}.jpg"
+    if not path.exists():
+        return False
+    image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    cells = []
+    for index in range(16):
+        row, col = divmod(index, 4)
+        y, x = row * CELL, col * CELL
+        cells.append(key_out(image[y + INSET:y + CELL - INSET, x + INSET:x + CELL - INSET]))
+    drawn = np.zeros(cells[0].shape[:2], bool)
+    for cell in cells:
+        drawn |= cell[..., 3] > 32
+    ys, xs = np.nonzero(drawn)
+    top, bottom, left, right = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    side = int(max(bottom - top, right - left) * 1.06) + 2
+    out = HERE / "sprites" / f"walk_{blood}"
+    out.mkdir(parents=True, exist_ok=True)
+    for name, cell in zip(WALK_FRAMES, cells):
+        box = cell[top:bottom, left:right]
+        square = np.zeros((side, side, 4), np.uint8)
+        # Centred across, feet on the bottom line.
+        y0, x0 = side - box.shape[0] - 1, (side - box.shape[1]) // 2
+        square[y0:y0 + box.shape[0], x0:x0 + box.shape[1]] = box
+        cv2.imwrite(str(out / f"{name}.png"), cv2.resize(square, (OUT, OUT), interpolation=cv2.INTER_AREA))
+    return True
+
+
 def main() -> None:
+    walked = [blood for blood in WALKS if slice_walk(blood)]
+    print(f"walks: {', '.join(walked) or 'none'}")
     for sheet, names in SHEETS.items():
         image = cv2.imread(str(HERE / "sheets" / f"{sheet}.jpg"), cv2.IMREAD_COLOR)
         out = HERE / "sprites" / sheet

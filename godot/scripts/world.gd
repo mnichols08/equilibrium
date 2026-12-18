@@ -42,6 +42,7 @@ var _home := -1
 var _target = null
 var _asked := -1
 var _facing := 1.0
+var _way := "down"
 var _walking := 0.0
 ## Everyone else: where they are drawn, the place they were last seen in,
 ## the points they are walking through, and which way they face.
@@ -49,6 +50,7 @@ var _shown: Dictionary = {}
 var _seen_in: Dictionary = {}
 var _routes: Dictionary = {}
 var _faces: Dictionary = {}
+var _ways: Dictionary = {}
 var _bounds := Rect2()
 var _camera: Camera2D
 var _terrain: Node2D
@@ -139,6 +141,7 @@ func step(direction: Vector2, delta: float) -> void:
 				_walking = 1.0
 				if absf(attempt.x) > 0.5:
 					_facing = signf(attempt.x)
+				_way = _way_of(attempt)
 				break
 		if _walking == 0.0:
 			_target = null
@@ -362,6 +365,8 @@ func _move_others(delta: float) -> void:
 			_shown[person.name] = was.move_toward(goal, SPEED * 0.75 * delta)
 			if absf(goal.x - was.x) > 1.0:
 				_faces[person.name] = signf(goal.x - was.x)
+			if was.distance_to(goal) > 1.0:
+				_ways[person.name] = _way_of(goal - was)
 			if route.size() > 0 and (_shown[person.name] as Vector2).distance_to(goal) < 2.0:
 				route.pop_front()
 	for name in _shown.keys():
@@ -423,13 +428,28 @@ func _draw_person(person: Dictionary, feet: Vector2, clock: float) -> void:
 	if person.get("shard") != null:
 		ring = Color("b48cff")
 	var tint := Color(1, 1, 1, 0.7) if person.spirit else Color.WHITE
-	_figure(Art.person(person), feet, FIGURE, facing, bob, tint, ring)
+	# A bloodline with a walk sheet walks: four frames a step, the way it is
+	# going. One without keeps its single figure, turned and bobbing.
+	var way: String = _way if person.you else str(_ways.get(person.name, "down"))
+	var frame := int(clock * 8.0) % 4 if moving > 0.0 else 0
+	var walking := Art.walk(person, way, frame)
+	if walking != null:
+		_figure(walking, feet, FIGURE, 1.0, 0.0, tint, ring)
+	else:
+		_figure(Art.person(person), feet, FIGURE, facing, bob, tint, ring)
 	if not person.you:
 		var font := ThemeDB.fallback_font
 		var width := font.get_string_size(person.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var at := feet + Vector2(-width / 2.0, -FIGURE - 6 + bob)
 		_actors.draw_string_outline(font, at, person.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.75))
 		_actors.draw_string(font, at, person.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+
+
+## Which way a move along `delta` faces: "left", "right", "up" or "down".
+static func _way_of(delta: Vector2) -> String:
+	if absf(delta.x) >= absf(delta.y):
+		return "left" if delta.x < 0 else "right"
+	return "up" if delta.y < 0 else "down"
 
 
 ## A figure standing at `feet`: its shadow, a ring if it matters, and the
