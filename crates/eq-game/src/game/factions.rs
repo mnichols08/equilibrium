@@ -642,6 +642,53 @@ mod tests {
     }
 
     #[test]
+    fn three_bloodlines_of_greedy_bots_besiege_an_unwatched_keep_in_the_window_and_end_the_faction() {
+        use crate::bots::{Bots, Plan, Policy};
+        let (mut game, keep) = formed();
+        // The sworn are all away at their havens.
+        for n in 0..5 {
+            let haven = game.character(id(n)).unwrap().home();
+            put(&mut game, id(n), haven);
+        }
+        let third = Bloodline::ALL
+            .into_iter()
+            .find(|blood| ![game.characters[5].bloodline(), game.characters[6].bloodline()].contains(blood))
+            .unwrap();
+        let hal = game.characters.len();
+        let mut stranger = crate::character::Character::new("Hal", keep);
+        stranger.bloodline = third;
+        game.characters.push(stranger);
+        game.occupancy.enter(keep, id(hal as u64));
+        // Three of Saltward's land, of three bloodlines, none of them sworn.
+        let home = game.characters[0].home();
+        for who in [5, OUTSIDER.get() as usize, hal] {
+            game.characters[who].home = home;
+        }
+        put(&mut game, id(5), keep);
+        put(&mut game, OUTSIDER, keep);
+        // One has the tools already, and the makings of a ram.
+        for gear in [crate::crafting::Gear::Pick, crate::crafting::Gear::Hatchet] {
+            game.characters[5].kit.push(crate::crafting::Worn { gear, left: 600, tuned: false, glyph: false });
+        }
+        for &(part, needs) in crate::crafting::Gear::Ram.recipe() {
+            game.characters[5].stow(part, needs);
+        }
+
+        let mut session = eq_events::Session::new(game);
+        let crew = [id(5), OUTSIDER, id(hal as u64)].map(|who| (who, Plan::camp(Policy::Greedy, &[])));
+        let mut bots = Bots::new(crew);
+        let day = content::SIEGE_CYCLE.as_ticks();
+        let events = bots.run(&mut session, Tick::new(day + 10)).unwrap();
+        let ended = events.iter().any(|stamped| matches!(&stamped.value, Event::Faction { news: FactionNews::Dissolved(Dissolution::Broken(_)), .. }));
+        let rammed = events.iter().any(|stamped| {
+            matches!(&stamped.value, Event::Character { who, outcome: Outcome::Crafted { gear: crate::crafting::Gear::Ram } } if *who == id(5))
+        });
+        assert!(rammed, "the greedy bot made itself a ram for the siege");
+        assert!(ended, "the keep stood");
+        assert!(session.world().factions().named("Saltward").is_none());
+    }
+
+    #[test]
     fn a_greedy_bot_breaks_a_marker_nobody_is_watching_for_the_ore_in_it() {
         use crate::bots::{Bots, Plan, Policy};
         let (mut game, keep) = formed();
