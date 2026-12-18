@@ -188,4 +188,17 @@ mod tests {
         }
         assert_eq!(told(&commune(&mut game, 0, 10_000), 0), [&Outcome::CannotRite { why: RiteRefusal::NothingToMend }], "once only");
     }
+
+    #[test]
+    fn careful_bots_of_three_bloodlines_at_a_mourning_shrine_lay_its_dead_to_rest() {
+        use crate::bots::{Bots, Plan, Policy};
+        let game = mourning();
+        let mut session = eq_events::Session::new(game);
+        let crew = [0, 1, 2].map(|who| (CharacterId::new(who), Plan::camp(Policy::Careful, &[])));
+        let mut bots = Bots::new(crew);
+        let events = bots.run(&mut session, Tick::new(3_600)).unwrap();
+        let laid = events.iter().any(|stamped| matches!(&stamped.value, Event::Character { outcome: Outcome::AncestralDone { .. }, .. }));
+        assert!(laid, "the bots never held the rite");
+        assert_eq!(session.world().zones[0].corruption(), 0);
+    }
 }
