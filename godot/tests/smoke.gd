@@ -26,6 +26,9 @@ func _initialize() -> void:
 		world.step(Vector2.ZERO, 0.05)
 	check(main.scene.you.place_name == "Shingle Beach", "walking into the next place goes there")
 	check(world._area_of(beach).has_point(world.player), "and you are standing in it")
+	check(world._way in ["left", "right", "up", "down"], "you face the way you walked")
+	var walker := {"spirit": false, "asleep": false, "blood": "tidal"}
+	check(load("res://scripts/art.gd").walk(walker, "left", 2) != null, "the walk sheets are cut into frames")
 	main.play("west")
 	check(main.scene.you.place_name == "Tidewatch Camp", "a typed line moves you back")
 	check(world._area_of(int(main.scene.places.filter(func(p): return p.here)[0].id)).has_point(world.player), "and the world puts you there")

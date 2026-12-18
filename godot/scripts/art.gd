@@ -147,6 +147,15 @@ static func person(person: Dictionary) -> Texture2D:
 	return sprite("people", person.blood)
 
 
+## A frame of someone's walk, facing `way` ("down", "left", "right" or
+## "up"), from their bloodline's walk sheet; null if their bloodline has
+## none yet, or they are a spirit or asleep.
+static func walk(person: Dictionary, way: String, frame: int) -> Texture2D:
+	if person.spirit or person.asleep:
+		return null
+	return sprite("walk_" + str(person.blood), "%s_%d" % [way, frame])
+
+
 ## A creature, by the word the game calls it.
 static func creature(word: String) -> Texture2D:
 	var names := {
