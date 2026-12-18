@@ -514,6 +514,41 @@ impl Game {
         }
     }
 
+    /// What a place is called: what its land's founder named it, or the
+    /// name it was found with.
+    pub fn place_name(&self, id: PlaceId) -> &str {
+        let zone = &self.zones[self.zone_index(id)];
+        zone.landmarks
+            .iter()
+            .find(|(place, _)| *place == id)
+            .map_or_else(|| self.map.place(id).map_or("somewhere unknown", |place| place.name), |(_, name)| name.as_str())
+    }
+
+    /// A founder names the place they stand in, in their own land. Each
+    /// founder names at most `LANDMARKS_PER_LAND` places, each once, for good.
+    fn name_landmark(&mut self, index: usize, raw: &str, outcomes: &mut Vec<Outcome>) {
+        let here = self.characters[index].place();
+        let checked = self.founded_by(index).and_then(|zone| {
+            if self.zone_index(here) != zone {
+                return Err(FoundRefusal::NotFounder);
+            }
+            let land = &self.zones[zone];
+            if land.landmarks.iter().any(|(place, _)| *place == here) || land.landmarks.len() >= content::LANDMARKS_PER_LAND {
+                return Err(FoundRefusal::AlreadyNamed);
+            }
+            let taken: Vec<String> = self.zones.iter().flat_map(|zone| zone.landmarks.iter().map(|(_, name)| name.clone())).collect();
+            let name = eq_naming::check(raw, &content::LAND_NAME_RULES, taken.iter().map(String::as_str), &content::BLOCKED_NAMES);
+            name.map(|name| (zone, name)).map_err(FoundRefusal::Name)
+        });
+        match checked {
+            Ok((zone, name)) => {
+                self.zones[zone].landmarks.push((here, name.clone()));
+                outcomes.push(Outcome::LandmarkNamed { name });
+            }
+            Err(why) => outcomes.push(Outcome::CannotFound { why }),
+        }
+    }
+
     /// What a bloodline is called: what a founder named it, or what
     /// the old stories call it.
     pub fn bloodline_name(&self, bloodline: Bloodline) -> &str {
@@ -1195,6 +1230,7 @@ impl Game {
             Action::NameHouse(name) => self.name_founding(index, name, true, outcomes),
             Action::Invite(name) => self.invite(index, name, outcomes),
             Action::NameBloodline(name) => self.name_bloodline(index, name, outcomes),
+            Action::NameLandmark(name) => self.name_landmark(index, name, outcomes),
             Action::NameSeventh(name) => {
                 let taken = self.bloodline_names.iter().flatten().map(String::as_str);
                 match eq_naming::check(name, &content::LAND_NAME_RULES, taken, &content::BLOCKED_NAMES) {

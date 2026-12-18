@@ -237,6 +237,7 @@ fn prompts(game: &Game, who: CharacterId, now: Tick, others: &[(CharacterId, Str
         let other = resource_word(if resource == Resource::Kelp { Resource::Ore } else { Resource::Kelp });
         let all = game.character(who).map_or(0, |me| me.carried(resource));
         ask(Group::Trade, "Barter at the market", "Sell what, for what? (\"market\" shows the prices)", format!("barter {all} {have} for {other}"), format!("barter {all} {have} for iron"));
+        ask(Group::Land, "Name this place", "What will you call this place? (founders only, three in all)", "landmark Gull Rock".into(), "landmark Gull Rock".into());
         ask(Group::Faction, "Order goods to your keep", "What should be brought to your keep, and for what?", format!("order 1 iron for 1 {have}"), format!("order 5 iron for 60 {have}"));
         ask(Group::Trade, "Reward a cleansing", "What will you pay whoever lifts this land's corruption?", format!("cleansing 1 {have}"), format!("cleansing 30 {have}"));
         ask(Group::Trade, "Post a contract", "What do you offer, and for what?", format!("post 1 {have} for 1 {other}"), format!("post 10 {have} for 10 {other}"));

@@ -144,6 +144,9 @@ pub struct Zone {
     /// Until when it suffers an Ecosystem Decay Event.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) decay_until: Option<Tick>,
+    /// The places its founder has named, and what they named them.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) landmarks: Vec<(PlaceId, String)>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -187,6 +190,7 @@ impl Zone {
             stormed_at: None,
             recent_deaths: Vec::new(),
             decay_until: None,
+            landmarks: Vec::new(),
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),

@@ -408,6 +408,7 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
         Outcome::TurnedUp { resource, amount } => format!("Alongside it you turn up {amount} {}.", resource.name()),
+        Outcome::LandmarkNamed { name } => format!("You name this place {name}. It will be called so for as long as there is anyone to call it anything."),
         Outcome::SeventhNamed { name } => format!("You name the Seventh: {name}. Everyone the Void sends back will carry it."),
         Outcome::CannotNameSeventh => "Only one of the Seventh may name it, and only once.".into(),
         Outcome::Skinned { hides, meat } => format!("You skin it where it fell: {hides} hides and {meat} meat."),
@@ -857,7 +858,7 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
         return NOBODY.into();
     };
     let mut lines = Vec::new();
-    lines.push(format!("{} [{}]", here.name, here.safety.name()));
+    lines.push(format!("{} [{}]", game.place_name(character.place()), here.safety.name()));
     lines.push(here.description.into());
     if character.is_spirit() {
         lines.push("You are a spirit. The living cannot see you, and the tide is nothing to you.".into());
@@ -1711,8 +1712,8 @@ pub fn clock(now: Tick) -> String {
     format!("{} {tide}", time_of_day(now))
 }
 
-fn place_name(game: &Game, id: PlaceId) -> &'static str {
-    game.map().place(id).map_or("somewhere unknown", |place| place.name)
+fn place_name(game: &Game, id: PlaceId) -> &str {
+    game.place_name(id)
 }
 
 fn deposit_changed(resource: Resource, from: Quality, to: Quality) -> String {

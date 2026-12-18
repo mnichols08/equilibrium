@@ -61,7 +61,7 @@ pub struct You {
     /// The id of the place they are in.
     pub place: u64,
     /// That place's name.
-    pub place_name: &'static str,
+    pub place_name: String,
     /// What they see there.
     pub description: &'static str,
     /// Whether there is enough here to gather.
@@ -141,7 +141,7 @@ pub struct PlaceView {
     /// Its id.
     pub id: u64,
     /// Its name.
-    pub name: &'static str,
+    pub name: String,
     /// Column on the map; grows east.
     pub x: i32,
     /// Row on the map; grows south.
@@ -284,7 +284,7 @@ pub struct ExitView {
     /// The id of the place it leads to.
     pub to: u64,
     /// That place's name.
-    pub to_name: &'static str,
+    pub to_name: String,
     /// Whether it can be walked right now.
     pub open: bool,
 }
@@ -298,7 +298,7 @@ impl Scene {
         let place = game.place_of(viewer)?;
         let you = You {
             place: here.get(),
-            place_name: place.name,
+            place_name: game.place_name(here).into(),
             description: place.description,
             // The living need stock to work; a waking spirit only needs the place.
             can_gather: match (character.is_spirit(), place.deposit) {
@@ -421,7 +421,7 @@ fn places(game: &Game, viewer: CharacterId, here: PlaceId, now: Tick) -> Vec<Pla
         .filter(|(id, _)| land.contains(*id))
         .map(|(id, place)| PlaceView {
             id: id.get(),
-            name: place.name,
+            name: game.place_name(id).into(),
             x: place.position.0,
             y: place.position.1,
             safety: place.safety.name(),
@@ -504,7 +504,7 @@ fn exits(game: &Game, here: PlaceId, now: Tick) -> Vec<ExitView> {
         .map(|exit| ExitView {
             label: exit.label.clone(),
             to: exit.to.get(),
-            to_name: game.map().place(exit.to).map_or("", |place| place.name),
+            to_name: game.place_name(exit.to).into(),
             open: game.way_is_clear(exit, now),
         })
         .collect()

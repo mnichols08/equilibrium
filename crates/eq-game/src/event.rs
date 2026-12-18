@@ -560,6 +560,11 @@ pub enum Outcome {
         /// How much.
         amount: u64,
     },
+    /// They named a place in their land.
+    LandmarkNamed {
+        /// What they named it.
+        name: String,
+    },
     /// They named the Seventh.
     SeventhNamed {
         /// Its name.
@@ -950,6 +955,7 @@ impl Outcome {
             | Self::TurnedUp { .. }
             | Self::Ate { .. }
             | Self::SeventhNamed { .. }
+            | Self::LandmarkNamed { .. }
             | Self::ReadInscription { .. }
             | Self::Donated { .. }
             | Self::UsedBrew { .. }
