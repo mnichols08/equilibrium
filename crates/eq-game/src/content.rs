@@ -435,6 +435,30 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// How often lands at peak health draw grazers.
+pub const FAUNA_EVERY: Duration = Duration::minutes(30);
+
+/// The most grazers a land holds at once.
+pub const FAUNA_MOST: usize = 2;
+
+/// How long a grazer stays before moving on.
+pub const FAUNA_STAYS: Duration = Duration::hours(2);
+
+/// A grazer's health.
+pub const GRAZER_HEALTH: i64 = 30;
+
+/// The hides a grazer gives up.
+pub const GRAZER_HIDES: u64 = 2;
+
+/// The meat a grazer gives up.
+pub const GRAZER_MEAT: u64 = 6;
+
+/// How often the Void invades lands heavy with their dead.
+pub const INVASION_EVERY: Duration = Duration::hours(1);
+
+/// The corruption at which the Void invades a land.
+pub const INVASION_AT: i64 = 10;
+
 /// How often each biome's second hazard flares.
 pub const FLARE_EVERY: Duration = Duration::minutes(20);
 

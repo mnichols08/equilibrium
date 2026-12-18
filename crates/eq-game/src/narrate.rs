@@ -275,6 +275,7 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             CreatureKind::Colossus => "Basalt shifts and stands. The Tectonic Colossus is here.".into(),
             CreatureKind::Leviathan => "The water heaves. The Leviathan of the Deep is here.".into(),
             CreatureKind::Overmind => "The fungus glows brighter. The Fungal Overmind is here.".into(),
+            CreatureKind::Grazer => "A grazing beast wanders in, the sign of a land in good health.".into(),
             CreatureKind::BodyGuard => {
                 format!("{} rises and stands guard over what it dropped.", capitalise(&being_name(game, *being, viewer)))
             }
@@ -987,6 +988,10 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
         lines.push(match creature.being.kind {
             CreatureKind::Lurker => format!("A lurker waits here, half in the water ({} health).", creature.health()),
             CreatureKind::Sentinel => format!("A sentinel bars the pass, taller than you and in no hurry ({} health).", creature.health()),
+            CreatureKind::Grazer => format!(
+                "A beast grazes here, wary but unafraid ({} health). It would give hides and meat to a hunter.",
+                creature.health()
+            ),
             CreatureKind::Behemoth => format!(
                 "The Behemoth is here, and it has seen you ({} health). Blows land for a quarter for each bloodline that has struck it lately.",
                 creature.health()
@@ -1201,6 +1206,7 @@ fn being_name(game: &Game, being: Being, viewer: CharacterId) -> String {
         (CreatureKind::Colossus, _) => "the Tectonic Colossus".into(),
         (CreatureKind::Leviathan, _) => "the Leviathan of the Deep".into(),
         (CreatureKind::Overmind, _) => "the Fungal Overmind".into(),
+        (CreatureKind::Grazer, _) => "the grazing beast".into(),
         (CreatureKind::BodyGuard, Some(owner)) if owner == viewer => "your own body".into(),
         (CreatureKind::BodyGuard, Some(owner)) => format!("{}'s body", name_of(game, owner)),
         (CreatureKind::BodyGuard, None) => "a risen body".into(),

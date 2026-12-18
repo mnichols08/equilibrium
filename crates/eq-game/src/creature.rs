@@ -49,6 +49,9 @@ pub enum CreatureKind {
     Leviathan,
     /// The Fungal Overmind, guarding a shard in the forest.
     Overmind,
+    /// A grazing beast of a land at peak health. It goes for nobody, but
+    /// fights back when struck.
+    Grazer,
 }
 
 impl CreatureKind {
@@ -57,6 +60,7 @@ impl CreatureKind {
         match self {
             Self::Lurker => Some((crate::content::LURKER_HIDES, crate::content::LURKER_MEAT)),
             Self::Sentinel => Some((crate::content::LURKER_HIDES * 2, crate::content::LURKER_MEAT * 2)),
+            Self::Grazer => Some((crate::content::GRAZER_HIDES, crate::content::GRAZER_MEAT)),
             _ => None,
         }
     }
@@ -77,6 +81,7 @@ impl CreatureKind {
             Self::Colossus => "colossus",
             Self::Leviathan => "leviathan",
             Self::Overmind => "overmind",
+            Self::Grazer => "grazer",
         }
     }
 }
@@ -142,6 +147,7 @@ impl Creature {
                 (crate::content::GUARDIAN_HEALTH, crate::content::GUARDIAN_MIGHT, crate::content::GUARDIAN_TOUGHNESS, crate::content::GUARDIAN_HIDE)
             }
             CreatureKind::Lurker | CreatureKind::BodyGuard => (LURKER_HEALTH, 0, 0, 0),
+            CreatureKind::Grazer => (crate::content::GRAZER_HEALTH, 0, 0, 0),
         };
         Self {
             id,
