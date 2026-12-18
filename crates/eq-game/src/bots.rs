@@ -321,6 +321,7 @@ impl Bots {
                 .or_else(|| warden_duty(world, bot))
                 .or_else(|| thieving(world, bot, now))
                 .or_else(|| rite_duty(world, bot, now))
+                .or_else(|| commune_duty(world, bot))
                 .map(|command| (command, PAUSE))
                 // Nobody on the road with an escort stops to work.
                 .or_else(|| {
@@ -580,6 +581,26 @@ fn rite_duty(game: &Game, bot: &Bot, now: Tick) -> Option<Command> {
         other != bot.who && game.character(other).is_some_and(|other| !other.is_spirit() && !other.is_lying_down())
     });
     (answering || (company && !waiting)).then(|| Command::rite(bot.who))
+}
+
+/// The corruption at which careful bots in a land's haven raise their
+/// voices in an Ancestral Rite to lay its dead to rest.
+const COMMUNE_AT: i64 = 15;
+
+/// A careful bot at its own land's shrine, whole enough to pay the rite's
+/// price, joins the Ancestral Rite there when the land is heavy with its
+/// dead, or a rite is already gathering voices.
+fn commune_duty(game: &Game, bot: &Bot) -> Option<Command> {
+    let me = game.character(bot.who)?;
+    if bot.plan.policy != Policy::Careful || me.standing() == Standing::Marked || me.is_seventh() {
+        return None;
+    }
+    let land = game.zone_at(me.place());
+    let at_shrine = me.place() == land.anchor() && land.contains(me.home());
+    let whole = me.health() * 10 >= me.max_health() * 8;
+    let heavy = land.corruption() >= COMMUNE_AT;
+    let voiced = land.communing.iter().any(|&(voice, _, _)| voice == bot.who);
+    (at_shrine && whole && heavy && !voiced).then_some(Command { who: bot.who, action: crate::Action::Commune })
 }
 
 /// Whether a character has the strength to try a pass.

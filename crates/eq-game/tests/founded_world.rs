@@ -58,6 +58,8 @@ struct Report {
     bartered: usize,
     /// How many caravans set out, and how many were delivered.
     caravans: (usize, usize),
+    /// How many voices joined Ancestral Rites, and how many rites were completed (by voice).
+    rites: (usize, usize),
     eruptions: usize,
     /// Supply orders put up and delivered.
     orders: (usize, usize),
@@ -96,6 +98,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
     let mut gear = (0, 0);
     let (mut bartered, mut eruptions) = (0, 0);
     let mut caravans = (0, 0);
+    let mut rites = (0, 0);
     let mut orders = (0, 0);
 
     let mut factions = FactionCount::default();
@@ -114,6 +117,8 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
                 Event::Character { outcome: Outcome::Bartered { .. }, .. } => bartered += 1,
                 Event::Character { outcome: Outcome::SetOut { .. }, .. } => caravans.0 += 1,
                 Event::Character { outcome: Outcome::Delivered { .. }, .. } => caravans.1 += 1,
+                Event::Character { outcome: Outcome::Communed { .. }, .. } => rites.0 += 1,
+                Event::Character { outcome: Outcome::AncestralDone { .. } | Outcome::VaultUnsealed { .. }, .. } => rites.1 += 1,
                 Event::Erupted { .. } => eruptions += 1,
                 Event::Character { outcome: Outcome::Ordered { .. }, .. } => orders.0 += 1,
                 Event::Character { outcome: Outcome::Supplied { .. }, .. } => orders.1 += 1,
@@ -197,7 +202,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
         }
     }
     news.push(format!("the Behemoth ended {behemoth_fed} lives"));
-    Report { game: session.world().clone(), deaths, storms, bounties, escorts, burials, collapses, died, news, factions, behemoth_fed, gear, bartered, caravans, eruptions, orders }
+    Report { game: session.world().clone(), deaths, storms, bounties, escorts, burials, collapses, died, news, factions, behemoth_fed, gear, bartered, caravans, rites, eruptions, orders }
 }
 
 /// What the factions did over the run.
@@ -225,7 +230,10 @@ fn show(report: &Report, cast: Cast) {
     println!("burials {}", report.burials);
     println!("factions {:?}", report.factions);
     println!("gear made {}, worn through {}", report.gear.0, report.gear.1);
-    println!("barters {}, caravans {:?}, eruptions {}, orders {:?}", report.bartered, report.caravans, report.eruptions, report.orders);
+    println!(
+        "barters {}, caravans {:?}, rites {:?}, eruptions {}, orders {:?}",
+        report.bartered, report.caravans, report.rites, report.eruptions, report.orders
+    );
     for faction in report.game.factions().all() {
         let names: Vec<&str> = faction.members.iter().map(|&member| report.game.character(member).unwrap().name()).collect();
         println!(
