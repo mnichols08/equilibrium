@@ -18,6 +18,11 @@
 //! - **Consequence.** Nothing regrows, bodies lie three times as long, and
 //!   every land's hazard is another biome's.
 //!
+//! The veil between the living and the dead is gone while it lasts: the
+//! living can strike phantoms (each blow scatters as much of the phantom's
+//! ectoplasm), and the dead can lay hands on the world and `take` what lies
+//! there, carrying it into their next life.
+//!
 //! When it passes, the set shards go home and their guardians rise again,
 //! for the next cycle. The keepers' titles stay.
 
@@ -134,6 +139,35 @@ impl Game {
             }
         }
         events.push(Event::Revelation { began: true });
+    }
+
+    /// In the Paradox State, the living character at `index` strikes the
+    /// phantom at `victim`: the blow scatters as much of its ectoplasm.
+    pub(super) fn strike_phantom(
+        &mut self,
+        index: usize,
+        victim: usize,
+        now: Tick,
+        outcomes: &mut Vec<Outcome>,
+        events: &mut Vec<Event>,
+    ) {
+        let target = id_at(victim);
+        let striker = &self.characters[index];
+        let roll = self.rng.below(crate::content::DAMAGE_SPREAD) as u32;
+        let blow = crate::combat::Blow {
+            roll,
+            vigor: striker.attribute(crate::types::Attribute::Vigor).level(),
+            fighting: striker.skill(crate::types::SkillKind::Fighting).level(),
+            taint: 0,
+            resilience: 0,
+        };
+        let damage = self.landing(Some(index), None, blow.damage(), now);
+        let (damage, _) = self.with_gear(Some(index), None, damage);
+        let held = self.characters[victim].ectoplasm();
+        let scattered = u64::from(damage).min(held);
+        self.characters[victim].lose_ectoplasm(scattered);
+        outcomes.push(Outcome::Struck { target, damage });
+        events.push(Event::Character { who: target, outcome: Outcome::StormScattered { lost: scattered } });
     }
 
     /// Runs the relic's clocks: harmony renews its lands each hour, and the
@@ -333,5 +367,33 @@ mod tests {
             assert!(game.creatures_at(shard.home).any(|creature| creature.being.kind == shard.biome.guardian()));
         }
         assert_eq!(game.keepers().len(), 1, "the title stays");
+    }
+
+    #[test]
+    fn in_the_paradox_the_living_strike_phantoms_and_the_dead_take_what_lies_there() {
+        let mut game = Game::new(1, &["Ash", "Bryn"]);
+        let mut events = Vec::new();
+        game.fell(1, crate::types::Cause::LongSleep, 0, Tick::new(1), &mut events);
+        game.characters[1].gain_ectoplasm(500);
+        let here = game.map.places().find(|(_, data)| data.safety != crate::types::Safety::Haven && data.lair.is_none()).unwrap().0;
+        for who in 0..2 {
+            game.occupancy.leave(game.characters[who].place, id_at(who));
+            game.characters[who].place = here;
+            game.occupancy.enter(here, id_at(who));
+        }
+        assert_eq!(game.can_attack(id_at(0), id_at(1)), Err(crate::combat::Refusal::NotHere));
+        game.paradox_until = Some(Tick::new(1_000_000));
+        assert_eq!(game.can_attack(id_at(0), id_at(1)), Ok(()));
+        let mut events = Vec::new();
+        game.apply(&Command::attack(id_at(0), id_at(1)), Tick::new(10), &mut events);
+        assert!(game.characters[1].ectoplasm() < 500);
+        assert!(game.characters[1].is_spirit(), "a phantom is scattered, not killed");
+        // The dead lay hands on the world.
+        let mut pile = [0; crate::types::Resource::ALL.len()];
+        pile[0] = 30;
+        game.relics.extend(crate::creature::Relic::new(crate::faction::NOBODY, here, pile, Tick::new(10)));
+        let mut events = Vec::new();
+        game.apply(&Command::take(id_at(1)), Tick::new(20), &mut events);
+        assert_eq!(game.characters[1].carried(crate::types::Resource::Ore), 30);
     }
 }
