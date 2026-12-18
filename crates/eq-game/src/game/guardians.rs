@@ -88,7 +88,7 @@ impl Game {
         if self.creatures[slot].being.kind != CreatureKind::Overmind || self.enraged(slot) {
             return None;
         }
-        if self.struck_lately(slot, Bloodline::Lunar, now) || self.rng.below(SPORE_MISS_EVERY) != 0 {
+        if self.characters[index].clear_headed() || self.struck_lately(slot, Bloodline::Lunar, now) || self.rng.below(SPORE_MISS_EVERY) != 0 {
             return None;
         }
         let here = self.characters[index].place();
@@ -136,7 +136,8 @@ impl Game {
     pub(super) fn whirlpool(&mut self, slot: usize, index: usize, now: Tick) {
         if self.creatures[slot].being.kind == CreatureKind::Leviathan && !self.enraged(slot) {
             let character = &mut self.characters[index];
-            character.busy_until = character.busy_until.max(now) + WHIRLPOOL_HOLDS;
+            let held = eq_clock::Duration::ticks(character.held_for(WHIRLPOOL_HOLDS.as_ticks()));
+            character.busy_until = character.busy_until.max(now) + held;
         }
     }
 

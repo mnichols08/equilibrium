@@ -428,6 +428,12 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// The level both attributes of an interconnection threshold must reach.
+pub const THRESHOLD: u32 = 50;
+
+/// The Willpower at which the Overmind's spores cannot turn a blow.
+pub const CLEAR_HEAD_WILLPOWER: u32 = 30;
+
 /// What working a bloodline's practice costs, in ectoplasm.
 pub const PRACTICE_COST: u64 = 20;
 

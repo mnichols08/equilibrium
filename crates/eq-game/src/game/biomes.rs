@@ -77,7 +77,7 @@ impl Game {
             return 100;
         }
         match (self.biome_at(from), self.hazard_for(character)) {
-            (_, Some(Biome::Wetlands)) => MUD_TRAVEL_PERCENT,
+            (_, Some(Biome::Wetlands)) => character.rough_ground_percent(MUD_TRAVEL_PERCENT),
             (Some(Biome::SaltFlats), _) => SALT_FLATS_TRAVEL_PERCENT,
             _ => 100,
         }
@@ -104,7 +104,7 @@ impl Game {
             return None;
         }
         let character = &mut self.characters[index];
-        let harm = CAVE_IN_HARM.min(character.health().saturating_sub(1));
+        let harm = character.poison_harm(CAVE_IN_HARM).min(character.health().saturating_sub(1));
         character.mend(-i64::from(harm));
         Some(harm)
     }

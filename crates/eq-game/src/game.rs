@@ -19,7 +19,7 @@ use crate::content::{
     self, ATTACK_TIME, BASE_EFFORT, BOARD_TIME, BURY_TIME, MOST_VIGIL, RITE_MENDS_PERCENT, RITE_TIME, TEND_TIME,
     VIGIL_PER_TENDING, WARD_TIME, CORPSE_TIME, CORRUPTION_PER_DEATH, CORRUPTION_PER_SLEEPER_DEATH,
     CREATURE_BLOW_EVERY, GUARD_LASTS, LURKER_RETURNS, DAMAGE_SPREAD, DRAW_TIME, AFTERLIFE_XP_PER_DRAW, FIGHTING_XP_PER_BLOW, EFFORT_SPREAD,
-    FADED_CARRYOVER_PERCENT, GATHER_TIME,
+    FADED_CARRYOVER_PERCENT,
     HAVEN_MENDING, HEALTH_MENDS_EVERY, LONG_SLEEP, MEMORIES_TO_REDEEM, MENDING, MIN_WORKABLE_STOCK, NAME_TIME,
     REBIRTH_CARRYOVER_PERCENT, REDEMPTION_CLOCK, RESTED_LASTS, SEEK_TIME, SETTLE_TIME, TAINT_FADES_EVERY,
     TAINT_FOR_ROBBING, TAKE_TIME, TRAVEL_TIME,
@@ -51,6 +51,8 @@ mod alchemy;
 mod practices;
 mod lore;
 mod affinities;
+mod attributes;
+pub use attributes::Threshold;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -671,6 +673,7 @@ impl Game {
                 continue;
             }
             let sheltered = character.is_spirit()
+                || character.immovable()
                 || self.is_sheltered(character)
                 || self.out_of_the_weather(character.place())
                 || self.map.place(character.place()).is_none_or(|place| place.safety == Safety::Haven);
@@ -2379,7 +2382,9 @@ impl Game {
         let character = &mut self.characters[index];
         let amount = haul.amount() * rich / 100 * tooled / 100 * paradox / 100;
         character.stow(resource, amount);
-        character.busy_until = now + GATHER_TIME;
+        let gathering = Duration::ticks(self.gather_time(index));
+        let character = &mut self.characters[index];
+        character.busy_until = now + gathering;
 
         outcomes.push(Outcome::Gathered { resource, amount, quality: harvest.quality, returns });
         if quality_after != harvest.quality {
@@ -2517,7 +2522,7 @@ mod tests {
         let mut now = 30;
         while game.place_of(ASH).unwrap().deposit.unwrap().node.stock() >= MIN_WORKABLE_STOCK {
             game.apply(&Command::gather(ASH), Tick::new(now), &mut events);
-            now += GATHER_TIME.as_ticks();
+            now += content::GATHER_TIME.as_ticks();
         }
         let marked = Outcome::StandingChanged { from: Standing::Clean, to: Standing::Marked };
         assert!(events.contains(&Event::Character { who: ASH, outcome: marked }));
@@ -2543,7 +2548,7 @@ mod tests {
         let mut now = 30;
         while game.character(BRYN).unwrap().standing() == Standing::Clean {
             game.apply(&Command::gather(BRYN), Tick::new(now), &mut events);
-            now += GATHER_TIME.as_ticks();
+            now += content::GATHER_TIME.as_ticks();
         }
         (game, now)
     }
@@ -3600,7 +3605,7 @@ mod tests {
             game.apply(&Command::gather(ASH), Tick::new(now), &mut events);
             now += 1;
         }
-        now += GATHER_TIME.as_ticks();
+        now += content::GATHER_TIME.as_ticks();
         game.apply(&Command::rest(ASH), Tick::new(now), &mut events);
         let dead = now + SETTLE_TIME.as_ticks() + LONG_SLEEP.as_ticks() + 60;
         ticks(&mut game, now + 1, dead);
@@ -3885,7 +3890,7 @@ mod tests {
             game.apply(&Command::gather(ASH), Tick::new(now), &mut events);
             now += 1;
         }
-        now += GATHER_TIME.as_ticks();
+        now += content::GATHER_TIME.as_ticks();
         assert_eq!(game.character(ASH).unwrap().attribute(Attribute::Attunement).level(), 0);
         game.apply(&Command::rest(ASH), Tick::new(now), &mut events);
         game.apply(&Command::wake(ASH), Tick::new(now + Duration::days(10).as_ticks()), &mut events);
@@ -3931,7 +3936,7 @@ mod tests {
         game.apply(&Command::go(ASH, "north"), Tick::new(0), &mut events);
         game.apply(&Command::go(BRYN, "east"), Tick::new(0), &mut events);
         for haul in 0..3 {
-            let at = Tick::new(30 + haul * GATHER_TIME.as_ticks());
+            let at = Tick::new(30 + haul * content::GATHER_TIME.as_ticks());
             game.apply(&Command::gather(ASH), at, &mut events);
             game.apply(&Command::gather(BRYN), at, &mut events);
         }
@@ -4064,7 +4069,7 @@ mod tests {
         let mut now = 30;
         while pressure_percent(&game.map().place(LEDGE).unwrap().deposit.unwrap().node) < 90 {
             game.apply(&Command::gather(COLE), Tick::new(now), &mut events);
-            now += GATHER_TIME.as_ticks();
+            now += content::GATHER_TIME.as_ticks();
         }
         (game, now)
     }
@@ -4437,7 +4442,7 @@ mod tests {
         for _ in 0..400 {
             game.tick(Tick::new(now), &mut events);
             game.apply(&Command::gather(ASH), Tick::new(now), &mut events);
-            now += GATHER_TIME.as_ticks();
+            now += content::GATHER_TIME.as_ticks();
         }
         ticks(&mut game, now, now + 5);
         let (hers, his) = (game.zone_of(ASH).unwrap(), game.zone_of(BRYN).unwrap());
