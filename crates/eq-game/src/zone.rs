@@ -135,6 +135,9 @@ pub struct Zone {
     /// Whether someone has read its Ruin Inscription and found its vault.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) vault_opened: bool,
+    /// When a spirit storm last swept it.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) stormed_at: Option<Tick>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -175,6 +178,7 @@ impl Zone {
             market: None,
             harmony_until: None,
             vault_opened: false,
+            stormed_at: None,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),

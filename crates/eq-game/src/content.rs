@@ -428,6 +428,18 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// The corruption at which spirit storms sweep a land.
+pub const SPIRIT_STORM_CORRUPTION: i64 = 10;
+
+/// How often spirit storms come to lands heavy with their dead.
+pub const SPIRIT_STORM_EVERY: Duration = Duration::minutes(30);
+
+/// What share of a spirit's ectoplasm a spirit storm scatters, in percent.
+pub const SPIRIT_STORM_SCATTERS: u64 = 10;
+
+/// How long the Spirit Shards a storm leaves double every draw in its land.
+pub const SPIRIT_SHARDS_LAST: Duration = Duration::minutes(10);
+
 /// The level both attributes of an interconnection threshold must reach.
 pub const THRESHOLD: u32 = 50;
 

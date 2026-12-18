@@ -463,6 +463,15 @@ impl Character {
     }
 
     /// Scatters `percent` of the ectoplasm they hold.
+    /// Draws `amount` more ectoplasm, up to the most anyone holds, with
+    /// nothing else to it. Returns how much was drawn.
+    pub(crate) fn draw_more(&mut self, amount: u64) -> u64 {
+        let more = amount.min(MOST_ECTOPLASM - self.ectoplasm);
+        self.ectoplasm += more;
+        self.drawn += more;
+        more
+    }
+
     pub(crate) fn scatter_ectoplasm(&mut self, percent: u64) {
         self.ectoplasm -= self.ectoplasm * percent / 100;
     }

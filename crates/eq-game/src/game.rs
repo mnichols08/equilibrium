@@ -52,6 +52,7 @@ mod practices;
 mod lore;
 mod affinities;
 mod attributes;
+mod spirit_storms;
 pub use attributes::Threshold;
 mod haunting;
 mod infamy;
@@ -1050,7 +1051,7 @@ impl Game {
                 self.characters().filter(|(_, character)| self.land_of(character) == land).map(|(id, _)| id).collect()
             }
             // Everyone standing in that territory feels it.
-            Event::VitalityChanged { anchor, .. } | Event::Erupted { anchor, .. } => {
+            Event::VitalityChanged { anchor, .. } | Event::Erupted { anchor, .. } | Event::SpiritStorm { anchor } => {
                 let zone = self.zone_at(*anchor);
                 self.characters().filter(|(_, character)| zone.contains(character.place())).map(|(id, _)| id).collect()
             }
@@ -1297,7 +1298,14 @@ impl Game {
             return outcomes.push(Outcome::NothingToGather);
         };
         let mut risen = Vec::new();
-        let amount = character.draw(&mut risen);
+        let place = character.place();
+        let mut amount = character.draw(&mut risen);
+        // The Spirit Shards a storm leaves double the draw.
+        if self.shards_in_the_air(place, now) {
+            let character = &mut self.characters[index];
+            amount += character.draw_more(amount);
+        }
+        let character = &mut self.characters[index];
         character.busy_until = now + DRAW_TIME;
         outcomes.push(Outcome::Drew { amount, held: character.ectoplasm() });
         outcomes.append(&mut risen);
@@ -2451,6 +2459,7 @@ impl World for Game {
         self.drift_markets(now);
         self.tend_relic(now, events);
         self.tend_sieges(now, events);
+        self.spirit_storms(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);
