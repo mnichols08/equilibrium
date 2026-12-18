@@ -553,6 +553,20 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// They brought down a beast and took its hides and meat.
+    Skinned {
+        /// Hides taken.
+        hides: u64,
+        /// Meat taken.
+        meat: u64,
+    },
+    /// They ate, and mended.
+    Ate {
+        /// Health after.
+        health: u32,
+    },
+    /// They have no meat to eat.
+    NothingToEat,
     /// They cut a ward glyph at their keep.
     WardedKeep {
         /// Until when it holds.
@@ -822,6 +836,7 @@ impl Outcome {
             | Self::ExitClosed { .. }
             | Self::LavaBars { .. }
             | Self::Walled
+            | Self::NothingToEat
             | Self::CannotShard { .. }
             | Self::CannotBrew { .. }
             | Self::CannotPractice { .. }
@@ -916,6 +931,8 @@ impl Outcome {
             | Self::ReadLore { .. }
             | Self::StormScattered { .. }
             | Self::WardedKeep { .. }
+            | Self::Skinned { .. }
+            | Self::Ate { .. }
             | Self::ReadInscription { .. }
             | Self::Donated { .. }
             | Self::UsedBrew { .. }

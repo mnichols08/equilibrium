@@ -54,6 +54,7 @@ mod affinities;
 mod attributes;
 mod spirit_storms;
 mod dying;
+mod hunting;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1198,6 +1199,7 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Eat => self.eat(index, now, outcomes),
             Action::WardKeep => self.ward_keep(index, now, outcomes),
             Action::Decipher => self.decipher(index, now, outcomes),
             Action::Donate => self.donate(index, now, outcomes),
@@ -1300,6 +1302,21 @@ impl Game {
             Action::Relinquish => outcomes.push(Outcome::CannotReturn { why: ReturnRefusal::Unredeemed }),
             _ => outcomes.push(Outcome::Bodiless),
         }
+    }
+
+    /// The character at `index` eats a piece of meat they carry, and mends.
+    fn eat(&mut self, index: usize, now: Tick, outcomes: &mut Vec<Outcome>) {
+        let character = &mut self.characters[index];
+        if character.carried(crate::Resource::Meat) == 0 {
+            return outcomes.push(Outcome::NothingToEat);
+        }
+        if character.health() >= character.max_health() {
+            return outcomes.push(Outcome::CannotBrew { why: crate::alchemy::AlchemyRefusal::Whole });
+        }
+        character.spend(crate::Resource::Meat, 1);
+        character.mend(content::MEAT_MENDS);
+        character.busy_until = now + content::EAT_TIME;
+        outcomes.push(Outcome::Ate { health: character.health() });
     }
 
     /// A spirit draws ectoplasm from any place the living can work.
@@ -2020,6 +2037,14 @@ impl Game {
         outcomes.push(Outcome::HitCreature { being, damage, left });
         if left == 0 {
             outcomes.push(Outcome::Slew { being });
+            // A beast brought down gives up its hide and meat (Fauna Hunting).
+            if let Some((hides, meat)) = being.kind.quarry() {
+                let hunter = &mut self.characters[index];
+                hunter.stow(crate::Resource::Hide, hides);
+                hunter.stow(crate::Resource::Meat, meat);
+                outcomes.push(Outcome::Skinned { hides, meat });
+                hunter.train(crate::Resource::Hide, (hides + meat) as u32, outcomes);
+            }
             let place = self.creatures[slot].place;
             self.remove_creature(slot, now);
             if being.kind == CreatureKind::Behemoth {
@@ -2350,6 +2375,10 @@ impl Game {
             self.scorch(from);
         }
         let character = &mut self.characters[index];
+        // Boots wear a little with every way walked.
+        if arrives_living && character.wear(crate::crafting::Gear::Boots) {
+            outcomes.push(Outcome::GearBroke { gear: crate::crafting::Gear::Boots });
+        }
         character.place = exit.to;
         character.arrived_at = now;
         character.busy_until = now + Duration::ticks(TRAVEL_TIME.as_ticks() / pace * blood / 100);
@@ -3761,7 +3790,9 @@ mod tests {
         }
         game.apply(&Command::take(BRYN), Tick::new(now), &mut events);
         assert_eq!(outcome(&events), Some(&Outcome::RelicSealed));
-        assert_eq!(game.character(BRYN).unwrap().carried_total(), 0);
+        // Nothing from the relic: only what the lurker gave up.
+        let bryn = game.character(BRYN).unwrap();
+        assert_eq!(bryn.carried_total(), bryn.carried(Resource::Hide) + bryn.carried(Resource::Meat));
 
         // Trying the seal troubled the guard: it strikes back now.
         let health = game.character(BRYN).unwrap().health();

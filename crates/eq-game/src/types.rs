@@ -30,11 +30,17 @@ pub enum Resource {
     Planks,
     /// Rope, twisted from kelp.
     Rope,
+    /// A hide, taken from a beast brought down (Fauna Hunting).
+    Hide,
+    /// Meat, taken from a beast brought down. Eaten, it mends.
+    Meat,
+    /// Leather, tanned from hides (Weaving & Tanning).
+    Leather,
 }
 
 impl Resource {
     /// Every resource, in pack order.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 15] = [
         Self::Ore,
         Self::Driftwood,
         Self::Kelp,
@@ -47,14 +53,17 @@ impl Resource {
         Self::Iron,
         Self::Planks,
         Self::Rope,
+        Self::Hide,
+        Self::Meat,
+        Self::Leather,
     ];
 
     /// What is refined from what is gathered.
-    pub const REFINED: [Self; 3] = [Self::Iron, Self::Planks, Self::Rope];
+    pub const REFINED: [Self; 4] = [Self::Iron, Self::Planks, Self::Rope, Self::Leather];
 
     /// Whether this is refined from something gathered, not gathered itself.
     pub const fn is_refined(self) -> bool {
-        matches!(self, Self::Iron | Self::Planks | Self::Rope)
+        matches!(self, Self::Iron | Self::Planks | Self::Rope | Self::Leather)
     }
 
     /// The rare things, one to each biome, found deepest in a land.
@@ -62,7 +71,7 @@ impl Resource {
 
     /// Whether this is one of the rare things a land holds deepest in.
     pub const fn is_rare(self) -> bool {
-        !matches!(self, Self::Ore | Self::Driftwood | Self::Kelp) && !self.is_refined()
+        matches!(self, Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood)
     }
 
     /// Position in [`Resource::ALL`].
@@ -85,6 +94,9 @@ impl Resource {
             Self::Iron => "iron",
             Self::Planks => "planks",
             Self::Rope => "rope",
+            Self::Hide => "hides",
+            Self::Meat => "meat",
+            Self::Leather => "leather",
         }
     }
 }

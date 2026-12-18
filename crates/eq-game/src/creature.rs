@@ -52,6 +52,15 @@ pub enum CreatureKind {
 }
 
 impl CreatureKind {
+    /// The hides and meat it gives up when brought down, if it is a beast.
+    pub const fn quarry(self) -> Option<(u64, u64)> {
+        match self {
+            Self::Lurker => Some((crate::content::LURKER_HIDES, crate::content::LURKER_MEAT)),
+            Self::Sentinel => Some((crate::content::LURKER_HIDES * 2, crate::content::LURKER_MEAT * 2)),
+            _ => None,
+        }
+    }
+
     /// Whether it goes for anyone living it finds, or only for those
     /// who trouble it.
     pub const fn is_aggressive(self) -> bool {

@@ -150,7 +150,11 @@ const SIMPLE: &[(&str, &str, Group)] = &[
     ("craft hatchet", "Make a hatchet", Group::Work),
     ("craft blade", "Make a blade", Group::Work),
     ("craft mail", "Make mail", Group::Work),
+    ("craft ram", "Build a ram", Group::Work),
+    ("craft boots", "Make boots", Group::Work),
     ("practice", "Work your bloodline's practice", Group::Work),
+    ("eat", "Eat some meat", Group::Work),
+    ("refine hide", "Tan hides into leather", Group::Work),
     ("decipher", "Decipher the stone", Group::Work),
     ("donate", "Give your journal to the library", Group::Faction),
     ("ward keep", "Cut a ward glyph at the keep", Group::Faction),
@@ -292,6 +296,9 @@ const fn resource_word(resource: Resource) -> &'static str {
         Resource::Iron => "iron",
         Resource::Planks => "planks",
         Resource::Rope => "rope",
+        Resource::Hide => "hide",
+        Resource::Meat => "meat",
+        Resource::Leather => "leather",
     }
 }
 
