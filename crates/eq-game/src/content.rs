@@ -567,11 +567,8 @@ pub const CRITICAL_FINESSE_DIVISOR: u64 = 5;
 /// What a critical lands for, in percent of the blow.
 pub const CRITICAL_PERCENT: u32 = 150;
 
-/// The Mental Fortitude Precision Focus needs to double criticals.
-pub const FOCUS_FORTITUDE: u64 = 80;
-
-/// What each critical found by Precision Focus wears from fortitude.
-pub const FOCUS_WEARS: u64 = 2;
+/// What each critical restores to someone past Precision Focus, in Mental Fortitude.
+pub const FOCUS_RESTORES: u64 = 5;
 
 /// The Willpower at which the Overmind's spores cannot turn a blow.
 pub const CLEAR_HEAD_WILLPOWER: u32 = 30;
