@@ -81,6 +81,13 @@ impl Meter {
         self.set(self.value.saturating_add(delta))
     }
 
+    /// Moves the top of the range to `max` (never below the bottom),
+    /// keeping the value where it fits.
+    pub fn set_max(&mut self, max: i64) -> Change {
+        self.max = if max < self.min { self.min } else { max };
+        self.set(self.value)
+    }
+
     /// Sets the value, clamped into range.
     pub fn set(&mut self, value: i64) -> Change {
         let before = self.value;
@@ -170,6 +177,19 @@ impl<B: Copy, const N: usize> Bands<B, N> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_meter_can_grow_and_shrink() {
+        let mut meter = super::Meter::full(0, 100);
+        meter.set_max(120);
+        assert_eq!((meter.value(), meter.max()), (100, 120));
+        meter.adjust(50);
+        assert_eq!(meter.value(), 120);
+        meter.set_max(90);
+        assert_eq!(meter.value(), 90);
+        meter.set_max(-5);
+        assert_eq!(meter.max(), 0);
+    }
+
     use super::*;
 
     #[derive(Clone, Copy, Debug, PartialEq)]
