@@ -122,7 +122,10 @@ Click a place next door to walk there, press what you want to do, or type any co
 | Part | Job |
 | --- | --- |
 | `crates/eq-godot` | `EquilibriumGame`, the game as a Godot class: `founded(seed, name)`, `create(seed, bots)`, `input(line)`, `pass(seconds)`, `scene()` (the same JSON the browser draws), `choices()` (what you could do now, as JSON), `look()`. |
-| `godot/scripts/map.gd` | The land from above, drawn from the scene. Tiles are coloured by wear; click a neighbour to walk there. |
+| `godot/scripts/map.gd` | The land from above, drawn from the scene with the art: each place on its biome's ground, with what stands there (a haven's fire, a house, a deposit, heaped or stripped), who is there by bloodline, spirits, bodies, creatures, graves, markers and relics. Worn ground darkens; click a neighbour to walk there. |
+| `godot/scripts/art.gd` | Loads the sprites, and picks the ground, feature, figure or creature for what the scene says. |
+| `godot/art/` | The art: the original sheets (`sheets/`), and the sprites cut from them (`sprites/`) by `slice.py`, which keys out the magenta background. Run `python3 godot/art/slice.py` after changing a sheet. |
+| `godot/tests/biomes.gd` | Draws one land in each biome's art and saves a picture of each, to review the art. |
 | `godot/scripts/main.gd` | The start screen, the panel (where you are, the land, your pack, exits, every choice under its heading, prompts, the log, a command line) and the clock that lets time pass. |
 | `godot/tests/smoke.gd` | Plays the real main scene headless in both worlds: walks, clicks, gathers, answers a prompt to name a land, checks every choice is a button, lets time run and checks the game still replays. CI runs it. |
 | `godot/tests/shot.gd` | Draws the scene for a moment and saves a screenshot. |
