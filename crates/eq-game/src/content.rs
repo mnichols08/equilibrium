@@ -371,6 +371,34 @@ pub const GUARDIAN_HOARD: u64 = 60;
 /// lands on someone else.
 pub const SPORE_MISS_EVERY: u64 = 3;
 
+/// How long Dominion over a shard makes its holder strike harder.
+pub const DOMINION_LASTS: Duration = Duration::hours(6);
+
+/// How much harder a holder of Dominion strikes, in percent.
+pub const SHARD_STRIKE_PERCENT: u32 = 150;
+
+/// What wringing out a shard costs its land.
+pub const DOMINION_CORRUPTION: i64 = 30;
+
+/// How long a land given its shard in Harmony has its deposits renewed.
+pub const HARMONY_LASTS: Duration = Duration::days(1);
+
+/// How much of a blow a land's people take in it while a protector is
+/// bound to a shard for them, in percent.
+pub const PROTECTOR_GUARD_PERCENT: u32 = 85;
+
+/// How long the Paradox State lasts after the Full Revelation.
+pub const PARADOX_LASTS: Duration = Duration::hours(72);
+
+/// How much harder everyone strikes in the Paradox State, in percent.
+pub const PARADOX_STRIKE_PERCENT: u32 = 150;
+
+/// How much more every haul yields in the Paradox State, in percent.
+pub const PARADOX_YIELD_PERCENT: u64 = 200;
+
+/// How many times longer a body lies in the Paradox State.
+pub const PARADOX_CORPSE_TIMES: u64 = 3;
+
 /// How long the Leviathan's whirlpool holds whoever it strikes.
 pub const WHIRLPOOL_HOLDS: Duration = Duration::seconds(10);
 

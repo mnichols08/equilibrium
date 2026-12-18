@@ -209,6 +209,14 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             land_name(game, *second),
             place_name(game, *place)
         )),
+        Event::Revelation { began: true } => Some(
+            "The Full Revelation: every shard of the relic is set or bound, and the world enters the Paradox State. For three days every haul yields double and every blow lands harder, but nothing regrows, the dead lie three times as long, and no land is quite itself."
+                .into(),
+        ),
+        Event::Revelation { began: false } => Some(
+            "The Paradox State passes. The shards scatter home to their lands, and their guardians rise over them again. The keepers' names stay on the monument."
+                .into(),
+        ),
         Event::Shard { biome, place, news } => Some(match news {
             crate::shard::ShardNews::Freed => format!(
                 "Its guardian has fallen, and {} lies free at {}, for anyone to take.",
@@ -322,6 +330,29 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         Outcome::Spored { friend } => {
             format!("The spore haze turns you around, and your blow lands on {}. A Lunar could clear it.", name_of(game, *friend))
         }
+        Outcome::CannotShard { why } => match why {
+            crate::shard::ShardRefusal::NoShard => "You hold no shard of the relic.".into(),
+            crate::shard::ShardRefusal::NotAtMonument => "A shard is set into the monument on the Meeting Ground, and nowhere else.".into(),
+            crate::shard::ShardRefusal::NotItsLand => "A shard is given in harmony only to its own land.".into(),
+        },
+        Outcome::Pathed { biome, path } => match path {
+            crate::shard::ShardPath::Set => format!(
+                "You set {} into the monument. Your name is cut beside it, and it will stay there whatever comes.",
+                biome.shard()
+            ),
+            crate::shard::ShardPath::Dominion => format!(
+                "You wring the power out of {}. It burns in your arms, and its land sickens for it. The shard goes home to its guardian.",
+                biome.shard()
+            ),
+            crate::shard::ShardPath::Harmony => format!(
+                "You give {} to its land. The weight of the dead lifts, and everything here grows fresh. The shard goes home to its guardian.",
+                biome.shard()
+            ),
+            crate::shard::ShardPath::Transcend => format!(
+                "You let go of your body and bind yourself to {}. You will stand over your land for good.",
+                biome.shard()
+            ),
+        },
         Outcome::TookShard { biome } => format!("You take up {}. It is warm, and the whole world will know you hold it.", biome.shard()),
         Outcome::LavaBars { label } => {
             format!("Lava fills the way {label}, still moving and far too hot to cross. It will cool in time.")
@@ -827,6 +858,9 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
             None => format!("{} lies {}, where the lands meet.", place_name(game, exit.to), exit.label),
         });
     }
+    if Some(character.place()) == game.meeting_ground() && !game.shards().is_empty() {
+        lines.push(monument(game));
+    }
     for creature in game.creatures_at(character.place()) {
         lines.push(match creature.being.kind {
             CreatureKind::Lurker => format!("A lurker waits here, half in the water ({} health).", creature.health()),
@@ -973,6 +1007,26 @@ fn pile(amounts: &[u64; Resource::ALL.len()]) -> String {
 /// How long `viewer` has been awake as a forgotten spirit.
 fn played(game: &Game, viewer: CharacterId) -> Duration {
     game.character(viewer).and_then(|you| you.forgotten()).map_or(Duration::ZERO, |forgotten| forgotten.played)
+}
+
+/// The monument on the Meeting Ground: the relic's shards, and its keepers.
+fn monument(game: &Game) -> String {
+    use crate::shard::ShardAt;
+    let set = game.shards().iter().filter(|shard| shard.at == ShardAt::Set).count();
+    let bound = game.shards().iter().filter(|shard| matches!(shard.at, ShardAt::Bound(_))).count();
+    let mut told = format!(
+        "The monument stands here, with room for {} shards of the relic: {set} set, {bound} bound to a protector. When every shard is set or bound, the relic is whole (\"set\" sets the one you hold).",
+        game.shards().len()
+    );
+    if game.in_paradox() {
+        told.push_str(" The relic is whole, and the world is in the Paradox State.");
+    }
+    let keepers: Vec<String> =
+        game.keepers().iter().map(|&(who, biome)| format!("{}, who set {}", name_of(game, who), biome.shard())).collect();
+    if !keepers.is_empty() {
+        told.push_str(&format!(" Statues stand for its keepers: {}.", keepers.join("; ")));
+    }
+    told
 }
 
 /// The bloodlines a guardian needs, as "Stone, Ash and Lunar".
@@ -1351,6 +1405,7 @@ pub fn history(game: &Game, viewer: CharacterId) -> String {
             }
             Chronicle::Died { who, by: Cause::LongSleep } => format!("{} slept too long and did not wake", name_of(game, who)),
             Chronicle::Died { who, by: Cause::Ascension } => format!("{} gave their life to bless the land", name_of(game, who)),
+            Chronicle::Revelation => "the relic was made whole, and the Paradox State began".into(),
             Chronicle::Erupted => "its mountain erupted".into(),
             Chronicle::Met { other } => format!("its people met the people of {} for the first time", land_name(game, other)),
             Chronicle::Faded { who } => format!("{} faded, and their name is on the shrine", name_of(game, who)),

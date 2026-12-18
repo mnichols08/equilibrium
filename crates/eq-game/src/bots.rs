@@ -303,7 +303,8 @@ impl Bots {
             // Worn out: no stopping to gather on the way to shelter.
             Sleep::HeadHome => None,
             Sleep::Do(command) => Some((command, PAUSE)),
-            Sleep::NotNow => beast_duty(world, bot)
+            Sleep::NotNow => shard_duty(world, bot)
+                .or_else(|| beast_duty(world, bot))
                 .or_else(|| founder_duty(world, bot))
                 .or_else(|| enemy_duty(world, bot))
                 .or_else(|| faction_duty(world, bot))
@@ -421,6 +422,8 @@ impl Errand {
             game.creatures_at(place).any(|creature| creature.being.kind == crate::CreatureKind::Behemoth)
         });
         let goal = match game.meeting_ground() {
+            // Whoever holds a shard carries it to the monument.
+            Some(ground) if game.shard_of(bot.who).is_some() => ground,
             _ if beast_at_home && land.contains(here) => land.anchor(),
             // A founder with dealings to make, and the strength for the pass, goes out.
             Some(ground) if abroad => ground,
@@ -810,6 +813,13 @@ fn enemy_duty(game: &Game, bot: &Bot) -> Option<Command> {
         game.character(other).is_some_and(|other| at_war(other) || intruder(other)) && game.can_attack(bot.who, other).is_ok()
     })?;
     Some(Command::attack(bot.who, enemy))
+}
+
+/// A bot holding a shard sets it into the monument once it stands there.
+fn shard_duty(game: &Game, bot: &Bot) -> Option<Command> {
+    let me = game.character(bot.who)?;
+    (game.shard_of(bot.who).is_some() && Some(me.place()) == game.meeting_ground())
+        .then_some(Command { who: bot.who, action: crate::Action::Shard(crate::shard::ShardPath::Set) })
 }
 
 /// Any bot fit to fight goes for a creature that would go for it.

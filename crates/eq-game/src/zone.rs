@@ -68,6 +68,8 @@ pub enum Chronicle {
     },
     /// Its mountain erupted.
     Erupted,
+    /// The relic was made whole, and the Paradox State began.
+    Revelation,
 }
 
 /// One line of a land's history.
@@ -127,6 +129,9 @@ pub struct Zone {
     /// its usual stock.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) market: Option<crate::market::Market>,
+    /// Until when its shard's harmony renews its deposits every hour.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) harmony_until: Option<Tick>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -165,6 +170,7 @@ impl Zone {
             blessed_until: None,
             erupted_at: None,
             market: None,
+            harmony_until: None,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),
