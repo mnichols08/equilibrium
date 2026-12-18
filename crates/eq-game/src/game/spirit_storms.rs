@@ -37,6 +37,7 @@ impl Game {
                 let caught = character.is_spirit()
                     && self.zones[zone].contains(character.place())
                     && character.bloodline() != Bloodline::Ash
+                    && !character.is_seventh()
                     && !self.anchored(index);
                 if !caught {
                     continue;

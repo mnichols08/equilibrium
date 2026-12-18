@@ -145,6 +145,10 @@ pub struct Character {
     /// its hazard cannot touch them this life.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) mutation: Option<crate::biome::Biome>,
+    /// Whether the soul is of the Seventh, the void-attuned lineage. It
+    /// stays so in every life.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) seventh: bool,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -216,6 +220,7 @@ impl Character {
             practiced_at: None,
             journal: Vec::new(),
             mutation: None,
+            seventh: false,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -375,6 +380,11 @@ impl Character {
     pub const fn max_health(&self) -> u32 {
         // The meter holds a small number.
         self.health.max() as u32
+    }
+
+    /// Whether the soul is of the Seventh, the void-attuned lineage.
+    pub const fn is_seventh(&self) -> bool {
+        self.seventh
     }
 
     /// The mark of the land they last died in, whose hazard cannot touch

@@ -259,6 +259,8 @@ pub struct PersonView {
     pub can_rob: bool,
     /// The shard of the relic they carry, if any.
     pub shard: Option<&'static str>,
+    /// Whether their soul is of the Seventh, the void-attuned lineage.
+    pub seventh: bool,
 }
 
 /// A way between two places, drawn once whichever way it is walked.
@@ -474,6 +476,7 @@ fn people(game: &Game, viewer: CharacterId, place: PlaceId, now: Tick) -> Vec<Pe
             can_attack: game.can_attack(viewer, id).is_ok(),
             can_rob: game.can_rob(viewer, id, now).is_ok(),
             shard: game.shard_of(id).map(|shard| shard.biome.shard()),
+            seventh: character.is_seventh(),
         })
         .collect()
 }
@@ -542,6 +545,7 @@ mod tests {
             can_attack: false,
             can_rob: false,
             shard: None,
+            seventh: false,
         };
         assert_eq!(scene.you.rested, 100);
         assert_eq!(here[0].people, [you]);

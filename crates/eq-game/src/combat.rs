@@ -77,6 +77,8 @@ pub enum RiteRefusal {
     NotAtShrine,
     /// Their voice is already in the rite.
     AlreadyJoined,
+    /// The dead do not hear one of the Seventh.
+    Unheard,
 }
 
 /// Why something could not be refined or made.

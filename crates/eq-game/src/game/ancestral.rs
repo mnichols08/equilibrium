@@ -31,6 +31,8 @@ impl Game {
             Some(RiteRefusal::NotAtShrine)
         } else if character.standing() == Standing::Marked {
             Some(RiteRefusal::Marked)
+        } else if character.is_seventh() {
+            Some(RiteRefusal::Unheard)
         } else if land.corruption() == 0 {
             Some(RiteRefusal::NothingToMend)
         } else if land.communing.iter().any(|(voice, _, joined)| *voice == who && now.since(*joined) < ANCESTRAL_WAIT) {
