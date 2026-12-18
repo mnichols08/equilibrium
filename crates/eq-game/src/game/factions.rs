@@ -519,19 +519,33 @@ mod tests {
     }
 
     #[test]
+    fn members_make_gear_for_less_at_their_own_keep() {
+        let (game, keep) = formed();
+        let member = (0..6).map(id).find(|&who| game.at_own_keep(who)).expect("a member at the keep");
+        assert_eq!(game.character(member).unwrap().place(), keep);
+        let gear = crate::crafting::Gear::Pick;
+        let cheaper: Vec<_> = gear.recipe().iter().map(|&(part, needs)| (part, needs - 1)).collect();
+        assert_eq!(game.recipe_for(member, gear), cheaper);
+        assert_eq!(game.recipe_for(OUTSIDER, gear), gear.recipe().to_vec(), "outsiders pay in full");
+    }
+
+    #[test]
     fn the_vault_pays_for_its_markers_each_day_and_a_vault_that_cannot_ends_the_faction() {
         let (mut game, keep) = formed();
         let saltward = game.factions().named("Saltward").unwrap().id;
         assert_eq!(own(&act(&mut game, Command::claim(id(1)), 2), id(1)), refused(FactionRefusal::CannotHoldHere), "the keep is held already");
-        // One day's upkeep of the keep alone, and no more.
-        game.characters[0].stow(Resource::Ore, 15);
-        act(&mut game, Command::give(id(0), Lot { resource: Resource::Ore, amount: 15 }), 2);
+        // One day's upkeep of the keep alone (in iron), and some ore beside.
+        game.characters[0].stow(Resource::Iron, 1);
+        game.characters[0].stow(Resource::Ore, 5);
+        act(&mut game, Command::give(id(0), Lot { resource: Resource::Iron, amount: 1 }), 2);
+        act(&mut game, Command::give(id(0), Lot { resource: Resource::Ore, amount: 5 }), 20);
         let due = game.factions().get(saltward).unwrap().upkeep_due.get();
         let mut events = Vec::new();
         for tick in 3..=due {
             game.tick(Tick::new(tick), &mut events);
         }
-        assert_eq!(news(&events), [FactionNews::UpkeepPaid { amount: 10 }]);
+        assert_eq!(news(&events), [FactionNews::UpkeepPaid { amount: 1 }]);
+        assert_eq!(game.factions().get(saltward).unwrap().held(Resource::Iron), 0);
         assert_eq!(game.factions().get(saltward).unwrap().held(Resource::Ore), 5);
 
         let mut events = Vec::new();

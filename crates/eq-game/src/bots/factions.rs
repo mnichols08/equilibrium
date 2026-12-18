@@ -2,9 +2,11 @@
 //!
 //! A peaceful founder opens a charter at its house. Careful bots walk
 //! to any keep they can reach, of their own land or of one that is not
-//! at war with it, and sign. Members carry ore to the keep while the
-//! vault runs low, set markers on good ground at home when the vault
-//! can bear it, and go for anyone breaking a marker they stand by.
+//! at war with it, and sign. Members smelt ore into iron at a fire and
+//! carry it to the keep while the vault runs low (markers are kept in
+//! iron), bring ore for new markers, set markers on good ground at home
+//! when the vault can bear it, and go for anyone breaking a marker they
+//! stand by.
 //! Greedy bots break markers nobody is watching, for the ore in them,
 //! and so do bots at war with the keep's land.
 
@@ -17,7 +19,7 @@ use crate::pact::Pact;
 use crate::{Character, Command, Game, Lot, Resource, Safety};
 
 /// How many days of upkeep a vault should hold before members stop
-/// bringing ore, and before they will spend on another marker.
+/// bringing iron, and before they will spend on another marker.
 const DAYS_IN_HAND: u64 = 3;
 
 /// What the faction owes for its markers each day, with `more` besides.
@@ -43,8 +45,11 @@ pub(super) fn faction_errand(game: &Game, bot: &Bot) -> Option<PlaceId> {
     }
     let factions = game.factions();
     if let Some(mine) = factions.of(bot.who) {
-        let short = mine.held(Resource::Ore) < daily(mine, 0) * DAYS_IN_HAND;
-        return (mine.is_formed() && short && me.carried(Resource::Ore) >= UPKEEP_PER_CLAIM.1).then_some(mine.keep);
+        let short = mine.held(UPKEEP_PER_CLAIM.0) < daily(mine, 0) * DAYS_IN_HAND;
+        let markers_short = mine.held(MARKER_COST.0) < MARKER_COST.1;
+        let carrying = me.carried(UPKEEP_PER_CLAIM.0) >= UPKEEP_PER_CLAIM.1 && short
+            || me.carried(MARKER_COST.0) >= MARKER_COST.1 && markers_short;
+        return (mine.is_formed() && carrying).then_some(mine.keep);
     }
     if factions.oathbreaker(bot.who).is_some() {
         return None;
@@ -55,6 +60,7 @@ pub(super) fn faction_errand(game: &Game, bot: &Bot) -> Option<PlaceId> {
 /// What a bot does about factions where it stands, if anything.
 pub(super) fn faction_duty(game: &Game, bot: &Bot) -> Option<Command> {
     defend(game, bot)
+        .or_else(|| smelt(game, bot))
         .or_else(|| move_on(game, bot))
         .or_else(|| charter(game, bot))
         .or_else(|| sign(game, bot))
@@ -110,18 +116,38 @@ fn sign(game: &Game, bot: &Bot) -> Option<Command> {
     Some(Command::sign(bot.who, &faction.name))
 }
 
-/// A member at its keep, while the vault is short, puts in enough of
-/// the ore it carries for a marker more and some days of upkeep.
+/// A member at a fire, while its vault is short of iron and it carries
+/// none, smelts a batch of the ore it carries.
+fn smelt(game: &Game, bot: &Bot) -> Option<Command> {
+    let me = game.character(bot.who)?;
+    let faction = game.factions().of(bot.who).filter(|faction| faction.is_formed())?;
+    let short = faction.held(UPKEEP_PER_CLAIM.0) < daily(faction, 0) * DAYS_IN_HAND;
+    let (raw, batch) = (Resource::Ore, crate::crafting::refining(Resource::Ore).map_or(0, |(takes, _, _)| takes));
+    // Keep enough ore back to help pay for a marker.
+    let spare = me.carried(raw) >= batch + MARKER_COST.1;
+    let at_fire = game.map().place(me.place()).is_some_and(|place| place.safety == Safety::Haven)
+        || game.is_sheltered(me)
+        || game.at_own_keep(bot.who);
+    (short && spare && at_fire && me.carried(UPKEEP_PER_CLAIM.0) < daily(faction, 1) * DAYS_IN_HAND)
+        .then_some(Command { who: bot.who, action: crate::Action::Refine(raw) })
+}
+
+/// A member at its keep, while the vault is short, puts in the iron it
+/// carries for some days of upkeep, and ore for a marker more.
 fn give(game: &Game, bot: &Bot) -> Option<Command> {
     let me = game.character(bot.who)?;
     let faction = game.factions().of(bot.who).filter(|faction| faction.keep == me.place() && faction.is_formed())?;
-    let held = faction.held(Resource::Ore);
-    if held >= daily(faction, 0) * DAYS_IN_HAND {
-        return None;
+    let iron = faction.held(UPKEEP_PER_CLAIM.0);
+    if iron < daily(faction, 0) * DAYS_IN_HAND {
+        let wanted = daily(faction, 1) * DAYS_IN_HAND * 2 - iron;
+        let amount = me.carried(UPKEEP_PER_CLAIM.0).min(wanted);
+        if amount > 0 {
+            return Some(Command::give(bot.who, Lot { resource: UPKEEP_PER_CLAIM.0, amount }));
+        }
     }
-    let wanted = MARKER_COST.1 + daily(faction, 1) * DAYS_IN_HAND * 2 - held;
-    let amount = me.carried(Resource::Ore).min(wanted);
-    (amount > 0).then(|| Command::give(bot.who, Lot { resource: Resource::Ore, amount }))
+    let ore = faction.held(MARKER_COST.0);
+    let amount = me.carried(MARKER_COST.0).min(MARKER_COST.1.saturating_sub(ore));
+    (amount > 0).then(|| Command::give(bot.who, Lot { resource: MARKER_COST.0, amount }))
 }
 
 /// A member on unheld ground worth working in its own land sets a
@@ -134,7 +160,7 @@ fn claim(game: &Game, bot: &Bot) -> Option<Command> {
     let fit = place.deposit.is_some() && place.lair.is_none() && place.safety != Safety::Haven;
     let ours = game.zone_at(me.home()).contains(here);
     let held = game.factions().holding(here).is_some();
-    let means = faction.held(Resource::Ore) >= MARKER_COST.1 + daily(faction, 1) * DAYS_IN_HAND;
+    let means = faction.held(MARKER_COST.0) >= MARKER_COST.1 && faction.held(UPKEEP_PER_CLAIM.0) >= daily(faction, 1) * DAYS_IN_HAND;
     (fit && ours && !held && means).then(|| Command::claim(bot.who))
 }
 

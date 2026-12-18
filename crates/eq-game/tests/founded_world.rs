@@ -205,13 +205,14 @@ fn show(report: &Report, cast: Cast) {
     for faction in report.game.factions().all() {
         let names: Vec<&str> = faction.members.iter().map(|&member| report.game.character(member).unwrap().name()).collect();
         println!(
-            "  {}: formed {}, {} bloodlines, sworn {:?}, holds {}, vault ore {}",
+            "  {}: formed {}, {} bloodlines, sworn {:?}, holds {}, vault ore {} iron {}",
             faction.name,
             faction.is_formed(),
             faction.bloodlines(),
             names,
             faction.claims.len(),
-            faction.held(eq_game::Resource::Ore)
+            faction.held(eq_game::Resource::Ore),
+            faction.held(eq_game::Resource::Iron)
         );
     }
     println!("collapses {}, deaths each {:?}", report.collapses, report.died);
