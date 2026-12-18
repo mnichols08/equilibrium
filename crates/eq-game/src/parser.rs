@@ -316,6 +316,11 @@ fn lot(amount: &str, resource: &str) -> Option<Lot> {
         "hide" | "hides" | "pelt" | "pelts" => Resource::Hide,
         "meat" => Resource::Meat,
         "leather" => Resource::Leather,
+        "obsidian" => Resource::Obsidian,
+        "sulphur" | "sulfur" => Resource::Sulphur,
+        "bog-iron" | "bogiron" => Resource::BogIron,
+        "salt" => Resource::Salt,
+        "resin" => Resource::Resin,
         _ => return None,
     };
     Some(Lot { resource, amount: amount.parse().ok()? })

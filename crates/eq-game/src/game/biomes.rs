@@ -216,4 +216,33 @@ mod tests {
         game.characters[me].lie_down(Tick::ZERO);
         assert_eq!(game.biome_mending(me, MENDING, Tick::ZERO), -MENDING);
     }
+
+    #[test]
+    fn working_a_lands_common_ground_turns_up_its_own_byproduct() {
+        let mut tried = 0;
+        for biome in Biome::ALL {
+            let (mut game, me, _) = visiting(biome);
+            let zone = game.zone_index(game.characters[me].place());
+            // A place in this land holding what turns something up.
+            let Some((place, resource, found)) = game.zones[zone].place_ids().find_map(|id| {
+                let resource = game.map.place(id)?.deposit?.resource;
+                (game.map.place(id)?.safety == Safety::Buffer).then_some(())?;
+                Some((id, resource, biome.byproduct(resource)?))
+            }) else {
+                continue;
+            };
+            game.occupancy.leave(game.characters[me].place, crate::game::id_at(me));
+            game.characters[me].place = place;
+            game.occupancy.enter(place, crate::game::id_at(me));
+            tried += 1;
+            game.characters[me].strengthen(crate::types::Attribute::Vigor, 40);
+            let mut events = alloc::vec::Vec::new();
+            eq_events::World::apply(&mut game, &crate::command::Command::gather(crate::game::id_at(me)), Tick::new(1), &mut events);
+            let hauled = game.characters[me].carried(resource);
+            assert_eq!(game.characters[me].carried(found), hauled / crate::content::BYPRODUCT_EVERY, "{biome:?}");
+            // And the land's market counts it as the land's own.
+            assert!(game.market_at(place).yields(found));
+        }
+        assert!(tried >= 4, "{tried}");
+    }
 }

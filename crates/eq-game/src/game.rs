@@ -2438,6 +2438,14 @@ impl Game {
         let character = &mut self.characters[index];
         let amount = haul.amount() * rich / 100 * tooled / 100 * paradox / 100;
         character.stow(resource, amount);
+        // Each land turns up its own common ground alongside.
+        let byproduct = self.biome_at(place).and_then(|biome| biome.byproduct(resource));
+        let character = &mut self.characters[index];
+        if let Some(found) = byproduct.filter(|_| amount >= content::BYPRODUCT_EVERY) {
+            let extra = amount / content::BYPRODUCT_EVERY;
+            character.stow(found, extra);
+            outcomes.push(Outcome::TurnedUp { resource: found, amount: extra });
+        }
         let gathering = Duration::ticks(self.gather_time(index));
         let character = &mut self.characters[index];
         character.busy_until = now + gathering;

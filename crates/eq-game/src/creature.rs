@@ -324,6 +324,7 @@ fn tier_of(contents: &[u64; Resource::ALL.len()]) -> Option<RelicTier> {
         .map(|(resource, _)| match resource {
             Resource::Driftwood | Resource::Kelp | Resource::Meat => RelicTier::Faded,
             Resource::Ore | Resource::Hide => RelicTier::Resonant,
+            Resource::Obsidian | Resource::Sulphur | Resource::BogIron | Resource::Salt | Resource::Resin => RelicTier::Resonant,
             Resource::Iron | Resource::Planks | Resource::Rope | Resource::Leather => RelicTier::Resonant,
             Resource::Tideglass
             | Resource::Pyregem

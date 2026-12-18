@@ -42,6 +42,19 @@ pub(crate) struct Scenes {
 }
 
 impl Biome {
+    /// What working `resource` in a land of this biome turns up alongside,
+    /// one for every `BYPRODUCT_EVERY` hauled: the land's own common ground.
+    pub const fn byproduct(self, resource: Resource) -> Option<Resource> {
+        match (self, resource) {
+            (Self::Volcanic, Resource::Ore) => Some(Resource::Obsidian),
+            (Self::Caverns, Resource::Ore) => Some(Resource::Sulphur),
+            (Self::Wetlands, Resource::Ore) => Some(Resource::BogIron),
+            (Self::SaltFlats, Resource::Kelp) => Some(Resource::Salt),
+            (Self::Forest, Resource::Driftwood) => Some(Resource::Resin),
+            _ => None,
+        }
+    }
+
     /// Every biome, in the order of the bloodlines whose country they are.
     pub const ALL: [Self; 6] = [Self::Shoreline, Self::Forest, Self::Volcanic, Self::Caverns, Self::Wetlands, Self::SaltFlats];
 

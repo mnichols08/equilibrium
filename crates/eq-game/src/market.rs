@@ -44,7 +44,10 @@ pub const fn value(resource: Resource) -> u64 {
         Resource::Ore => 200,
         Resource::Planks | Resource::Rope => 600,
         Resource::Iron => 2_500,
-        Resource::Meat => 100,
+        Resource::Meat | Resource::Salt => 100,
+        Resource::Resin | Resource::Sulphur => 300,
+        Resource::Obsidian => 400,
+        Resource::BogIron => 350,
         Resource::Hide => 150,
         Resource::Leather => 700,
         Resource::Tideglass

@@ -26,6 +26,11 @@ impl Game {
             .place_ids()
             .filter_map(|place| self.map.place(place)?.deposit.as_ref().map(|deposit| deposit.resource))
             .collect();
+        // What working them turns up there is the land's own too.
+        if let Some(biome) = self.zones[zone].biome() {
+            let found: Vec<Resource> = natives.iter().filter_map(|&resource| biome.byproduct(resource)).collect();
+            natives.extend(found);
+        }
         natives.sort_unstable_by_key(|resource| resource.index());
         natives.dedup();
         Market::for_land(&natives)
