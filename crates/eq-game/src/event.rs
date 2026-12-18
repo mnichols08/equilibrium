@@ -888,6 +888,11 @@ pub enum Event {
         /// The places lava now covers.
         places: Vec<PlaceId>,
     },
+    /// The siege window opened or shut. Everyone hears.
+    SiegeWindow {
+        /// Whether it opened.
+        open: bool,
+    },
     /// The relic was made whole and the Paradox State began, or the
     /// Paradox State passed. Everyone feels it.
     Revelation {

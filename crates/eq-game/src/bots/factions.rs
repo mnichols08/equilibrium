@@ -170,6 +170,10 @@ fn claim(game: &Game, bot: &Bot) -> Option<Command> {
 fn break_marker(game: &Game, bot: &Bot) -> Option<Command> {
     let me = game.character(bot.who)?;
     let faction = game.factions().holding(me.place()).filter(|faction| !faction.has(bot.who))?;
+    // A keep holds outside the siege window: no use trying.
+    if faction.keep == me.place() && !game.under_siege() {
+        return None;
+    }
     let begun = faction.claims.iter().any(|claim| claim.place == me.place() && claim.breaking.is_some());
     let watched = game.occupants(me.place()).iter().any(|&other| {
         faction.has(other) && game.character(other).is_some_and(|other| !other.is_spirit() && !other.is_lying_down())

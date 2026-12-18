@@ -20,6 +20,9 @@ pub enum Gear {
     Blade,
     /// Takes the edge off blows.
     Mail,
+    /// A siege engine: carried to a besieged keep, it breaks it quickly,
+    /// and is spent.
+    Ram,
 }
 
 /// A piece of gear someone has, and how much use is left in it.
@@ -38,7 +41,7 @@ pub struct Worn {
 
 impl Gear {
     /// Every piece of gear, in the order it is shown.
-    pub const ALL: [Self; 4] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail];
+    pub const ALL: [Self; 5] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail, Self::Ram];
 
     /// The name shown to players.
     pub const fn name(self) -> &'static str {
@@ -47,6 +50,7 @@ impl Gear {
             Self::Hatchet => "hatchet",
             Self::Blade => "blade",
             Self::Mail => "mail",
+            Self::Ram => "ram",
         }
     }
 
@@ -57,6 +61,7 @@ impl Gear {
             Self::Hatchet => &[(Resource::Iron, 2), (Resource::Planks, 2)],
             Self::Blade => &[(Resource::Iron, 4), (Resource::Rope, 1)],
             Self::Mail => &[(Resource::Iron, 6), (Resource::Rope, 3)],
+            Self::Ram => &[(Resource::Iron, 5), (Resource::Planks, 6), (Resource::Rope, 3)],
         }
     }
 
@@ -67,6 +72,7 @@ impl Gear {
             // many fights.
             Self::Pick | Self::Hatchet => 600,
             Self::Blade | Self::Mail => 300,
+            Self::Ram => 1,
         }
     }
 
@@ -75,7 +81,7 @@ impl Gear {
         match self {
             Self::Pick => Some(SkillKind::Mining),
             Self::Hatchet => Some(SkillKind::Foraging),
-            Self::Blade | Self::Mail => None,
+            Self::Blade | Self::Mail | Self::Ram => None,
         }
     }
 
@@ -86,6 +92,7 @@ impl Gear {
             Self::Pick | Self::Hatchet => 3,
             Self::Blade => 5,
             Self::Mail => 6,
+            Self::Ram => 7,
         }
     }
 }

@@ -45,6 +45,7 @@ mod volcanoes;
 mod markets;
 mod guardians;
 mod relic;
+mod sieges;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -135,6 +136,9 @@ pub struct Game {
     /// Until when the world is in the Paradox State, if it is.
     #[cfg_attr(feature = "serde", serde(default))]
     paradox_until: Option<Tick>,
+    /// Whether the siege window is open.
+    #[cfg_attr(feature = "serde", serde(default))]
+    siege_open: bool,
 }
 
 impl Game {
@@ -186,6 +190,7 @@ impl Game {
             keepers: Vec::new(),
             empowered: Vec::new(),
             paradox_until: None,
+            siege_open: false,
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -916,7 +921,9 @@ impl Game {
         if aggressor.place() != victim.place() || victim.is_spirit() {
             return Err(Refusal::NotHere);
         }
-        if self.is_sheltered(victim) || self.at_own_keep(target) || self.glyph_ward(victim.place()) {
+        // In the siege window a keep shelters nobody.
+        let keep_shelters = self.at_own_keep(target) && !self.siege_open;
+        if self.is_sheltered(victim) || keep_shelters || self.glyph_ward(victim.place()) {
             return Err(Refusal::Haven);
         }
         // Anyone may be struck outside a haven. Whether it was fair is
@@ -988,6 +995,7 @@ impl Game {
             | Event::Storm
             | Event::Shard { .. }
             | Event::Revelation { .. }
+            | Event::SiegeWindow { .. }
             | Event::Behemoth { .. }
             | Event::Converged { .. } => {
                 self.characters().map(|(id, _)| id).collect()
@@ -2377,6 +2385,7 @@ impl World for Game {
         self.tend_volcanoes(now, events);
         self.drift_markets(now);
         self.tend_relic(now, events);
+        self.tend_sieges(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);
