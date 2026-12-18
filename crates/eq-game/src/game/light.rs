@@ -7,10 +7,18 @@
 //! - **Reward.** In a lit land old writing shows plainly: deciphering takes
 //!   half as long. And light holds void phantoms off, as a living Lunar does.
 //! - **Consequence.** Light scorches what grows in the dark: a lit land's
-//!   deposits regrow at [`LIT_GROWTH_PERCENT`] of their pace.
+//!   deposits regrow at [`LIT_GROWTH_PERCENT`] of their pace. And, as the
+//!   doc's Bioluminescent Forest has it, the over-lit fungi draw aggressive
+//!   nocturnal fauna: every hour a lit land holds fewer than
+//!   [`NOCTURNAL_MOST`] of them, another lurker comes to its open ground
+//!   for the hour.
 
 use super::Game;
-use crate::content::{LIGHT_FADES_EVERY, LIGHT_PER_SPELL, LIT_AT, LIT_GROWTH_PERCENT, MOST_LIGHT};
+use alloc::vec::Vec;
+
+use crate::content::{LIGHT_FADES_EVERY, LIGHT_PER_SPELL, LIT_AT, LIT_GROWTH_PERCENT, MOST_LIGHT, NOCTURNAL_MOST};
+use crate::creature::CreatureKind;
+use crate::event::Event;
 use eq_clock::Tick;
 use eq_world_graph::PlaceId;
 
@@ -27,12 +35,26 @@ impl Game {
         self.zone_at(place).light >= LIT_AT
     }
 
-    /// Light fades from every land.
-    pub(super) fn fade_light(&mut self, now: Tick) {
-        if now.get().is_multiple_of(LIGHT_FADES_EVERY.as_ticks()) {
-            for zone in &mut self.zones {
-                zone.light = zone.light.saturating_sub(1);
+    /// Every hour, lit lands draw nocturnal fauna, and light fades from every land.
+    pub(super) fn fade_light(&mut self, now: Tick, events: &mut Vec<Event>) {
+        if now.get() == 0 || !now.get().is_multiple_of(LIGHT_FADES_EVERY.as_ticks()) {
+            return;
+        }
+        for zone in 0..self.zones.len() {
+            if self.zones[zone].light < LIT_AT {
+                continue;
             }
+            let prowling = self
+                .creatures
+                .iter()
+                .filter(|creature| creature.being.kind == CreatureKind::Lurker && creature.gone_at.is_some() && self.zones[zone].contains(creature.place))
+                .count();
+            if prowling < NOCTURNAL_MOST {
+                self.let_loose(CreatureKind::Lurker, zone, now + LIGHT_FADES_EVERY, now, events);
+            }
+        }
+        for zone in &mut self.zones {
+            zone.light = zone.light.saturating_sub(1);
         }
     }
 
@@ -60,8 +82,12 @@ mod tests {
         }
         assert!(game.is_lit(here));
         assert_eq!(game.light_growth_percent(zone), LIT_GROWTH_PERCENT);
-        game.fade_light(Tick::new(LIGHT_FADES_EVERY.as_ticks()));
+        let before = game.creatures.len();
+        let mut events = alloc::vec::Vec::new();
+        game.fade_light(Tick::new(LIGHT_FADES_EVERY.as_ticks()), &mut events);
         assert!(!game.is_lit(here), "it fades");
+        assert_eq!(game.creatures.len(), before + 1, "the light draws a lurker");
+        assert_eq!(game.creatures.last().unwrap().being.kind, crate::creature::CreatureKind::Lurker);
         assert_eq!(game.light_growth_percent(zone), 100);
     }
 }

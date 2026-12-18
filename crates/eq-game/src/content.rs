@@ -710,6 +710,12 @@ pub const LIT_AT: u64 = 3;
 /// How often a land's light fades by one.
 pub const LIGHT_FADES_EVERY: Duration = Duration::hours(1);
 
+/// What the Volcanic Highlands' heat drains from an outsider in the open at every mending.
+pub const HEAT_DRAINS: u64 = 3;
+
+/// The most nocturnal lurkers a lit land draws at once.
+pub const NOCTURNAL_MOST: usize = 2;
+
 /// How fast a lit land's deposits regrow, in percent of their pace.
 pub const LIT_GROWTH_PERCENT: u32 = 75;
 
