@@ -47,7 +47,9 @@ impl Game {
         let native = self.biome_at(character.place())?;
         // In the Paradox State a land's hazard is another biome's.
         let biome = self.shifted(native);
-        (self.in_the_open(character) && Biome::of(character.bloodline()) != native).then_some(biome)
+        // Whoever died here before came back proof against it.
+        let marked = character.mutation() == Some(native);
+        (self.in_the_open(character) && Biome::of(character.bloodline()) != native && !marked).then_some(biome)
     }
 
     /// What the biome does to `usual` mending of the character at `index`.

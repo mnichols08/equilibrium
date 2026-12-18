@@ -50,6 +50,7 @@ mod orders;
 mod alchemy;
 mod practices;
 mod lore;
+mod affinities;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -158,6 +159,9 @@ pub struct Game {
     /// Who is on a Nomadic traced path, and until when.
     #[cfg_attr(feature = "serde", serde(default))]
     traced: Vec<(CharacterId, Tick)>,
+    /// Forgotten spirits standing with a living Covenant this tick.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    anchored_spirits: Vec<CharacterId>,
 }
 
 impl Game {
@@ -215,6 +219,7 @@ impl Game {
             next_order: 0,
             mirrors: Vec::new(),
             traced: Vec::new(),
+            anchored_spirits: Vec::new(),
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -1323,7 +1328,9 @@ impl Game {
         let blow = Blow { roll, vigor: 0, fighting, taint: 0, resilience: 0 };
         let character = &mut self.characters[index];
         character.busy_until = now + ATTACK_TIME;
-        let (damage, left) = (blow.damage(), character.hurt_shade(blow.damage()));
+        let damage = blow.damage() * self.shade_striking_percent(index) / 100;
+        let character = &mut self.characters[index];
+        let (damage, left) = (damage, character.hurt_shade(damage));
         outcomes.push(Outcome::Sparred { damage, left });
         let xp = FIGHTING_XP_PER_BLOW * self.era.afterlife_percent() / 100;
         let character = &mut self.characters[index];
@@ -1694,8 +1701,7 @@ impl Game {
     /// Speaks a forgotten spirit's name at the shrine, which redeems it
     /// wherever it lies.
     fn name(&mut self, index: usize, target: CharacterId, now: Tick, outcomes: &mut Vec<Outcome>, events: &mut Vec<Event>) {
-        let here = self.characters[index].place();
-        let refusal = if here != self.zone_at(here).anchor() {
+        let refusal = if !self.may_name_here(index) {
             Some(NameRefusal::NotAtShrine)
         } else if !self.forgotten.contains(&target) {
             Some(NameRefusal::NotForgotten)
@@ -1725,12 +1731,14 @@ impl Game {
             .and_then(|death| self.map.place(death.body))
             .and_then(|place| place.deposit)
             .map(|deposit| deposit.resource.attributes()[0]);
+        let mutation = self.mutation_from_death(index);
         let land = &self.zones[self.emptiest_land(Some(who))];
         let (home, bloodline) = (land.anchor(), land.bloodline());
         let character = &mut self.characters[index];
         self.occupancy.leave(character.place(), who);
         self.occupancy.enter(home, who);
         character.be_reborn(home, now, Rebirth { base, favoured, spend_ectoplasm, bloodline });
+        character.mutation = mutation;
         character.arrived_at = now;
         let life = character.life();
         let land = self.zone_index(home);
@@ -2225,11 +2233,17 @@ impl Game {
     /// begins with almost nothing of the old.
     fn run_redemption_clocks(&mut self, now: Tick, events: &mut Vec<Event>) {
         let mut faded = Vec::new();
+        self.anchored_spirits = self.forgotten.iter().copied().filter(|&who| self.index_of(who).is_some_and(|index| self.anchored(index))).collect();
         for &who in &self.forgotten {
             let Some(index) = self.index_of(who) else { continue };
             let Some(forgotten) = self.characters[index].forgotten_mut() else { continue };
             // No clock runs on the dormant, nor on those who have never lived.
             if forgotten.dormant || forgotten.unborn {
+                continue;
+            }
+            // A living Covenant is an anchor: no clock runs on a spirit
+            // standing with one.
+            if self.anchored_spirits.contains(&who) {
                 continue;
             }
             forgotten.played = forgotten.played + Duration::ticks(1);
@@ -2295,7 +2309,7 @@ impl Game {
         // A spirit past its first tier crosses the Spirit Layer faster.
         // So does anyone leaving ground their own faction holds.
         let pace = if !arrives_living {
-            character.spirit_tier().pace()
+            self.spirit_pace(index, from)
         } else if self.factions.holds_for(id_at(index), from) || self.on_traced_path(index, now) {
             2
         } else {
@@ -3839,6 +3853,8 @@ mod tests {
     #[test]
     fn enough_ectoplasm_makes_a_wandering_phantom_who_travels_twice_as_fast() {
         let (mut game, mut now) = bryn_a_spirit_on_the_ledge();
+        // Of a blood with no current to ride here, so only the tier counts.
+        game.characters[1].bloodline = crate::bloodline::Bloodline::Covenant;
         let mut events = Vec::new();
         for _ in 0..100 {
             game.apply(&Command::gather(BRYN), Tick::new(now), &mut events);
