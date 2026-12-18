@@ -114,6 +114,15 @@ pub enum Action {
     Caravan,
     /// Underground, dig round the lair the way leads into.
     Tunnel(String),
+    /// As founder, lock your house to all but those with keys (`true`), or open it again.
+    LockHouse(bool),
+    /// As founder, give one of your land's people a key to your house, or take it back.
+    Key {
+        /// Whom.
+        name: String,
+        /// Given (`true`) or taken back.
+        given: bool,
+    },
     /// Decipher what is cut in the stone here: a Lore Shard or a Ruin
     /// Inscription.
     Decipher,

@@ -184,6 +184,12 @@ pub fn parse(line: &str) -> Input {
         },
         "market" | "prices" => Input::Market,
         "caravan" => Input::Do(Action::Caravan),
+        "lock" => Input::Do(Action::LockHouse(true)),
+        "unlock" => Input::Do(Action::LockHouse(false)),
+        "key" | "unkey" => match rest {
+            Some(name) => Input::Do(Action::Key { name: name.into(), given: verb == "key" }),
+            None => Input::Unknown(alloc::format!("{verb} whom? Try \"{verb} bryn\".")),
+        },
         "tunnel" | "dig-round" => match rest {
             Some(label) => Input::Do(Action::Tunnel(label.into())),
             None => Input::Unknown("Tunnel round which way? Try \"tunnel north\", towards the lair.".into()),
