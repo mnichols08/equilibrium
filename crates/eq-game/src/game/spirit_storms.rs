@@ -10,6 +10,11 @@
 //! - **Reward.** The storm leaves Spirit Shards behind: for
 //!   `SPIRIT_SHARDS_LAST` after it, every draw in that land gives twice the
 //!   ectoplasm. The dead who brave the storm come out ahead.
+//!
+//! Between storms, **void phantoms** haunt such a land, unseen by the
+//! living: they take half of every draw there. A living Lunar standing with
+//! the spirit lights them up and drives them off, and the Seventh are none
+//! of their prey.
 
 use alloc::vec::Vec;
 
@@ -52,6 +57,18 @@ impl Game {
         }
     }
 
+    /// Whether void phantoms take a share of what the spirit at `index`
+    /// draws where it stands, at `now`.
+    pub(super) fn phantoms_prey_on(&self, index: usize, now: Tick) -> bool {
+        let character = &self.characters[index];
+        let here = character.place();
+        let haunted = self.zone_at(here).corruption() >= SPIRIT_STORM_CORRUPTION && !self.shards_in_the_air(here, now);
+        let lit = self.occupants(here).iter().any(|&other| {
+            self.character(other).is_some_and(|other| !other.is_spirit() && other.bloodline() == Bloodline::Lunar)
+        });
+        haunted && !lit && !character.is_seventh()
+    }
+
     /// Whether the land at `place` still holds the Spirit Shards a storm left.
     pub(super) fn shards_in_the_air(&self, place: eq_world_graph::PlaceId, now: Tick) -> bool {
         self.zone_at(place).stormed_at.is_some_and(|at| now < at + SPIRIT_SHARDS_LAST)
@@ -90,5 +107,19 @@ mod tests {
         assert!(events.contains(&Event::Character { who: id_at(1), outcome: Outcome::StormScattered { lost: SPIRIT_STORM_SCATTERS } }));
         assert_eq!(game.characters[0].ectoplasm(), 100, "a burning phantom is untouched");
         assert!(game.shards_in_the_air(game.characters[1].place(), at));
+    }
+
+    #[test]
+    fn void_phantoms_haunt_a_heavy_land_unless_a_living_lunar_lights_them_up() {
+        let mut game = Game::new(1, &["Ash", "Bryn"]);
+        let mut events = Vec::new();
+        game.fell(1, Cause::LongSleep, 0, Tick::new(1), &mut events);
+        game.characters[0].bloodline = Bloodline::Tidal;
+        let now = Tick::new(10);
+        assert!(!game.phantoms_prey_on(1, now));
+        game.zones[0].mourn(SPIRIT_STORM_CORRUPTION);
+        assert!(game.phantoms_prey_on(1, now));
+        game.characters[0].bloodline = Bloodline::Lunar;
+        assert!(!game.phantoms_prey_on(1, now), "Ash stands with Bryn and lights them up");
     }
 }

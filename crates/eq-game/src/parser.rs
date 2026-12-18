@@ -54,6 +54,8 @@ pub enum Input {
     Bounty(String, Lot),
     /// Read the Contract Board.
     Board,
+    /// Put a headhunt on someone, by name.
+    Headhunt(String, Lot),
     /// See what the market pays and asks.
     Market,
     /// How your faction stands.
@@ -224,9 +226,10 @@ pub fn parse(line: &str) -> Input {
             Some(id) => Input::Do(Action::Withdraw(id)),
             None => Input::Unknown(alloc::format!("Which contract? Try \"{verb} 3\". \"board\" lists them.")),
         },
-        "bounty" => match (rest, words.next(), words.next()) {
+        "bounty" | "headhunt" => match (rest, words.next(), words.next()) {
             (Some(name), Some(amount), Some(resource)) if lot(amount, resource).is_some_and(|reward| reward.amount > 0) => {
-                Input::Bounty(name.into(), lot(amount, resource).expect("checked above"))
+                let reward = lot(amount, resource).expect("checked above");
+                if verb == "headhunt" { Input::Headhunt(name.into(), reward) } else { Input::Bounty(name.into(), reward) }
             }
             _ => Input::Unknown("A bounty on whom, of what? Try \"bounty bryn 30 ore\".".into()),
         },

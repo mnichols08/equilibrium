@@ -151,6 +151,14 @@ pub enum Action {
         /// What is asked for it.
         want: Lot,
     },
+    /// At a board, put a headhunt on someone: paid not for their death but
+    /// to whoever takes their Soul Relic.
+    Headhunt {
+        /// Whose relic it pays for.
+        on: CharacterId,
+        /// What it pays.
+        reward: Lot,
+    },
     /// At the board, put a price on someone's head. The reward leaves
     /// the pack at once and waits there for whoever kills them.
     Bounty {

@@ -78,6 +78,10 @@ pub fn interpret(game: &Game, who: CharacterId, now: Tick, line: &str) -> Reques
         Input::Faction => say(narrate::faction(game, who)),
         Input::History => say(narrate::history(game, who)),
         // A bounty can be on anyone in the world, here or not.
+        Input::Headhunt(name, reward) => match anyone_called(game, who, &name) {
+            Some(on) => Request::Act(Action::Headhunt { on, reward }),
+            None => say(format!("There is nobody called \"{name}\" in the world.")),
+        },
         Input::Bounty(name, reward) => match anyone_called(game, who, &name) {
             Some(on) => Request::Act(Action::Bounty { on, reward }),
             None if game.character(who).is_some_and(|me| me.name().eq_ignore_ascii_case(&name)) => {

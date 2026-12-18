@@ -1246,7 +1246,8 @@ impl Game {
             Action::Hire { reward, to } => self.hire(index, *reward, to, now, outcomes),
             Action::Guard(client) => self.guard(index, *client, outcomes, events),
             Action::Dismiss => self.dismiss(index, outcomes, events),
-            Action::Bounty { on, reward } => self.bounty(index, *on, *reward, now, outcomes, events),
+            Action::Bounty { on, reward } => self.bounty(index, *on, *reward, false, now, outcomes, events),
+            Action::Headhunt { on, reward } => self.bounty(index, *on, *reward, true, now, outcomes, events),
             Action::Deal { with, dealing } => self.deal(index, with, *dealing, outcomes, events),
             Action::Bury(target) => self.bury(index, *target, now, outcomes, events),
             Action::Rite => self.rite(index, now, outcomes, events),
@@ -1382,7 +1383,15 @@ impl Game {
         };
         let mut risen = Vec::new();
         let place = character.place();
+        let preyed_on = self.phantoms_prey_on(index, now);
+        let character = &mut self.characters[index];
         let mut amount = character.draw(&mut risen);
+        // Void phantoms take half of what is drawn in a haunted land.
+        if preyed_on {
+            let taken = amount / 2;
+            character.lose_ectoplasm(taken);
+            amount -= taken;
+        }
         // The Spirit Shards a storm leaves double the draw.
         if self.shards_in_the_air(place, now) {
             let character = &mut self.characters[index];
@@ -1665,7 +1674,17 @@ impl Game {
     /// Puts a price on someone's head at the board here. It changes
     /// nothing about who may be attacked where: it makes them worth
     /// the trouble.
-    fn bounty(&mut self, index: usize, on: CharacterId, reward: Lot, now: Tick, outcomes: &mut Vec<Outcome>, events: &mut Vec<Event>) {
+    #[allow(clippy::too_many_arguments)]
+    fn bounty(
+        &mut self,
+        index: usize,
+        on: CharacterId,
+        reward: Lot,
+        on_relic: bool,
+        now: Tick,
+        outcomes: &mut Vec<Outcome>,
+        events: &mut Vec<Event>,
+    ) {
         let who = id_at(index);
         let allowed = self.at_the_board(index).and_then(|()| match self.index_of(on) {
             None => Err(TradeRefusal::NoSuchContract),
@@ -1690,7 +1709,7 @@ impl Game {
             return outcomes.push(Outcome::CannotTrade { why: TradeRefusal::CannotPay });
         }
         poster.busy_until = now + BOARD_TIME;
-        self.zone_of_index_mut(index).board.post_bounty(Bounty { on, by: who, reward });
+        self.zone_of_index_mut(index).board.post_bounty(Bounty { on, by: who, reward, on_relic });
         outcomes.push(Outcome::BountyPosted { on, reward });
         events.push(Event::Character { who: on, outcome: Outcome::Hunted { reward } });
     }
@@ -2042,6 +2061,16 @@ impl Game {
             }
         }
         self.relics.retain(|relic| !open.contains(relic));
+        // Whoever takes someone's Soul Relic collects any headhunt on them.
+        let owners: Vec<CharacterId> = open.iter().map(|relic| relic.owner).filter(|owner| *owner != who && *owner != crate::faction::NOBODY).collect();
+        for &owner in &owners {
+            for zone in &mut self.zones {
+                let at = zone.anchor();
+                for reward in zone.board.pay_headhunts(owner, who) {
+                    outcomes.push(Outcome::BountyEarned { on: owner, reward, at });
+                }
+            }
+        }
         // A body whose things were taken by someone else has been disturbed.
         for owner in open.iter().map(|relic| relic.owner).filter(|owner| *owner != who) {
             if let Some(owner) = self.index_of(owner) {
@@ -3037,7 +3066,7 @@ mod tests {
         let (mut game, now) = bryn_marked_on_the_ledge();
         let reward = Lot { resource: Resource::Kelp, amount: 15 };
         // Someone, some time ago, put a price on Bryn.
-        game.zones[0].board.post_bounty(Bounty { on: BRYN, by: ASH, reward });
+        game.zones[0].board.post_bounty(Bounty { on: BRYN, by: ASH, reward, on_relic: false });
         let (fight, now) = fight_to_the_end(&mut game, now);
         let earned = Event::Character { who: ASH, outcome: Outcome::BountyEarned { on: BRYN, reward, at: CAMP } };
         assert!(fight.contains(&earned));
