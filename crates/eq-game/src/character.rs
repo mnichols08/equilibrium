@@ -155,6 +155,12 @@ pub struct Character {
     /// The land a caravan set out from, while they are one (see `game::caravans`).
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) caravan: Option<usize>,
+    /// Essence, for practices (see `game::pools`).
+    #[cfg_attr(feature = "serde", serde(default = "full_essence"))]
+    pub(crate) essence: u64,
+    /// Resolve, the fighting spirit, from 0 to 100 (see `game::pools`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) resolve: u64,
     /// How dried out the Salt Flats have left them (see `game::stamina`).
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) thirst: u64,
@@ -237,6 +243,8 @@ impl Character {
             stamina: 100,
             caravan: None,
             thirst: 0,
+            essence: crate::content::ESSENCE_BASE,
+            resolve: 0,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -728,6 +736,8 @@ impl Character {
         // The new body is as big as its Vigor, and whole.
         self.fit_body();
         self.health.set(self.body_health());
+        self.essence = self.essence_capacity();
+        self.resolve = 0;
     }
 
     /// What the character is called.
@@ -950,6 +960,12 @@ impl Character {
             }
         }
     }
+}
+
+/// A new body's Essence, for saves from before Essence.
+#[cfg(feature = "serde")]
+const fn full_essence() -> u64 {
+    crate::content::ESSENCE_BASE
 }
 
 /// Mental Fortitude or Stamina for anyone saved before it was kept: whole.

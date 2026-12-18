@@ -30,6 +30,8 @@ impl Game {
         deposit.node.harvest(TAP_TAKES);
         let character = &mut self.characters[index];
         let amount = character.draw(outcomes);
+        // Leyline Harnessing restores Essence as well (design doc 3.8).
+        character.restore_essence(amount);
         character.busy_until = now + DRAW_TIME;
         outcomes.push(Outcome::Drew { amount, held: character.ectoplasm() });
         outcomes.extend(character.shift_taint(taint_for(pressure)));

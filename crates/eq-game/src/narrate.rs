@@ -457,7 +457,9 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         },
         Outcome::CannotPractice { why } => match why {
             crate::bloodline::PracticeRefusal::Spirit => "The dead have no practice but the afterlife.".into(),
-            crate::bloodline::PracticeRefusal::NoEctoplasm => format!("A practice takes {} ectoplasm. Tap a leyline for it.", crate::content::PRACTICE_COST),
+            crate::bloodline::PracticeRefusal::NoEssence => {
+                format!("A practice takes {} Essence. Rest for it to come back, or tap a leyline.", crate::content::PRACTICE_COST)
+            }
             crate::bloodline::PracticeRefusal::Resting(until) => format!("You are spent. You can work your practice again at {}.", clock(*until)),
             crate::bloodline::PracticeRefusal::NothingHere => "There is nothing here for your practice to work on.".into(),
         },
@@ -509,6 +511,7 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::Rallied { mended } => format!("Beaten down, you find your resolve and rally ({mended} health)."),
         Outcome::RouteGuardsStruck { harm } => format!(
             "The route guards were watching. They are on you before your blow has landed ({harm} health). The Meeting Ground keeps the peace while the world rebuilds."
         ),
@@ -1138,6 +1141,8 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
         0 => String::new(),
         kept => format!("  (began with {kept}% of the last)"),
     };
+    lines.push(format!("Essence      {} of {}", character.essence(), character.essence_capacity()));
+    lines.push(format!("Resolve      {}{}", character.resolve(), if character.resolve() >= crate::content::RALLY_COST { " (enough to rally)" } else { "" }));
     lines.push(format!(
         "Stamina      {}{}",
         character.stamina(),

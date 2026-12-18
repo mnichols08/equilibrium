@@ -53,8 +53,8 @@ impl Game {
             Some(PracticeRefusal::Spirit)
         } else if let Some(at) = character.practiced_at.filter(|&at| now.get() < at.get() + self.practice_rest(index)) {
             Some(PracticeRefusal::Resting(Tick::new(at.get() + self.practice_rest(index))))
-        } else if character.ectoplasm_held() < self.practice_cost(index) {
-            Some(PracticeRefusal::NoEctoplasm)
+        } else if !self.has_essence_for_practice(index) {
+            Some(PracticeRefusal::NoEssence)
         } else {
             None
         };
@@ -86,7 +86,7 @@ impl Game {
         }
         let cost = self.practice_cost(index);
         let character = &mut self.characters[index];
-        character.spend_ectoplasm(cost);
+        character.spend_essence(cost);
         character.practiced_at = Some(now);
         let here = character.place();
         outcomes.push(Outcome::Practiced { blood, touched });
@@ -193,21 +193,23 @@ mod tests {
     fn world(blood: Bloodline) -> Game {
         let mut game = Game::new(1, &["Ash", "Bryn"]);
         game.characters[0].bloodline = blood;
-        game.characters[0].gain_ectoplasm(PRACTICE_COST * 3);
+        game.characters[0].essence = PRACTICE_COST * 3;
+        game.characters[0].strengthen(crate::types::Attribute::Attunement, 100);
         game
     }
 
     #[test]
-    fn a_practice_costs_ectoplasm_and_rests_and_nothing_to_work_costs_nothing() {
+    fn a_practice_costs_essence_and_rests_and_nothing_to_work_costs_nothing() {
         let mut game = Game::new(1, &["Ash"]);
         game.characters[0].bloodline = Bloodline::Lunar;
-        assert_eq!(practise(&mut game, 0, 1), Some(Outcome::CannotPractice { why: PracticeRefusal::NoEctoplasm }));
+        game.characters[0].essence = PRACTICE_COST - 1;
+        assert_eq!(practise(&mut game, 0, 1), Some(Outcome::CannotPractice { why: PracticeRefusal::NoEssence }));
         let mut game = world(Bloodline::Stone);
         assert_eq!(practise(&mut game, 0, 1), Some(Outcome::CannotPractice { why: PracticeRefusal::NothingHere }));
-        assert_eq!(game.characters[0].ectoplasm_held(), PRACTICE_COST * 3);
+        assert_eq!(game.characters[0].essence(), PRACTICE_COST * 3);
         let mut game = world(Bloodline::Lunar);
         assert_eq!(practise(&mut game, 0, 1), Some(Outcome::Practiced { blood: Bloodline::Lunar, touched: 1 }));
-        assert_eq!(game.characters[0].ectoplasm_held(), PRACTICE_COST * 2);
+        assert_eq!(game.characters[0].essence(), PRACTICE_COST * 2);
         let again = Tick::new(1) + PRACTICE_REST;
         assert_eq!(practise(&mut game, 0, 2), Some(Outcome::CannotPractice { why: PracticeRefusal::Resting(again) }));
     }

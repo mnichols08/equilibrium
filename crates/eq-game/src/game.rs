@@ -69,6 +69,7 @@ mod lingering;
 mod tunnels;
 mod kinship;
 mod route_guards;
+mod pools;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1998,6 +1999,8 @@ impl Game {
         }
         let health = self.characters[struck].hurt(damage);
         self.after_blow(struck, damage, now);
+        self.after_exchange(striker, struck, events);
+        let health = if health == 0 { 0 } else { self.characters[struck].health() };
         (damage, health)
     }
 
@@ -2387,6 +2390,7 @@ impl Game {
             self.characters[index].mend(points);
             self.tend_fortitude(index);
             self.rest_stamina(index, now);
+            self.tend_pools(index);
             self.characters[index].fit_body();
         }
     }
