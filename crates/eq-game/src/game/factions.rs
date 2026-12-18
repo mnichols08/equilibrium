@@ -199,13 +199,17 @@ impl Game {
             Some(faction) if faction.claims.iter().any(|claim| claim.place == here && claim.breaking.is_some()) => {
                 Err(FactionRefusal::AlreadyBreaking)
             }
+            Some(faction) if faction.keep == here => self.may_besiege(faction.id, here).map(|()| faction.id),
             Some(faction) => Ok(faction.id),
         };
         let id = match checked {
             Ok(id) => id,
             Err(why) => return outcomes.push(Outcome::CannotSwear { why }),
         };
-        let done_at = now + BREAK_TIME;
+        // A ram carried to a keep makes short work of it, and is spent.
+        let at_keep = self.factions.get(id).is_some_and(|faction| faction.keep == here);
+        let ram = at_keep && self.characters[index].wear(crate::crafting::Gear::Ram);
+        let done_at = now + if ram { content::RAM_BREAK_TIME } else { BREAK_TIME };
         let Some(faction) = self.factions.get_mut(id) else { return };
         if let Some(claim) = faction.claims.iter_mut().find(|claim| claim.place == here) {
             claim.breaking = Some((who, done_at));
@@ -327,6 +331,7 @@ mod tests {
     use crate::command::Command;
     use crate::combat::{Refusal, RobRefusal};
     use crate::types::Resource;
+    use crate::bloodline::Bloodline;
     use eq_clock::Duration;
 
     const DAY: Duration = Duration::days(1);
@@ -609,12 +614,31 @@ mod tests {
         assert!(news(&events).is_empty());
         assert!(game.factions().holding(keep).is_some());
 
-        // The keep's marker is the faction.
+        // The keep's marker is the faction, and it holds outside the siege window.
         put(&mut game, id(5), keep);
-        let at = 3_000;
-        act(&mut game, Command::break_marker(id(5)), at);
+        assert_eq!(own(&act(&mut game, Command::break_marker(id(5)), 2_900), id(5)), refused(FactionRefusal::KeepHolds));
+        // In the window, it takes three bloodlines of besiegers together.
+        let window = content::SIEGE_CYCLE.as_ticks() - content::SIEGE_WINDOW.as_ticks();
+        game.siege_open = true;
+        assert_eq!(own(&act(&mut game, Command::break_marker(id(5)), window), id(5)), refused(FactionRefusal::TooFewBesiegers));
+        put(&mut game, OUTSIDER, keep);
+        let third = Bloodline::ALL
+            .into_iter()
+            .find(|blood| ![game.characters[5].bloodline(), game.characters[6].bloodline()].contains(blood))
+            .unwrap();
+        let besieger = game.characters.len();
+        let mut hal = crate::character::Character::new("Hal", keep);
+        hal.bloodline = third;
+        game.characters.push(hal);
+        game.occupancy.enter(keep, id(besieger as u64));
+        // A ram makes short work of it.
+        game.characters[5].kit.push(crate::crafting::Worn { gear: crate::crafting::Gear::Ram, left: 1, tuned: false });
+        game.characters[5].busy_until = Tick::ZERO;
+        let at = window + 1;
+        let begun = act(&mut game, Command::break_marker(id(5)), at);
+        assert!(!game.characters[5].has(crate::crafting::Gear::Ram), "the ram is spent: {:?}", own(&begun, id(5)));
         let mut events = Vec::new();
-        for tick in at + 1..=at + BREAK_TIME.as_ticks() {
+        for tick in at + 1..=at + content::RAM_BREAK_TIME.as_ticks() {
             game.tick(Tick::new(tick), &mut events);
         }
         assert_eq!(news(&events), [FactionNews::MarkerBroken { by: id(5), place: keep }, FactionNews::Dissolved(Dissolution::Broken(id(5)))]);

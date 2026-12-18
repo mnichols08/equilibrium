@@ -399,6 +399,19 @@ pub const PARADOX_YIELD_PERCENT: u64 = 200;
 /// How many times longer a body lies in the Paradox State.
 pub const PARADOX_CORPSE_TIMES: u64 = 3;
 
+/// The world's siege cycle: once a day.
+pub const SIEGE_CYCLE: Duration = Duration::days(1);
+
+/// How long the siege window stays open at the end of each cycle, when
+/// keeps can be broken and shelter nobody.
+pub const SIEGE_WINDOW: Duration = Duration::hours(2);
+
+/// How many bloodlines must stand together to besiege a keep.
+pub const SIEGE_BLOODLINES: usize = 3;
+
+/// How long a ram takes to break a keep.
+pub const RAM_BREAK_TIME: Duration = Duration::minutes(3);
+
 /// How long the Leviathan's whirlpool holds whoever it strikes.
 pub const WHIRLPOOL_HOLDS: Duration = Duration::seconds(10);
 

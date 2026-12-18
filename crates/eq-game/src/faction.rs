@@ -164,6 +164,10 @@ pub enum FactionRefusal {
     OwnMarker,
     /// Someone is breaking this marker already.
     AlreadyBreaking,
+    /// A keep holds outside the siege window.
+    KeepHolds,
+    /// A keep is besieged only by people of several bloodlines together.
+    TooFewBesiegers,
 }
 
 /// What a faction's members hear of it, wherever they are.
