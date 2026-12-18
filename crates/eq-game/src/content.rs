@@ -551,6 +551,19 @@ pub const SPIRIT_SHARDS_LAST: Duration = Duration::minutes(10);
 /// The level both attributes of an interconnection threshold must reach.
 pub const THRESHOLD: u32 = 50;
 
+/// Finesse is divided by this for a blow's chance of being critical, in
+/// percent: 20% at Finesse 100.
+pub const CRITICAL_FINESSE_DIVISOR: u64 = 5;
+
+/// What a critical lands for, in percent of the blow.
+pub const CRITICAL_PERCENT: u32 = 150;
+
+/// The Mental Fortitude Precision Focus needs to double criticals.
+pub const FOCUS_FORTITUDE: u64 = 80;
+
+/// What each critical found by Precision Focus wears from fortitude.
+pub const FOCUS_WEARS: u64 = 2;
+
 /// The Willpower at which the Overmind's spores cannot turn a blow.
 pub const CLEAR_HEAD_WILLPOWER: u32 = 30;
 

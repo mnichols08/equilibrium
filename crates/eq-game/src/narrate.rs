@@ -509,6 +509,7 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::Critical { target } => format!("You find the gap in {}'s guard: a critical.", name_of(game, *target)),
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
         Outcome::NothingToGather => "There is nothing to gather here.".into(),
