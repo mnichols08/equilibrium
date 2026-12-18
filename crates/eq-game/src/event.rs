@@ -713,6 +713,11 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// Beaten down with Resolve in them, they rallied.
+    Rallied {
+        /// What it mended.
+        mended: u32,
+    },
     /// The route guards on the Meeting Ground struck them for an unjust blow.
     RouteGuardsStruck {
         /// The health it took.
@@ -1044,6 +1049,7 @@ impl Outcome {
             | Self::Tunnelled { .. }
             | Self::HouseLocked { .. }
             | Self::RouteGuardsStruck { .. }
+            | Self::Rallied { .. }
             | Self::Keyed { .. }
             | Self::ShadowDuplicate
             | Self::Delivered { .. }

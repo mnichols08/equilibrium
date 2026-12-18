@@ -732,6 +732,27 @@ pub const DARK_TRAVEL_PERCENT: u64 = 150;
 /// long the lurker stays.
 pub const ECHO_DRAWS_EVERY: Duration = Duration::minutes(10);
 
+/// The Essence anyone can hold, before their Attunement adds half of itself.
+pub const ESSENCE_BASE: u64 = 50;
+
+/// The Essence that comes back at every mending, before Attunement.
+pub const ESSENCE_MENDS: u64 = 1;
+
+/// Every this much Attunement brings back one more Essence at every mending.
+pub const ATTUNEMENT_PER_ESSENCE: u64 = 25;
+
+/// The Resolve every blow struck or taken raises.
+pub const RESOLVE_PER_BLOW: u64 = 5;
+
+/// Every this much Willpower raises the Resolve a blow taken gives by one more.
+pub const WILLPOWER_PER_RESOLVE: u64 = 20;
+
+/// The Resolve a rally spends.
+pub const RALLY_COST: u64 = 50;
+
+/// What a rally mends.
+pub const RALLY_MENDS: u32 = 20;
+
 /// What the route guards on the Meeting Ground do to whoever strikes
 /// someone who was not fair game there, in the Era of Rebuilding.
 pub const ROUTE_GUARD_HARM: u32 = 25;

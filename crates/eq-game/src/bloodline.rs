@@ -116,7 +116,7 @@ pub enum PracticeRefusal {
     /// The living work practices; the dead cannot.
     Spirit,
     /// They have too little ectoplasm.
-    NoEctoplasm,
+    NoEssence,
     /// They worked it too lately, and can again from then.
     Resting(eq_clock::Tick),
     /// There is nothing here for it to work on.
