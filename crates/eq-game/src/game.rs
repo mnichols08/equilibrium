@@ -43,6 +43,7 @@ mod crafting;
 mod convergence;
 mod volcanoes;
 mod markets;
+mod guardians;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -121,6 +122,9 @@ pub struct Game {
     /// Places lava covers, and until when.
     #[cfg_attr(feature = "serde", serde(default))]
     lava: Vec<(PlaceId, Tick)>,
+    /// The relic's shards, one for each founded land.
+    #[cfg_attr(feature = "serde", serde(default))]
+    shards: Vec<crate::shard::Shard>,
 }
 
 impl Game {
@@ -168,6 +172,7 @@ impl Game {
             empty_lairs: Vec::new(),
             relics: Vec::new(),
             lava: Vec::new(),
+            shards: Vec::new(),
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -421,7 +426,9 @@ impl Game {
             self.settle_lair(lair);
         }
         self.zones.push(zone);
-        self.zones.len() - 1
+        let founded = self.zones.len() - 1;
+        self.guard_shard(founded, Tick::ZERO);
+        founded
     }
 
     /// Puts into `lair` the creature that makes its home there.
@@ -966,6 +973,7 @@ impl Game {
             Event::MoodChanged { .. }
             | Event::EraChanged { .. }
             | Event::Storm
+            | Event::Shard { .. }
             | Event::Behemoth { .. }
             | Event::Converged { .. } => {
                 self.characters().map(|(id, _)| id).collect()
@@ -1093,7 +1101,15 @@ impl Game {
             Action::Gather => self.gather(index, now, outcomes, events),
             Action::Attack(target) => self.attack(index, *target, now, outcomes, events),
             Action::Fight(creature) => self.fight(index, *creature, now, outcomes, events),
-            Action::Take => self.take(index, now, outcomes),
+            Action::Take => {
+                let before = outcomes.len();
+                self.take_shards(index, outcomes, events);
+                let took_a_shard = outcomes.len() > before;
+                self.take(index, now, outcomes);
+                if took_a_shard {
+                    outcomes.retain(|outcome| !matches!(outcome, Outcome::NothingToTake));
+                }
+            }
             Action::Rest => self.rest(index, now, outcomes),
             Action::Rob(target) => self.rob(index, *target, now, outcomes, events),
             Action::Name(target) => self.name(index, *target, now, outcomes, events),
@@ -1774,6 +1790,8 @@ impl Game {
         let innocent = character.is_newcomer() && character.standing() == Standing::Clean;
         let outlaw = character.is_outlaw();
         let (dropped, cleansed) = character.die(Death { body, by, passing, lost_at, risen: false, buried: false, disturbed: false });
+        self.drop_shards(index, body, events);
+        let character = &mut self.characters[index];
         self.relics.extend(Relic::new(who, body, dropped, now));
         // The spirit does not stay. It goes where every soul goes, the
         // River of Souls, or in a world without one to the haven of the
@@ -1881,9 +1899,23 @@ impl Game {
             resilience: creature.resilience,
         };
         striker.learn_from_blow(self.era.fighting_xp_percent(), outcomes);
-        // Only many bloodlines together can bring the Behemoth down.
-        let landing = if creature.being.kind == CreatureKind::Behemoth { creature.share_landing(striker.bloodline(), now) } else { 100 };
-        let (damage, left) = creature.hurt(blow.damage() * tidal / 100 * landing / 100);
+        // Only many bloodlines together can bring the Behemoth down, and
+        // only the right three a guardian.
+        let blood = striker.bloodline();
+        let kind = creature.being.kind;
+        let landing = if kind == CreatureKind::Behemoth { creature.share_landing(blood, now) } else { 100 };
+        let landing = if kind.is_guardian() { self.guardian_landing(slot, blood, now) } else { landing };
+        let damage = blow.damage() * tidal / 100 * landing / 100;
+        // In the Overmind's spore haze a blow may land on a friend.
+        if let Some(friend) = self.spores_turn(index, slot, now) {
+            let harm = damage.min(self.characters[friend].health().saturating_sub(1));
+            let health = self.characters[friend].hurt(harm);
+            self.creatures[slot].provoke(who);
+            events.push(Event::Character { who: id_at(friend), outcome: Outcome::Hurt { by: who, damage: harm, health } });
+            return outcomes.push(Outcome::Spored { friend: id_at(friend) });
+        }
+        let creature = &mut self.creatures[slot];
+        let (damage, left) = creature.hurt(damage);
         creature.provoke(who);
         let being = creature.being;
         outcomes.push(Outcome::HitCreature { being, damage, left });
@@ -1893,6 +1925,9 @@ impl Game {
             self.remove_creature(slot, now);
             if being.kind == CreatureKind::Behemoth {
                 self.behemoth_fell(place, now, events);
+            }
+            if being.kind.is_guardian() {
+                self.guardian_fell(place, now, events);
             }
         }
     }
@@ -1919,6 +1954,8 @@ impl Game {
             Being { kind: CreatureKind::BodyGuard, .. } => {}
             // The Void sends another in its own time.
             Being { kind: CreatureKind::Behemoth, .. } => {}
+            // A guardian does not come back while its shard is away.
+            Being { kind: CreatureKind::Colossus | CreatureKind::Leviathan | CreatureKind::Overmind, .. } => {}
         }
     }
 
@@ -1949,6 +1986,13 @@ impl Game {
             for (index, gear) in broke {
                 events.push(Event::Character { who: id_at(index), outcome: Outcome::GearBroke { gear } });
             }
+            let (swept, share) = self.guardian_sweep(slot, victim, now);
+            for other in swept {
+                let harm = (damage * share / 100).min(self.characters[other].health().saturating_sub(1));
+                let health = self.characters[other].hurt(harm);
+                events.push(Event::Character { who: id_at(other), outcome: Outcome::Mauled { by: being, damage: harm, health } });
+            }
+            self.whirlpool(slot, victim, now);
             let struck = &mut self.characters[victim];
             let caught_lying = struck.is_lying_down();
             let health = struck.hurt(damage);
@@ -2168,6 +2212,10 @@ impl Game {
         // The tide is nothing to a spirit: water can be walked.
         if !self.characters[index].is_spirit() && !self.is_passable(&exit.passage, now) {
             outcomes.push(Outcome::ExitClosed { label: label.into() });
+            return;
+        }
+        if self.walled_in(index) {
+            outcomes.push(Outcome::Walled);
             return;
         }
         if !self.characters[index].is_spirit() && self.is_lava(exit.to, now) {

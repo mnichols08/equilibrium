@@ -304,6 +304,11 @@ func _draw_place(place: Dictionary) -> void:
 		_prop(Art.sprite("places", "grave"), area.position + Vector2(TILE * 1.4, TILE * 1.6), TILE * 1.5)
 	if place.held_by != null:
 		_prop(Art.sprite("places", "marker"), Vector2(area.end.x - TILE * 1.3, area.position.y + TILE * 1.7), TILE * 1.6)
+	# A freed shard of the relic glows where it lies.
+	for shard in place.get("shards", []):
+		var at := area.end - Vector2(TILE * 2.6, TILE * 1.4)
+		_props.draw_circle(at - Vector2(0, TILE * 0.5), TILE * 0.9, Color(0.75, 0.55, 1.0, 0.25))
+		_prop(Art.sprite("places", "relic"), at, TILE * 1.4)
 	if place.spoils:
 		_prop(Art.sprite("places", "relic"), area.end - Vector2(TILE * 1.4, TILE * 1.2), TILE * 1.2)
 	_sign(place.name, Vector2(centre.x, area.position.y + TILE * 0.35), place.here)
@@ -383,7 +388,8 @@ func _draw_actors() -> void:
 		var area: Rect2 = _areas.get(int(place.id), Rect2())
 		var lair := Vector2(area.end.x - TILE * 1.8, area.position.y + TILE * 3.4)
 		for creature in place.creatures:
-			var side := TILE * (4.2 if creature.word == "behemoth" else 2.6)
+			var big: bool = creature.word in ["behemoth", "colossus", "leviathan", "overmind"]
+			var side := TILE * (4.2 if big else 2.6)
 			standing.append([lair.y, "creature", creature, lair, side])
 			lair.x -= TILE * 2.0
 		var body_at := area.position + Vector2(TILE * 1.6, area.size.y - TILE * 1.2)
@@ -413,6 +419,9 @@ func _draw_person(person: Dictionary, feet: Vector2, clock: float) -> void:
 		bob = sin(clock * 2.0 + feet.x) * 6.0 - 10.0
 	var facing := _facing if person.you else float(_faces.get(person.name, 1.0))
 	var ring := Color("f2c94c") if person.you else (Color("d64545") if person.marked or person.outlaw else Color(0, 0, 0, 0))
+	# Whoever holds a shard of the relic is marked out by its glow.
+	if person.get("shard") != null:
+		ring = Color("b48cff")
 	var tint := Color(1, 1, 1, 0.7) if person.spirit else Color.WHITE
 	_figure(Art.person(person), feet, FIGURE, facing, bob, tint, ring)
 	if not person.you:

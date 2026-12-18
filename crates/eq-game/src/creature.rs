@@ -43,6 +43,12 @@ pub enum CreatureKind {
     /// land, goes for anyone it finds, and only many bloodlines
     /// together can bring it down.
     Behemoth,
+    /// The Tectonic Colossus, guarding a shard in fire or stone.
+    Colossus,
+    /// The Leviathan of the Deep, guarding a shard in water.
+    Leviathan,
+    /// The Fungal Overmind, guarding a shard in the forest.
+    Overmind,
 }
 
 impl CreatureKind {
@@ -59,6 +65,9 @@ impl CreatureKind {
             Self::Sentinel => "sentinel",
             Self::BodyGuard => "guard",
             Self::Behemoth => "behemoth",
+            Self::Colossus => "colossus",
+            Self::Leviathan => "leviathan",
+            Self::Overmind => "overmind",
         }
     }
 }
@@ -120,6 +129,9 @@ impl Creature {
         let (health, vigor, resilience, hide) = match kind {
             CreatureKind::Sentinel => (SENTINEL_HEALTH, SENTINEL_MIGHT, SENTINEL_MIGHT, SENTINEL_HIDE),
             CreatureKind::Behemoth => (BEHEMOTH_HEALTH, BEHEMOTH_MIGHT, BEHEMOTH_TOUGHNESS, BEHEMOTH_HIDE),
+            CreatureKind::Colossus | CreatureKind::Leviathan | CreatureKind::Overmind => {
+                (crate::content::GUARDIAN_HEALTH, crate::content::GUARDIAN_MIGHT, crate::content::GUARDIAN_TOUGHNESS, crate::content::GUARDIAN_HIDE)
+            }
             CreatureKind::Lurker | CreatureKind::BodyGuard => (LURKER_HEALTH, 0, 0, 0),
         };
         Self {
@@ -156,6 +168,12 @@ impl Creature {
             next_blow: now,
             gone_at: Some(gone_at),
         }
+    }
+
+    /// Its whole health.
+    pub const fn max_health(&self) -> u32 {
+        // The meter holds a small number.
+        self.health.max() as u32
     }
 
     /// Health left.

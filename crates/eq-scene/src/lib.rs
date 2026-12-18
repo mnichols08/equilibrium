@@ -165,6 +165,8 @@ pub struct PlaceView {
     pub creatures: Vec<FoeView>,
     /// Whether lava covers it, after an eruption.
     pub lava: bool,
+    /// The names of the relic's shards lying here.
+    pub shards: Vec<&'static str>,
 }
 
 /// The state of a deposit.
@@ -252,6 +254,8 @@ pub struct PersonView {
     pub can_attack: bool,
     /// Whether the viewer may go through their pack right now.
     pub can_rob: bool,
+    /// The shard of the relic they carry, if any.
+    pub shard: Option<&'static str>,
 }
 
 /// A way between two places, drawn once whichever way it is walked.
@@ -425,6 +429,7 @@ fn places(game: &Game, viewer: CharacterId, here: PlaceId, now: Tick) -> Vec<Pla
             spoils: game.relics_at(id).next().is_some(),
             creatures: game.creatures_at(id).map(|creature| foe_view(game, creature)).collect(),
             lava: game.is_lava(id, now),
+            shards: game.shards_at(id).map(|shard| shard.biome.shard()).collect(),
         })
         .collect()
 }
@@ -464,6 +469,7 @@ fn people(game: &Game, viewer: CharacterId, place: PlaceId, now: Tick) -> Vec<Pe
             asleep: character.is_asleep(now),
             can_attack: game.can_attack(viewer, id).is_ok(),
             can_rob: game.can_rob(viewer, id, now).is_ok(),
+            shard: game.shard_of(id).map(|shard| shard.biome.shard()),
         })
         .collect()
 }
@@ -531,6 +537,7 @@ mod tests {
             asleep: false,
             can_attack: false,
             can_rob: false,
+            shard: None,
         };
         assert_eq!(scene.you.rested, 100);
         assert_eq!(here[0].people, [you]);

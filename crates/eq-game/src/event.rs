@@ -81,6 +81,18 @@ pub enum Outcome {
         /// The exit's label.
         label: String,
     },
+    /// The Colossus's walls hold them: none it fights can leave.
+    Walled,
+    /// The Overmind's spores turned their blow onto someone else here.
+    Spored {
+        /// Whom it landed on.
+        friend: CharacterId,
+    },
+    /// They took up a shard of the relic.
+    TookShard {
+        /// Whose biome's.
+        biome: crate::biome::Biome,
+    },
     /// Lava covers where the exit leads, and the living cannot go there
     /// until it cools.
     LavaBars {
@@ -699,6 +711,7 @@ impl Outcome {
             | Self::NoSuchExit { .. }
             | Self::ExitClosed { .. }
             | Self::LavaBars { .. }
+            | Self::Walled
             | Self::Busy { .. }
             | Self::NothingToGather { .. }
             | Self::TooSparse { .. }
@@ -783,6 +796,8 @@ impl Outcome {
             | Self::CaveIn { .. }
             | Self::Refined { .. }
             | Self::Bartered { .. }
+            | Self::Spored { .. }
+            | Self::TookShard { .. }
             | Self::Crafted { .. }
             | Self::Tuned { .. }
             | Self::GearBroke { .. }
@@ -858,6 +873,15 @@ pub enum Event {
         anchor: PlaceId,
         /// The places lava now covers.
         places: Vec<PlaceId>,
+    },
+    /// Something happened to a shard of the relic. Everyone hears.
+    Shard {
+        /// Which shard, by its biome.
+        biome: crate::biome::Biome,
+        /// Where.
+        place: PlaceId,
+        /// What.
+        news: crate::shard::ShardNews,
     },
     /// The lava over a place has cooled to fresh ground. Those there see it.
     LavaCooled {

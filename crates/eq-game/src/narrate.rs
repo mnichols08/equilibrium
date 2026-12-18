@@ -209,6 +209,18 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             land_name(game, *second),
             place_name(game, *place)
         )),
+        Event::Shard { biome, place, news } => Some(match news {
+            crate::shard::ShardNews::Freed => format!(
+                "Its guardian has fallen, and {} lies free at {}, for anyone to take.",
+                biome.shard(),
+                place_name(game, *place)
+            ),
+            crate::shard::ShardNews::Taken(who) if *who == viewer => format!("You hold {}. The whole world knows it.", biome.shard()),
+            crate::shard::ShardNews::Taken(who) => format!("{} has taken up {}.", name_of(game, *who), biome.shard()),
+            crate::shard::ShardNews::Dropped => {
+                format!("Whoever carried {} has fallen, and it lies at {}.", biome.shard(), place_name(game, *place))
+            }
+        }),
         Event::Erupted { places, .. } => Some(erupted(game, places, here)),
         Event::LavaCooled { place } if *place == here => {
             Some("The lava here has cooled to black rock. Whatever can be worked here lies fresh and untouched.".into())
@@ -239,6 +251,9 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             CreatureKind::Lurker => "The black water stirs. A lurker has come back.".into(),
             CreatureKind::Sentinel => "Stone grinds on stone. A sentinel stands in the pass again.".into(),
             CreatureKind::Behemoth => "The ground heaves. The Behemoth is here.".into(),
+            CreatureKind::Colossus => "Basalt shifts and stands. The Tectonic Colossus is here.".into(),
+            CreatureKind::Leviathan => "The water heaves. The Leviathan of the Deep is here.".into(),
+            CreatureKind::Overmind => "The fungus glows brighter. The Fungal Overmind is here.".into(),
             CreatureKind::BodyGuard => {
                 format!("{} rises and stands guard over what it dropped.", capitalise(&being_name(game, *being, viewer)))
             }
@@ -303,6 +318,11 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             let place = game.character(viewer).map_or(game.anchor(), crate::Character::place);
             format!("The way {label} is {}", crossing_at(game, place).2)
         }
+        Outcome::Walled => "Basalt walls rise around you. Nobody the Colossus fights leaves while it stands.".into(),
+        Outcome::Spored { friend } => {
+            format!("The spore haze turns you around, and your blow lands on {}. A Lunar could clear it.", name_of(game, *friend))
+        }
+        Outcome::TookShard { biome } => format!("You take up {}. It is warm, and the whole world will know you hold it.", biome.shard()),
         Outcome::LavaBars { label } => {
             format!("Lava fills the way {label}, still moving and far too hot to cross. It will cool in time.")
         }
@@ -815,6 +835,16 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
                 "The Behemoth is here, and it has seen you ({} health). Blows land for a quarter for each bloodline that has struck it lately.",
                 creature.health()
             ),
+            kind @ (CreatureKind::Colossus | CreatureKind::Leviathan | CreatureKind::Overmind) => {
+                let shard = game.shards().iter().find(|shard| shard.at == crate::shard::ShardAt::Guarded(creature.place));
+                format!(
+                    "{} guards {} here ({} health). It leaves be whoever leaves it be. Only {} together can bring it down.",
+                    capitalise(&being_name(game, creature.being, viewer)),
+                    shard.map_or("something", |shard| shard.biome.shard()),
+                    creature.health(),
+                    roles(kind),
+                )
+            }
             CreatureKind::BodyGuard => format!(
                 "{} stands guard here ({} health).",
                 capitalise(&being_name(game, creature.being, viewer)),
@@ -945,12 +975,25 @@ fn played(game: &Game, viewer: CharacterId) -> Duration {
     game.character(viewer).and_then(|you| you.forgotten()).map_or(Duration::ZERO, |forgotten| forgotten.played)
 }
 
+/// The bloodlines a guardian needs, as "Stone, Ash and Lunar".
+fn roles(kind: CreatureKind) -> String {
+    let names: Vec<String> = kind.roles().iter().map(|blood| capitalise(blood.key())).collect();
+    match names.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+        None => String::new(),
+    }
+}
+
 /// What to call a creature, as it would follow "you strike".
 fn being_name(game: &Game, being: Being, viewer: CharacterId) -> String {
     match (being.kind, being.of) {
         (CreatureKind::Lurker, _) => "the lurker".into(),
         (CreatureKind::Sentinel, _) => "the sentinel".into(),
         (CreatureKind::Behemoth, _) => "the Behemoth".into(),
+        (CreatureKind::Colossus, _) => "the Tectonic Colossus".into(),
+        (CreatureKind::Leviathan, _) => "the Leviathan of the Deep".into(),
+        (CreatureKind::Overmind, _) => "the Fungal Overmind".into(),
         (CreatureKind::BodyGuard, Some(owner)) if owner == viewer => "your own body".into(),
         (CreatureKind::BodyGuard, Some(owner)) => format!("{}'s body", name_of(game, owner)),
         (CreatureKind::BodyGuard, None) => "a risen body".into(),
