@@ -1936,6 +1936,7 @@ impl Game {
 
         let caught_lying = self.characters[victim].is_lying_down();
         self.echo_fight(self.characters[index].place(), events);
+        self.draw_to_noise(self.characters[index].place(), now, events);
         let (damage, health) = self.strike(index, victim, now, events);
         outcomes.push(Outcome::Struck { target, damage });
         self.characters[index].learn_from_blow(self.era.fighting_xp_percent(), outcomes);

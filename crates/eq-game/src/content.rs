@@ -724,6 +724,10 @@ pub const CARAVAN_EXPOSED_PERCENT: u32 = 125;
 /// light, in percent.
 pub const DARK_TRAVEL_PERCENT: u64 = 150;
 
+/// How often a fight underground can draw a lurker in one land, and how
+/// long the lurker stays.
+pub const ECHO_DRAWS_EVERY: Duration = Duration::minutes(10);
+
 /// What shoring a tunnel round a lair takes.
 pub const TUNNEL_COST: &[(Resource, u64)] = &[(Resource::Planks, 20), (Resource::Iron, 10)];
 

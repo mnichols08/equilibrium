@@ -141,6 +141,9 @@ pub struct Zone {
     /// How much spell work has lit it (see `game::light`).
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) light: u64,
+    /// When the noise of a fight last drew a lurker up out of its dark.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) echo_drew_at: Option<Tick>,
     /// When its recent dead died, for the Dying World.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) recent_deaths: Vec<Tick>,
@@ -192,6 +195,7 @@ impl Zone {
             vault_opened: false,
             stormed_at: None,
             light: 0,
+            echo_drew_at: None,
             recent_deaths: Vec::new(),
             decay_until: None,
             landmarks: Vec::new(),

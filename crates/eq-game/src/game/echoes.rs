@@ -6,13 +6,19 @@
 //! - **Reward.** The people of a cavern land hear trouble: kin can come
 //!   to a fight, and the wary can keep away from it.
 //! - **Consequence.** Nobody fights unheard underground: an ambush in the
-//!   caves calls the whole land to it.
+//!   caves calls the whole land to it. It calls the land's fauna too: a
+//!   lurker comes up out of the dark to the fight, unless something hostile
+//!   is there already, at most once every [`ECHO_DRAWS_EVERY`] in a land,
+//!   and stays as long.
 
 use alloc::vec::Vec;
 
 use super::{id_at, Game};
 use crate::biome::Biome;
 use crate::event::{Event, Outcome};
+use crate::content::ECHO_DRAWS_EVERY;
+use crate::creature::{Creature, CreatureKind};
+use eq_clock::Tick;
 use eq_world_graph::PlaceId;
 
 impl Game {
@@ -28,6 +34,24 @@ impl Game {
                 events.push(Event::Character { who: id_at(index), outcome: Outcome::HeardFighting { at: place } });
             }
         }
+    }
+
+    /// The noise of a fight at `place` underground draws a lurker to it.
+    pub(super) fn draw_to_noise(&mut self, place: PlaceId, now: Tick, events: &mut Vec<Event>) {
+        if self.biome_at(place) != Some(Biome::Caverns) {
+            return;
+        }
+        let zone = self.zone_index(place);
+        let lately = self.zones[zone].echo_drew_at.is_some_and(|at| now < at + ECHO_DRAWS_EVERY);
+        if lately || self.creatures_at(place).any(|creature| creature.being.kind.is_aggressive()) {
+            return;
+        }
+        self.zones[zone].echo_drew_at = Some(now);
+        let id = self.new_creature_id();
+        let mut lurker = Creature::native(CreatureKind::Lurker, id, place, now);
+        lurker.gone_at = Some(now + ECHO_DRAWS_EVERY);
+        events.push(Event::CreatureAppeared { place, being: lurker.being });
+        self.creatures.push(lurker);
     }
 }
 
@@ -70,5 +94,28 @@ mod tests {
         let mut events = Vec::new();
         game.echo_fight(cave, &mut events);
         assert!(events.is_empty());
+    }
+
+    #[test]
+    fn a_fight_underground_draws_a_lurker_now_and_then() {
+        let mut game = crate::Solo::founded(7, "Wren").game().clone();
+        let zone = game.zones.iter().position(|zone| zone.founder.is_some()).unwrap();
+        let cave = game.zones[zone]
+            .place_ids()
+            .find(|&id| game.map.place(id).is_some_and(|place| place.lair.is_none() && place.safety != crate::types::Safety::Haven))
+            .unwrap();
+        game.creatures.retain(|creature| creature.place != cave);
+        game.zones[zone].biome = Some(Biome::Forest);
+        let mut events = Vec::new();
+        game.draw_to_noise(cave, eq_clock::Tick::new(1), &mut events);
+        assert!(events.is_empty(), "nothing carries above ground");
+        game.zones[zone].biome = Some(Biome::Caverns);
+        game.draw_to_noise(cave, eq_clock::Tick::new(1), &mut events);
+        assert_eq!(game.creatures_at(cave).count(), 1);
+        game.creatures.retain(|creature| creature.place != cave);
+        game.draw_to_noise(cave, eq_clock::Tick::new(2), &mut events);
+        assert_eq!(game.creatures_at(cave).count(), 0, "not again so soon");
+        game.draw_to_noise(cave, eq_clock::Tick::new(1) + crate::content::ECHO_DRAWS_EVERY, &mut events);
+        assert_eq!(game.creatures_at(cave).count(), 1);
     }
 }
