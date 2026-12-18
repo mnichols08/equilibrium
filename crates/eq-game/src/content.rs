@@ -713,6 +713,16 @@ pub const LIGHT_FADES_EVERY: Duration = Duration::hours(1);
 /// What the Volcanic Highlands' heat drains from an outsider in the open at every mending.
 pub const HEAT_DRAINS: u64 = 3;
 
+/// How long an outsider may stand still in the open of the Forest or the
+/// Wetlands before the vines or the mirrors take them.
+pub const LINGER_AFTER: Duration = Duration::minutes(10);
+
+/// What the Forest's vines take from someone they entangle.
+pub const VINES_HARM: u32 = 5;
+
+/// How long the vines hold someone.
+pub const VINES_HOLD: Duration = Duration::seconds(30);
+
 /// The most nocturnal lurkers a lit land draws at once.
 pub const NOCTURNAL_MOST: usize = 2;
 
