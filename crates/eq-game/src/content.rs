@@ -693,6 +693,14 @@ pub const CHARTER_BLOODLINES: usize = 3;
 /// How long signing a charter, or giving to a vault, takes.
 pub const SIGN_TIME: Duration = Duration::seconds(10);
 
+/// What the Charter Scroll a charter is written on costs whoever opens
+/// it: driftwood pulped into vellum.
+pub const CHARTER_SCROLL: (Resource, u64) = (Resource::Driftwood, 20);
+
+/// Upkeep grows faster than the markers: on top of each marker's own, a
+/// faction pays one more for every this many pairs of markers it holds.
+pub const UPKEEP_SPRAWL: u64 = 20;
+
 /// What a boundary marker costs the vault to set.
 pub const MARKER_COST: (Resource, u64) = (Resource::Ore, 20);
 

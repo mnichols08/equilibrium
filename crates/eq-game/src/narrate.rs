@@ -1533,6 +1533,7 @@ fn lot(lot: Lot) -> String {
 fn cannot_swear(why: FactionRefusal) -> &'static str {
     match why {
         FactionRefusal::NotAtAHouse => "A charter is opened in a house, and nowhere else.",
+        FactionRefusal::NoScroll => "A charter is written on a Charter Scroll: you need 20 driftwood to make one.",
         FactionRefusal::NotAtKeep => "That is done at the faction's keep, the house its charter was opened in.",
         FactionRefusal::NoSuchCharter => "There is no charter of that name.",
         FactionRefusal::Sworn => "You are sworn to a faction already, or have signed a charter. Forsake it first.",
@@ -1547,7 +1548,7 @@ fn cannot_swear(why: FactionRefusal) -> &'static str {
         FactionRefusal::NothingToBreak => "No faction holds this ground.",
         FactionRefusal::OwnMarker => "That is your own faction's marker.",
         FactionRefusal::AlreadyBreaking => "Someone is breaking this marker already.",
-        FactionRefusal::KeepHolds => "A keep holds outside the siege window. It opens for two hours at the start of every day.",
+        FactionRefusal::KeepHolds => "A keep holds outside the siege window. It opens for the last two hours of every day.",
         FactionRefusal::TooFewBesiegers => {
             "A keep is besieged by people of three bloodlines standing at it together, none sworn to it. Bring others."
         }
@@ -1644,11 +1645,11 @@ pub fn faction(game: &Game, viewer: CharacterId) -> String {
         lines.push(format!("Sworn: {}.", names.join(", ")));
         let held: Vec<&str> = faction.claims.iter().map(|claim| place_name(game, claim.place)).collect();
         lines.push(format!("It holds {}.", held.join(", ")));
-        let (_, each) = crate::content::UPKEEP_PER_CLAIM;
         lines.push(format!(
-            "The vault holds {}. It owes {} ore at {}.",
+            "The vault holds {}. It owes {} {} at {}.",
             pile(&faction.vault),
-            each * faction.claims.len() as u64,
+            faction.upkeep(),
+            crate::content::UPKEEP_PER_CLAIM.0.name(),
             clock(faction.upkeep_due)
         ));
     } else {
