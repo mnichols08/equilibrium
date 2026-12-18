@@ -22,7 +22,7 @@ use eq_clock::Tick;
 use super::{id_at, Game};
 use crate::bloodline::{Bloodline, PracticeRefusal};
 use crate::content::{
-    BREAK_TIME, CONDUIT_CLEANSES, FORGE_HOLDS, MIRROR_LASTS, PRACTICE_COST, PRACTICE_REST, PYRE_LIFTS, PYRE_TAINT, TRACE_LASTS,
+    BREAK_TIME, CONDUIT_CLEANSES, FORGE_HOLDS, MIRROR_LASTS, PYRE_LIFTS, PYRE_TAINT, TRACE_LASTS,
 };
 use crate::event::Outcome;
 use crate::pact::Pact;
@@ -51,9 +51,9 @@ impl Game {
         let character = &self.characters[index];
         let refusal = if character.is_spirit() {
             Some(PracticeRefusal::Spirit)
-        } else if let Some(at) = character.practiced_at.filter(|&at| now < at + PRACTICE_REST) {
-            Some(PracticeRefusal::Resting(at + PRACTICE_REST))
-        } else if character.ectoplasm_held() < PRACTICE_COST {
+        } else if let Some(at) = character.practiced_at.filter(|&at| now.get() < at.get() + self.practice_rest(index)) {
+            Some(PracticeRefusal::Resting(Tick::new(at.get() + self.practice_rest(index))))
+        } else if character.ectoplasm_held() < self.practice_cost(index) {
             Some(PracticeRefusal::NoEctoplasm)
         } else {
             None
@@ -84,8 +84,9 @@ impl Game {
         if touched == 0 {
             return outcomes.push(Outcome::CannotPractice { why: PracticeRefusal::NothingHere });
         }
+        let cost = self.practice_cost(index);
         let character = &mut self.characters[index];
-        character.spend_ectoplasm(PRACTICE_COST);
+        character.spend_ectoplasm(cost);
         character.practiced_at = Some(now);
         outcomes.push(Outcome::Practiced { blood, touched });
     }
