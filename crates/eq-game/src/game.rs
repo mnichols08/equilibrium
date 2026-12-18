@@ -2162,6 +2162,7 @@ impl Game {
                 hunter.stow(crate::Resource::Meat, meat);
                 outcomes.push(Outcome::Skinned { hides, meat });
                 hunter.train(crate::Resource::Hide, (hides + meat) as u32, outcomes);
+                hunter.train_craft(SkillKind::Hunting, (hides + meat) * 10, outcomes);
             }
             let place = self.creatures[slot].place;
             self.remove_creature(slot, now);

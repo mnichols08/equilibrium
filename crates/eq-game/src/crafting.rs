@@ -99,6 +99,15 @@ impl Gear {
         }
     }
 
+    /// The profession skill making it trains.
+    pub const fn craft(self) -> SkillKind {
+        match self {
+            Self::Pick | Self::Hatchet | Self::Blade | Self::Mail | Self::Lantern => SkillKind::Metallurgy,
+            Self::Ram => SkillKind::Masonry,
+            Self::Boots => SkillKind::Weaving,
+        }
+    }
+
     /// Recipe tier, for the experience making it gives: base × (1 + tier
     /// / 10), as the design doc has it.
     pub const fn tier(self) -> u64 {
@@ -122,6 +131,15 @@ pub const fn refining(raw: Resource) -> Option<(u64, Resource, u64)> {
         Resource::Hide => Some((5, Resource::Leather, 2)),
         Resource::BogIron => Some((5, Resource::Iron, 1)),
         _ => None,
+    }
+}
+
+/// The profession skill that refining something into `made` trains.
+pub const fn refined_by(made: Resource) -> SkillKind {
+    match made {
+        Resource::Planks => SkillKind::Masonry,
+        Resource::Rope | Resource::Leather => SkillKind::Weaving,
+        _ => SkillKind::Metallurgy,
     }
 }
 

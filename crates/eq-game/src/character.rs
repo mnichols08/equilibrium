@@ -663,12 +663,8 @@ impl Character {
     ///
     /// `percent` is how much the times make a blow worth: 100 as a rule.
     pub(crate) fn learn_from_blow(&mut self, percent: u64, outcomes: &mut Vec<Outcome>) {
-        let skill = SkillKind::Fighting;
         let xp = with_rested_bonus(FIGHTING_XP_PER_BLOW * percent / 100, self.rested());
-        let progress = &mut self.skills[skill.index()];
-        if progress.practice(xp, &SKILL_RULES).levels_gained > 0 {
-            outcomes.push(Outcome::SkillRose { skill, level: progress.level() });
-        }
+        self.learn(SkillKind::Fighting, xp, outcomes);
     }
 
     /// Marks the body as risen: it is a Body Guard now, and lost to its spirit.
@@ -895,15 +891,53 @@ impl Character {
         }
     }
 
+    /// The rules `skill` rises by for them now: its own cap of 100, or what
+    /// room is left under its pool's cap, whichever is less.
+    fn skill_rules(&self, skill: SkillKind) -> eq_skills::Rules {
+        let pool = if skill.is_combat() { crate::content::COMBAT_SKILL_CAP } else { crate::content::PROFESSION_SKILL_CAP };
+        let others: u32 = SkillKind::ALL
+            .iter()
+            .filter(|&&other| other != skill && other.is_combat() == skill.is_combat())
+            .map(|&other| self.skills[other.index()].level())
+            .sum();
+        eq_skills::Rules { cap: SKILL_RULES.cap.min(pool.saturating_sub(others)), ..SKILL_RULES }
+    }
+
+    /// How many skill points they hold in combat skills, and in profession skills.
+    pub fn skill_points(&self) -> (u32, u32) {
+        SkillKind::ALL.iter().fold((0, 0), |(combat, trade), &skill| {
+            let level = self.skills[skill.index()].level();
+            if skill.is_combat() { (combat + level, trade) } else { (combat, trade + level) }
+        })
+    }
+
+    /// Practises `skill` with `xp`, under the caps.
+    pub(crate) fn learn(&mut self, skill: SkillKind, xp: u64, outcomes: &mut Vec<Outcome>) {
+        let rules = self.skill_rules(skill);
+        let progress = &mut self.skills[skill.index()];
+        if progress.practice(xp, &rules).levels_gained > 0 {
+            outcomes.push(Outcome::SkillRose { skill, level: progress.level() });
+        }
+    }
+
+    /// Practises a craft skill with work worth `units`.
+    pub(crate) fn train_craft(&mut self, skill: SkillKind, units: u64, outcomes: &mut Vec<Outcome>) {
+        let xp = with_rested_bonus(units * SKILL_XP_PER_UNIT, self.rested());
+        self.learn(skill, xp, outcomes);
+    }
+
+    /// What refining `takes` raw goods into something `skill` makes costs
+    /// them, for their mastery of it.
+    pub(crate) fn craft_takes(&self, skill: SkillKind, takes: u64) -> u64 {
+        let level = u64::from(self.skills[skill.index()].level().min(100));
+        takes * (100 - level * crate::content::CRAFT_SAVES_PERCENT / 100) / 100
+    }
+
     pub(crate) fn train(&mut self, resource: Resource, units: u32, outcomes: &mut Vec<Outcome>) {
         let units = u64::from(units);
         let rested = self.rested();
-        let skill = resource.skill();
-        let progress = &mut self.skills[skill.index()];
         let xp = with_rested_bonus(units * SKILL_XP_PER_UNIT, rested);
-        if progress.practice(xp, &SKILL_RULES).levels_gained > 0 {
-            outcomes.push(Outcome::SkillRose { skill, level: progress.level() });
-        }
+        self.learn(resource.skill(), xp, outcomes);
 
         let xp = stepped_bonus(units * ATTRIBUTE_XP_PER_UNIT, resource.tier(), TIERS_PER_WHOLE);
         let xp = with_rested_bonus(xp, rested);
@@ -988,5 +1022,23 @@ mod tests {
         let mut outcomes = Vec::new();
         let drawn: u64 = (0..600).map(|_| ash.draw(&mut outcomes)).sum();
         assert_eq!((drawn, ash.ectoplasm()), (MOST_ECTOPLASM, MOST_ECTOPLASM));
+    }
+
+    #[test]
+    fn profession_skills_share_one_cap_and_mastery_wastes_less() {
+        let mut character = Character::new("Ash", CAMP);
+        for skill in [SkillKind::Mining, SkillKind::Foraging, SkillKind::Hunting, SkillKind::Metallurgy, SkillKind::Weaving] {
+            character.improve(skill, 100);
+        }
+        assert_eq!(character.skill_points(), (0, 500));
+        let mut outcomes = Vec::new();
+        character.train_craft(SkillKind::Alchemy, 1_000, &mut outcomes);
+        assert_eq!(character.skill(SkillKind::Alchemy).level(), 0, "no room left under the cap");
+        for _ in 0..500 {
+            character.learn_from_blow(100, &mut outcomes);
+        }
+        assert!(character.skill(SkillKind::Fighting).level() > 0, "combat has its own cap");
+        assert_eq!(character.craft_takes(SkillKind::Metallurgy, 10), 8);
+        assert_eq!(character.craft_takes(SkillKind::Masonry, 10), 10);
     }
 }

@@ -1111,6 +1111,12 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
     for skill in SkillKind::ALL {
         lines.push(format!("  {:<11}{:>3}", capitalise(skill.name()), character.skill(skill).level()));
     }
+    let (combat, trade) = character.skill_points();
+    lines.push(format!(
+        "  Points: combat {combat} of {}, professions {trade} of {}",
+        crate::content::COMBAT_SKILL_CAP,
+        crate::content::PROFESSION_SKILL_CAP
+    ));
     lines.push("Attributes".into());
     for attribute in Attribute::ALL {
         lines.push(format!("  {:<11}{:>3}", attribute.name(), character.attribute(attribute).level()));
