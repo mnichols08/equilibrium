@@ -52,6 +52,8 @@ pub mod faction;
 pub mod market;
 pub mod alchemy;
 pub mod lore;
+#[cfg(feature = "serde")]
+pub mod padded;
 pub mod shard;
 pub mod pact;
 pub mod parser;

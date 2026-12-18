@@ -83,8 +83,11 @@ pub enum BarterRefusal {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Market {
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     stock: [u64; Resource::ALL.len()],
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     usual: [u64; Resource::ALL.len()],
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     native: [bool; Resource::ALL.len()],
 }
 

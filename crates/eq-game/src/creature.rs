@@ -270,6 +270,7 @@ pub struct Relic {
     /// Where it lies.
     pub place: PlaceId,
     /// How much of each resource it holds, in pack order.
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     pub contents: [u64; Resource::ALL.len()],
     /// When it crumbles, with whatever is still in it.
     pub expires_at: Tick,
@@ -287,6 +288,7 @@ pub struct Grave {
     /// Where it is.
     pub place: PlaceId,
     /// How much of each resource was buried with them, in pack order.
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     pub contents: [u64; Resource::ALL.len()],
 }
 

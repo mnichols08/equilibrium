@@ -151,6 +151,7 @@ pub struct Board {
     bounties: Vec<Bounty>,
     next: u64,
     /// What is waiting to be collected, by who it is for.
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::keyed"))]
     owed: Vec<(CharacterId, [u64; Resource::ALL.len()])>,
 }
 
