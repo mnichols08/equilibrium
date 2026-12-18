@@ -861,6 +861,16 @@ pub const TAKE_TIME: Duration = Duration::seconds(5);
 /// How skills grow: about a hundred units gathered for the first level.
 pub const SKILL_RULES: Rules = Rules { cap: 100, xp_per_level: 100, relearning_percent: MUSCLE_MEMORY_PERCENT };
 
+/// The most skill points anyone may hold across all combat skills (design doc 2.2).
+pub const COMBAT_SKILL_CAP: u32 = 300;
+
+/// The most skill points anyone may hold across all profession skills (design doc 2.2).
+pub const PROFESSION_SKILL_CAP: u32 = 500;
+
+/// How much less raw goods a master of the craft wastes refining, in
+/// percent at skill 100.
+pub const CRAFT_SAVES_PERCENT: u64 = 20;
+
 /// How attributes grow: about twelve hundred units for the first
 /// level. Set so that someone working a land alone, day and night,
 /// takes about 24 days to bring an attribute to its cap (Mikey,

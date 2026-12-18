@@ -133,11 +133,39 @@ pub enum SkillKind {
     Foraging,
     /// Landing a blow where it counts.
     Fighting,
+    /// Bringing down beasts and taking what they give (Fauna Hunting).
+    Hunting,
+    /// Smelting ore into iron and working it into gear.
+    Metallurgy,
+    /// Weaving rope and tanning hides (Weaving & Tanning).
+    Weaving,
+    /// Sawing planks, raising walls and building siege engines (Masonry & Siege).
+    Masonry,
+    /// Brewing draughts, cleansers and powder (Alchemy & Mutagens).
+    Alchemy,
+    /// Cutting glyphs and wards (Runeforging).
+    Runeforging,
 }
 
 impl SkillKind {
     /// Every skill, in display order.
-    pub const ALL: [Self; 3] = [Self::Mining, Self::Foraging, Self::Fighting];
+    pub const ALL: [Self; 9] = [
+        Self::Mining,
+        Self::Foraging,
+        Self::Fighting,
+        Self::Hunting,
+        Self::Metallurgy,
+        Self::Weaving,
+        Self::Masonry,
+        Self::Alchemy,
+        Self::Runeforging,
+    ];
+
+    /// Whether it is a combat skill, under the combat cap; the rest are
+    /// profession skills, under theirs (design doc 2.2).
+    pub const fn is_combat(self) -> bool {
+        matches!(self, Self::Fighting)
+    }
 
     /// Position in [`SkillKind::ALL`].
     pub const fn index(self) -> usize {
@@ -150,6 +178,12 @@ impl SkillKind {
             Self::Mining => "mining",
             Self::Foraging => "foraging",
             Self::Fighting => "fighting",
+            Self::Hunting => "hunting",
+            Self::Metallurgy => "metallurgy",
+            Self::Weaving => "weaving",
+            Self::Masonry => "masonry",
+            Self::Alchemy => "alchemy",
+            Self::Runeforging => "runeforging",
         }
     }
 }

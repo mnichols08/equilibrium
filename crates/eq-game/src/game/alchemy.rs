@@ -41,6 +41,7 @@ impl Game {
         outcomes.push(Outcome::Brewed { brew });
         let units = brew.recipe().iter().map(|&(_, needs)| needs).sum::<u64>();
         character.train_attributes(&ALCHEMY_TRAINS, units * 10, PROFESSION_TIER, outcomes);
+        character.train_craft(crate::types::SkillKind::Alchemy, units * 10, outcomes);
     }
 
     /// The character at `index` drinks or uses a `brew` they carry.
@@ -111,6 +112,7 @@ impl Game {
         outcomes.push(Outcome::Inscribed { gear });
         let units = glyph.recipe().iter().map(|&(_, needs)| needs).sum::<u64>();
         character.train_attributes(&RUNEFORGING_TRAINS, units * 10, PROFESSION_TIER, outcomes);
+        character.train_craft(crate::types::SkillKind::Runeforging, units * 10, outcomes);
         let here = character.place();
         self.kindle(here);
     }

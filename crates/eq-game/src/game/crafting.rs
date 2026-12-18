@@ -46,7 +46,8 @@ impl Game {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::NoFire });
         }
         let character = &mut self.characters[index];
-        let takes = character.refining_takes(takes);
+        let craft = crate::crafting::refined_by(into);
+        let takes = character.craft_takes(craft, character.refining_takes(takes)).max(1);
         if !character.spend(raw, takes) {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::TooLittle { resource: raw, needs: takes } });
         }
@@ -55,6 +56,7 @@ impl Game {
         outcomes.push(Outcome::Refined { used: Lot { resource: raw, amount: takes }, made: Lot { resource: into, amount: gives } });
         // The work teaches what refining it does, as a haul of that size would.
         character.train(into, u32::try_from(takes).unwrap_or(u32::MAX), outcomes);
+        character.train_craft(craft, takes, outcomes);
     }
 
     /// Makes a piece of `gear`.
@@ -80,6 +82,7 @@ impl Game {
         let (main, amount) = gear.recipe()[0];
         let units = amount * 10 * (10 + gear.tier()) / 10;
         character.train(main, u32::try_from(units).unwrap_or(u32::MAX), outcomes);
+        character.train_craft(gear.craft(), units, outcomes);
     }
 
     /// Binds a piece of gear the character at `index` carries to their
