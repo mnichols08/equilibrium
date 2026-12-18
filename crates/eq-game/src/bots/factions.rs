@@ -24,7 +24,7 @@ const DAYS_IN_HAND: u64 = 3;
 
 /// What the faction owes for its markers each day, with `more` besides.
 fn daily(faction: &Faction, more: usize) -> u64 {
-    UPKEEP_PER_CLAIM.1 * (faction.claims.len() + more) as u64
+    faction.upkeep_with(more)
 }
 
 /// Whether the bot `me` may go to `faction`'s keep: it is in their own
@@ -130,7 +130,8 @@ fn charter(game: &Game, bot: &Bot) -> Option<Command> {
     // Nobody opens a charter of their own while they could sign another.
     let open = factions.all().iter().any(|faction| faction.keep == me.place() || can_reach(game, bot, me, faction));
     let at_home = land.founder() == Some(bot.who) && land.hall() == Some(me.place());
-    (free && at_home && !open).then(|| Command::charter(bot.who, &alloc::format!("{}ward", me.name())))
+    let scroll = me.carried(crate::content::CHARTER_SCROLL.0) >= crate::content::CHARTER_SCROLL.1;
+    (free && at_home && !open && scroll).then(|| Command::charter(bot.who, &alloc::format!("{}ward", me.name())))
 }
 
 /// A careful bot at a keep it could reach signs what is there.

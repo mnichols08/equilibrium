@@ -62,11 +62,17 @@ impl Game {
             if !self.house_at(here) {
                 return Err(FactionRefusal::NotAtAHouse);
             }
+            let (resource, amount) = content::CHARTER_SCROLL;
+            if self.characters[index].carried(resource) < amount {
+                return Err(FactionRefusal::NoScroll);
+            }
             let taken = self.factions.all().iter().map(|faction| faction.name.as_str());
             eq_naming::check(raw, &content::LAND_NAME_RULES, taken, &content::BLOCKED_NAMES).map_err(FactionRefusal::Name)
         });
         match checked {
             Ok(name) => {
+                let (resource, amount) = content::CHARTER_SCROLL;
+                self.characters[index].spend(resource, amount);
                 let blood = self.characters[index].bloodline();
                 self.factions.open(name.clone(), here, who, blood, now);
                 self.characters[index].busy_until = now + SIGN_TIME;
@@ -286,8 +292,8 @@ impl Game {
 
     fn pay_upkeep(&mut self, id: FactionId, now: Tick, events: &mut Vec<Event>) {
         let Some(faction) = self.factions.get_mut(id) else { return };
-        let (resource, each) = UPKEEP_PER_CLAIM;
-        let owed = each * faction.claims.len() as u64;
+        let resource = UPKEEP_PER_CLAIM.0;
+        let owed = faction.upkeep();
         if faction.held(resource) < owed {
             return self.dissolve(id, Dissolution::Exhausted, now, events);
         }
@@ -404,6 +410,7 @@ mod tests {
         game.zones[land].hall = Some(keep);
         for n in 0..7 {
             put(&mut game, id(n), keep);
+            game.characters[n as usize].stow(content::CHARTER_SCROLL.0, content::CHARTER_SCROLL.1);
         }
         (game, keep)
     }
@@ -443,8 +450,13 @@ mod tests {
         put(&mut game, id(0), haven);
         assert_eq!(own(&act(&mut game, Command::charter(id(0), "Saltward"), 1), id(0)), refused(FactionRefusal::NotAtAHouse));
         put(&mut game, id(0), keep);
+        let scroll = game.characters[0].carried(content::CHARTER_SCROLL.0);
+        game.characters[0].spend(content::CHARTER_SCROLL.0, scroll);
+        assert_eq!(own(&act(&mut game, Command::charter(id(0), "Saltward"), 1), id(0)), refused(FactionRefusal::NoScroll));
+        game.characters[0].stow(content::CHARTER_SCROLL.0, scroll);
         let opened = act(&mut game, Command::charter(id(0), "Saltward"), 1);
         assert_eq!(own(&opened, id(0)), Some(Outcome::CharterOpened { name: "Saltward".into() }));
+        assert_eq!(game.characters[0].carried(content::CHARTER_SCROLL.0), 0, "the scroll is written");
         assert_eq!(own(&act(&mut game, Command::charter(id(0), "Tidewall"), 20), id(0)), refused(FactionRefusal::Sworn));
         assert_eq!(own(&act(&mut game, Command::sign(id(1), "Tidewall"), 1), id(1)), refused(FactionRefusal::NoSuchCharter));
 

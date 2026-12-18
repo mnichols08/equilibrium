@@ -83,7 +83,25 @@ pub struct Faction {
     pub warded_until: Option<Tick>,
 }
 
+/// What `markers` cost a faction each day.
+pub const fn upkeep_for(markers: u64) -> u64 {
+    let each = crate::content::UPKEEP_PER_CLAIM.1;
+    each * markers + markers * markers.saturating_sub(1) / 2 / crate::content::UPKEEP_SPRAWL
+}
+
 impl Faction {
+    /// What it owes each day for its markers, with `more` markers besides.
+    /// Each marker costs its own, and a sprawling hold costs more again:
+    /// one more for every `UPKEEP_SPRAWL` pairs of markers.
+    pub fn upkeep_with(&self, more: usize) -> u64 {
+        upkeep_for((self.claims.len() + more) as u64)
+    }
+
+    /// What it owes each day for its markers.
+    pub fn upkeep(&self) -> u64 {
+        self.upkeep_with(0)
+    }
+
     /// Whether enough people of enough bloodlines have signed.
     pub fn is_formed(&self) -> bool {
         self.formed_at.is_some()
@@ -157,6 +175,8 @@ pub enum FactionRefusal {
     NotSworn,
     /// The charter has not been signed by enough yet.
     NotFormed,
+    /// They carry nothing to write a Charter Scroll on.
+    NoScroll,
     /// Markers are not set in a haven, a lair or someone's house.
     CannotHoldHere,
     /// A faction holds this ground already.
@@ -431,5 +451,15 @@ mod tests {
         assert!(factions.oathbreaker(someone(0)).is_some());
         factions.forgive(Tick::new(100));
         assert!(factions.oathbreaker(someone(0)).is_none());
+    }
+
+    #[test]
+    fn upkeep_grows_faster_than_the_markers() {
+        assert_eq!(upkeep_for(0), 0);
+        assert_eq!(upkeep_for(1), 1);
+        assert_eq!(upkeep_for(6), 6);
+        assert_eq!(upkeep_for(7), 8);
+        assert_eq!(upkeep_for(15), 20);
+        assert_eq!(upkeep_for(30), 51);
     }
 }
