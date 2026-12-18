@@ -486,6 +486,11 @@ impl Character {
         more
     }
 
+    /// Loses `amount` ectoplasm, or all of it if they hold less.
+    pub(crate) fn lose_ectoplasm(&mut self, amount: u64) {
+        self.ectoplasm = self.ectoplasm.saturating_sub(amount);
+    }
+
     pub(crate) fn scatter_ectoplasm(&mut self, percent: u64) {
         self.ectoplasm -= self.ectoplasm * percent / 100;
     }

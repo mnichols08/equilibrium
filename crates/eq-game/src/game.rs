@@ -1006,7 +1006,9 @@ impl Game {
         let (Some(aggressor), Some(victim)) = (self.character(attacker), self.character(target)) else {
             return Err(Refusal::NotHere);
         };
-        if aggressor.place() != victim.place() || victim.is_spirit() {
+        // In the Paradox State the veil is gone: the living can strike phantoms.
+        let veiled = victim.is_spirit() && (aggressor.is_spirit() || !self.in_paradox());
+        if aggressor.place() != victim.place() || veiled {
             return Err(Refusal::NotHere);
         }
         // In the siege window a keep shelters nobody.
@@ -1306,6 +1308,8 @@ impl Game {
             Action::Beckon => self.beckon(index, now, outcomes),
             Action::Shield(target) => self.shield(index, *target, now, outcomes, events),
             Action::Manifest(target) => self.manifest(index, *target, now, outcomes, events),
+            // In the Paradox State the dead can lay hands on the world.
+            Action::Take if self.in_paradox() => self.take(index, now, outcomes),
             Action::Return => outcomes.push(Outcome::CannotReturn { why: ReturnRefusal::NoWayBack }),
             // There is no giving up and starting again. The way back is the afterlife.
             Action::Relinquish => outcomes.push(Outcome::CannotReturn { why: ReturnRefusal::Unredeemed }),
@@ -1887,6 +1891,9 @@ impl Game {
         }
         let Some(victim) = self.index_of(target) else { return };
         self.characters[index].busy_until = now + ATTACK_TIME;
+        if self.characters[victim].is_spirit() {
+            return self.strike_phantom(index, victim, now, outcomes, events);
+        }
         let unjust = !self.is_fair_game(attacker, target);
 
         let caught_lying = self.characters[victim].is_lying_down();
