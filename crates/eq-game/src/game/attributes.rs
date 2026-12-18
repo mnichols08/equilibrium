@@ -7,6 +7,9 @@
 //! | Finesse | Sure-footed on rough ground: mud slows less, not at all at Finesse 100 |
 //! | Resilience | Shrugs off holds: the Leviathan's whirlpool holds for less, down to nothing at Resilience 100 |
 //! | Willpower | Keeps a clear head: at `CLEAR_HEAD_WILLPOWER` the Overmind's spore haze cannot turn their blows |
+//! | Finesse | Wastes less refining: a quarter less raw goods at Finesse 100 |
+//! | Vigor | Slows the soul's degradation as a spirit: a spirit storm scatters less, half at Vigor 100 |
+//! | Resilience | Shrugs off hostile phantoms: void phantoms take less of a draw, half as much at Resilience 100 |
 //!
 //! | Threshold | Needs | Effect |
 //! | --- | --- | --- |
@@ -74,6 +77,21 @@ impl Character {
         self.eased(Attribute::Resilience, ticks, 100)
     }
 
+    /// How much raw goods refining `takes` of costs them, for their Finesse.
+    pub(crate) fn refining_takes(&self, takes: u64) -> u64 {
+        self.eased(Attribute::Finesse, takes, 25)
+    }
+
+    /// What share of their ectoplasm a storm scattering `percent` takes, for their Vigor.
+    pub(crate) fn storm_scatters(&self, percent: u64) -> u64 {
+        self.eased(Attribute::Vigor, percent, 50)
+    }
+
+    /// How much of `amount` void phantoms prey on, for their Resilience.
+    pub(crate) fn phantom_takes(&self, amount: u64) -> u64 {
+        self.eased(Attribute::Resilience, amount, 50)
+    }
+
     /// Whether spores cannot turn their blows.
     pub(crate) fn clear_headed(&self) -> bool {
         self.attribute(Attribute::Willpower).level() >= CLEAR_HEAD_WILLPOWER
@@ -111,6 +129,17 @@ mod tests {
     use super::Threshold;
     use crate::game::Game;
     use crate::types::Attribute;
+
+    #[test]
+    fn finesse_wastes_less_refining_and_the_body_still_guards_the_spirit() {
+        let mut game = Game::new(1, &["Ash"]);
+        let ash = &mut game.characters[0];
+        assert_eq!((ash.refining_takes(10), ash.storm_scatters(10), ash.phantom_takes(50)), (10, 10, 50));
+        for attribute in [Attribute::Vigor, Attribute::Finesse, Attribute::Resilience] {
+            ash.strengthen(attribute, 100);
+        }
+        assert_eq!((ash.refining_takes(10), ash.storm_scatters(10), ash.phantom_takes(50)), (7, 5, 25));
+    }
 
     #[test]
     fn attributes_ease_the_lands_harms_and_holds() {

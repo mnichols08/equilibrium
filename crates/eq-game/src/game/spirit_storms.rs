@@ -48,7 +48,8 @@ impl Game {
                     continue;
                 }
                 let before = self.characters[index].ectoplasm();
-                self.characters[index].scatter_ectoplasm(SPIRIT_STORM_SCATTERS);
+                let scatters = self.characters[index].storm_scatters(SPIRIT_STORM_SCATTERS);
+                self.characters[index].scatter_ectoplasm(scatters);
                 let lost = before - self.characters[index].ectoplasm();
                 if lost > 0 {
                     events.push(Event::Character { who: id_at(index), outcome: Outcome::StormScattered { lost } });
