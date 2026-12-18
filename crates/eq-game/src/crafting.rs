@@ -59,8 +59,10 @@ impl Gear {
     /// How many uses it has in it when new.
     pub const fn uses(self) -> u32 {
         match self {
-            Self::Pick | Self::Hatchet => 100,
-            Self::Blade | Self::Mail => 80,
+            // A tool lasts a few hours of steady work, and gear for a fight
+            // many fights.
+            Self::Pick | Self::Hatchet => 600,
+            Self::Blade | Self::Mail => 300,
         }
     }
 
