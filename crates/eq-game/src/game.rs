@@ -68,6 +68,7 @@ mod light;
 mod lingering;
 mod tunnels;
 mod kinship;
+mod route_guards;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1948,6 +1949,7 @@ impl Game {
         self.rouse(victim, now, events);
         if unjust {
             self.earn_infamy(index, health == 0, outcomes);
+            self.route_guards_answer(index, outcomes);
         }
         if health == 0 {
             let corruption = if caught_lying { CORRUPTION_PER_SLEEPER_DEATH } else { CORRUPTION_PER_DEATH };
