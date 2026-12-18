@@ -23,7 +23,7 @@ func _initialize() -> void:
 	main._speed.selected = 3
 	for second in 20:
 		main._on_second()
-	for frame in 10:
+	for frame in 90:
 		await process_frame
 	root.get_texture().get_image().save_png(out)
 	quit()

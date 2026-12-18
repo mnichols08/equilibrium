@@ -15,6 +15,20 @@ func _initialize() -> void:
 	check(main.scene.you.place_name == "Tidewatch Camp", "you start at camp")
 	check(main.scene.company.size() == 3, "three bots for company")
 
+	# Walk out of camp on foot, to the place east of it.
+	var world: Node2D = main.map.world
+	var beach := -1
+	for exit in main.scene.exits:
+		if exit.label == "east":
+			beach = int(exit.to)
+	world.walk_to(world._area_of(beach).get_center())
+	for frame in 400:
+		world.step(Vector2.ZERO, 0.05)
+	check(main.scene.you.place_name == "Shingle Beach", "walking into the next place goes there")
+	check(world._area_of(beach).has_point(world.player), "and you are standing in it")
+	main.play("west")
+	check(main.scene.you.place_name == "Tidewatch Camp", "a typed line moves you back")
+	check(world._area_of(int(main.scene.places.filter(func(p): return p.here)[0].id)).has_point(world.player), "and the world puts you there")
 	main.play("east")
 	check(main.scene.you.place_name == "Shingle Beach", "a typed line moves you")
 
