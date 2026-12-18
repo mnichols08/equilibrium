@@ -699,7 +699,35 @@ fn craft_duty(game: &Game, bot: &Bot) -> Option<Command> {
         .into_iter()
         .find(|&raw| refining(raw).is_some_and(|(_, made, _)| made == part))?;
     let (takes, _, _) = refining(raw)?;
-    (me.carried(raw) >= takes).then_some(Command { who: bot.who, action: crate::Action::Refine(raw) })
+    if me.carried(raw) >= takes {
+        return Some(Command { who: bot.who, action: crate::Action::Refine(raw) });
+    }
+    market_duty(game, bot, part, &recipe, raw)
+}
+
+/// The least of a good a bot must carry before it will barter it away.
+const BARTER_SURPLUS: u64 = 30;
+
+/// At the haven, a bot short of `part` for `recipe` barters away whatever
+/// it carries most of that is neither raw nor in the recipe (rare goods,
+/// mostly), for it.
+fn market_duty(game: &Game, bot: &Bot, part: Resource, recipe: &[(Resource, u64)], raw: Resource) -> Option<Command> {
+    let me = game.character(bot.who)?;
+    if me.place() != game.zone_at(me.place()).anchor() {
+        return None;
+    }
+    let market = game.market_at(me.place());
+    // Raw goods are kept for refining; it is what else it carries that goes.
+    let used = |resource: Resource| {
+        resource == raw || crate::crafting::refining(resource).is_some() || recipe.iter().any(|&(needed, _)| needed == resource)
+    };
+    let surplus = Resource::ALL.into_iter().filter(|&resource| !used(resource)).max_by_key(|&resource| me.carried(resource))?;
+    if me.carried(surplus) < BARTER_SURPLUS {
+        return None;
+    }
+    let give = crate::board::Lot { resource: surplus, amount: me.carried(surplus) };
+    market.quote(surplus, give.amount, part).ok()?;
+    Some(Command { who: bot.who, action: crate::Action::Barter { give, want: part } })
 }
 
 fn board_duty(game: &Game, bot: &Bot) -> Option<Command> {

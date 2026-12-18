@@ -54,6 +54,8 @@ pub enum Input {
     Bounty(String, Lot),
     /// Read the Contract Board.
     Board,
+    /// See what the market pays and asks.
+    Market,
     /// How your faction stands.
     Faction,
     /// Your land's history.
@@ -170,6 +172,11 @@ pub fn parse(line: &str) -> Input {
         "tap" | "harness" => Input::Do(Action::Tap),
         "forsake" | "betray" => Input::Do(Action::Forsake),
         "break" | "topple" => Input::Do(Action::Break),
+        "barter" | "sell" | "trade" => match offer_for(rest, words) {
+            Some((give, want)) => Input::Do(Action::Barter { give, want }),
+            None => Input::Unknown("Barter what, for what? Try \"barter 50 ore for iron\".".into()),
+        },
+        "market" | "prices" => Input::Market,
         "post" | "offer" => match offer(rest, words) {
             Some((give, want)) => Input::Do(Action::Post { give, want }),
             None => Input::Unknown("Post what? Try \"post 10 ore for 30 kelp\".".into()),
@@ -239,6 +246,16 @@ fn hire<'a>(first: Option<&str>, mut rest: impl Iterator<Item = &'a str>) -> Opt
 /// The gear called `word`.
 fn gear(word: &str) -> Option<crate::crafting::Gear> {
     crate::crafting::Gear::ALL.into_iter().find(|gear| gear.name() == word)
+}
+
+/// "50 ore for iron": a lot, and the good wanted for it.
+fn offer_for<'a>(amount: Option<&'a str>, mut words: impl Iterator<Item = &'a str>) -> Option<(Lot, Resource)> {
+    let give = lot(amount?, words.next()?)?;
+    if words.next()? != "for" {
+        return None;
+    }
+    let want = lot("1", words.next()?)?.resource;
+    words.next().is_none().then_some((give, want))
 }
 
 fn lot(amount: &str, resource: &str) -> Option<Lot> {

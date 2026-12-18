@@ -123,6 +123,10 @@ pub struct Zone {
     /// When its mountain last erupted, if it ever has.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) erupted_at: Option<Tick>,
+    /// Its market, once anyone has traded there. Until then it stands at
+    /// its usual stock.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) market: Option<crate::market::Market>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -160,6 +164,7 @@ impl Zone {
             communing: Vec::new(),
             blessed_until: None,
             erupted_at: None,
+            market: None,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),

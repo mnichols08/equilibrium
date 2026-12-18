@@ -49,6 +49,7 @@ mod occupancy;
 pub mod era;
 pub mod escort;
 pub mod faction;
+pub mod market;
 pub mod pact;
 pub mod parser;
 pub mod rest;

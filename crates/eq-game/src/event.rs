@@ -529,6 +529,18 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// The market would not barter.
+    CannotBarter {
+        /// Why not.
+        why: crate::market::BarterRefusal,
+    },
+    /// They bartered at the market.
+    Bartered {
+        /// What they sold.
+        gave: Lot,
+        /// What they got for it.
+        got: Lot,
+    },
     /// They refined a batch.
     Refined {
         /// What was used.
@@ -680,6 +692,7 @@ impl Outcome {
         match self {
             Self::CannotHaunt { .. }
             | Self::CannotCraft { .. }
+            | Self::CannotBarter { .. }
             | Self::CannotAscend { .. }
             | Self::CannotFound { .. }
             | Self::CannotBury { .. }
@@ -769,6 +782,7 @@ impl Outcome {
             | Self::Collected { .. }
             | Self::CaveIn { .. }
             | Self::Refined { .. }
+            | Self::Bartered { .. }
             | Self::Crafted { .. }
             | Self::Tuned { .. }
             | Self::GearBroke { .. }
