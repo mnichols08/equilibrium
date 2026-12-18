@@ -57,6 +57,7 @@ mod dying;
 mod hunting;
 mod seventh;
 mod flares;
+mod fauna;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2093,6 +2094,8 @@ impl Game {
         let creature = self.creatures.remove(slot);
         match creature.being {
             // Whatever makes its home in a place comes back to it in time.
+            // Wraiths and the like are passing through, and have no lair.
+            Being { kind: CreatureKind::Lurker | CreatureKind::Sentinel, .. } if creature.gone_at.is_some() => {}
             Being { kind: CreatureKind::Lurker | CreatureKind::Sentinel, .. } => {
                 // While the Void consumes the world, nothing stays down.
                 let rest = if self.era.lairs_never_rest() { Duration::ZERO } else { LURKER_RETURNS };
@@ -2105,6 +2108,8 @@ impl Game {
             Being { kind: CreatureKind::Behemoth, .. } => {}
             // A guardian does not come back while its shard is away.
             Being { kind: CreatureKind::Colossus | CreatureKind::Leviathan | CreatureKind::Overmind, .. } => {}
+            // Grazers come and go with the land's health.
+            Being { kind: CreatureKind::Grazer, .. } => {}
         }
     }
 
@@ -2548,6 +2553,7 @@ impl World for Game {
         self.tend_sieges(now, events);
         self.spirit_storms(now, events);
         self.raise_flares(now, events);
+        self.tend_fauna(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);

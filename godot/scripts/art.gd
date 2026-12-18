@@ -151,6 +151,6 @@ static func person(person: Dictionary) -> Texture2D:
 static func creature(word: String) -> Texture2D:
 	var names := {
 		"lurker": "lurker", "sentinel": "sentinel", "behemoth": "behemoth", "guard": "bodyguard",
-		"colossus": "colossus", "leviathan": "serpent", "overmind": "fungal",
+		"colossus": "colossus", "leviathan": "serpent", "overmind": "fungal", "grazer": "mud_crab",
 	}
 	return sprite("creatures", names.get(word, "shade"))
