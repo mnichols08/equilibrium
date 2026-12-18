@@ -207,4 +207,13 @@ mod tests {
         assert!(again.contains(&Outcome::ReadInscription { land: game.zones[mine].anchor(), vault: false }));
         let _ = Resource::Ore;
     }
+
+    #[test]
+    fn the_land_shows_the_weight_of_its_dead_without_anyone_saying_so() {
+        let mut game = Game::new(1, &["Ash"]);
+        let told = |game: &Game| crate::narrate::place(game, id_at(0), Tick::ZERO);
+        assert!(!told(&game).contains("Too many have died"));
+        game.zones[0].mourn(crate::content::INDICATOR_CORRUPTION);
+        assert!(told(&game).contains("Too many have died"), "{}", told(&game));
+    }
 }
