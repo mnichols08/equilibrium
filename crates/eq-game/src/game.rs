@@ -56,6 +56,7 @@ mod spirit_storms;
 mod dying;
 mod hunting;
 mod seventh;
+mod flares;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2392,7 +2393,11 @@ impl Game {
         } else {
             1
         };
-        let blood = if arrives_living { self.travel_percent(index, from) * self.biome_travel_percent(index, from) / 100 } else { 100 };
+        let blood = if arrives_living {
+            self.travel_percent(index, from) * self.biome_travel_percent(index, from) / 100 * self.flare_travel_percent(index, now) / 100
+        } else {
+            100
+        };
         if arrives_living && self.on_wildfire(from, self.characters[index].bloodline()) {
             self.scorch(from);
         }
@@ -2453,7 +2458,7 @@ impl Game {
             attribute_level: character.attribute(resource.attributes()[0]).level(),
             taint: character.taint(),
         };
-        let rich = self.biome_yield_percent(place, resource);
+        let rich = self.biome_yield_percent(place, resource) * self.flare_yield_percent(index, now) / 100;
         let tooled = self.tool_yield_percent(index, resource, outcomes);
         let paradox = if self.in_paradox() { content::PARADOX_YIELD_PERCENT } else { 100 };
         let paradox = paradox * u64::from(self.library_percent(index)) / 100;
@@ -2542,6 +2547,7 @@ impl World for Game {
         self.tend_relic(now, events);
         self.tend_sieges(now, events);
         self.spirit_storms(now, events);
+        self.raise_flares(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);

@@ -435,6 +435,18 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// How often each biome's second hazard flares.
+pub const FLARE_EVERY: Duration = Duration::minutes(20);
+
+/// How long a flare lasts.
+pub const FLARE_LASTS: Duration = Duration::minutes(5);
+
+/// What a Salt Flats dust storm scours when it rises.
+pub const DUST_HARM: u32 = 5;
+
+/// What the Caverns' gas takes when it rises.
+pub const GAS_HARM: u32 = 10;
+
 /// The corruption of the land a body falls in that sends its soul back of
 /// the Seventh.
 pub const SEVENTH_AT: i64 = 20;

@@ -14,6 +14,9 @@
 //! | Wetlands | Mud: leaving a wild place takes twice as long | The water shows the dead: the living see spirits |
 //! | Salt Flats | Dehydration: no mending | Flat ground: everyone leaves a place a quarter faster |
 //! | Forest | Vines: a sleeper is held and hurt, not mended | Wood and kelp yield a quarter more |
+//!
+//! Each biome also has a second hazard that flares now and then: see
+//! `flares`.
 
 use eq_clock::Tick;
 use eq_world_graph::PlaceId;
