@@ -1,4 +1,7 @@
-## The game in Godot: the map on the left, where you stand on the right.
+## The game in Godot, played like an action RPG: you walk the world with
+## WASD or the mouse, act with a few keys, and see what happens on the
+## map and in your bars. The full journal (every choice, the command line,
+## the whole story) waits behind Tab.
 ##
 ## The rules live in Rust (the eq-godot extension). This script only
 ## passes the player's lines to the game, lets time run as real seconds
@@ -7,6 +10,9 @@ extends Control
 
 const PANEL_WIDTH := 340
 const Art := preload("res://scripts/art.gd")
+const Hud := preload("res://scripts/hud.gd")
+## How often a held key acts again, in seconds.
+const REPEAT := 0.3
 const PARCHMENT := Color("efe6d2")
 const GOLD := Color("e0b44c")
 const LOG_LINES := 200
@@ -44,12 +50,22 @@ var _log: RichTextLabel
 var _line: LineEdit
 var _speed: OptionButton
 var _clock: Timer
+var _panel: PanelContainer
+var hud: Control
+var _context_line := ""
+var _held := 0.0
 
 
 func _ready() -> void:
 	_build_panel()
 	_build_ask()
+	hud = Hud.new()
+	add_child(hud)
+	move_child(hud, _panel.get_index())
+	show_journal(false)
+	hud.visible = false
 	map.place_clicked.connect(_go_to)
+	map.struck.connect(play)
 	_clock = Timer.new()
 	_clock.wait_time = 1.0
 	_clock.timeout.connect(_on_second)
@@ -80,6 +96,7 @@ func _begin(started: EquilibriumGame) -> void:
 		_start.queue_free()
 		_start = null
 	_say(PackedStringArray([game.look()]))
+	hud.visible = not _panel.visible
 	_refresh()
 	_clock.start()
 
@@ -87,8 +104,101 @@ func _begin(started: EquilibriumGame) -> void:
 ## Sends a line, as if typed, and shows what came of it.
 func play(line: String) -> void:
 	_say(PackedStringArray(["> " + line]))
-	_say(game.input(line))
+	_say(game.input(line), true)
 	_refresh()
+
+
+## Opens the journal (every choice, the story so far and the command
+## line) or puts it away, leaving the world and the HUD.
+func show_journal(open: bool) -> void:
+	_panel.visible = open
+	if hud != null:
+		hud.visible = not open
+	if map != null and map.world != null:
+		map.world.set_panel_shift(190.0 if open else 0.0)
+
+
+## What Space does where you stand: fight what is going for you, take
+## what lies here, gather, or mend. A label and a line, or empty.
+func context_action() -> Array:
+	if scene.is_empty():
+		return ["", ""]
+	var you: Dictionary = scene.you
+	var here: Dictionary = {}
+	for place in scene.places:
+		if place.here:
+			here = place
+	if you.afterlife != null:
+		if you.can_gather:
+			return ["Draw ectoplasm", "gather"]
+		if you.can_spar:
+			return ["Fight a shade", "spar"]
+		return ["", ""]
+	for creature in here.get("creatures", []):
+		if creature.aggressive:
+			return ["Fight the " + str(creature.word), "attack " + str(creature.word)]
+	if you.can_take:
+		return ["Take what lies here", "take"]
+	if you.can_gather and here.get("deposit") != null:
+		return ["Gather " + str(here.deposit.resource), "gather"]
+	if you.can_rite:
+		return ["Mend the ground", "rite"]
+	for creature in here.get("creatures", []):
+		return ["Hunt the " + str(creature.word), "attack " + str(creature.word)]
+	return ["", ""]
+
+
+func _input(event: InputEvent) -> void:
+	if game == null or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_TAB:
+			show_journal(not _panel.visible)
+		KEY_ESCAPE:
+			if not _panel.visible:
+				return
+			show_journal(false)
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if game == null or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_ENTER, KEY_KP_ENTER:
+			show_journal(true)
+			_line.grab_focus()
+		KEY_SPACE:
+			_act()
+			_held = 0.0
+		KEY_Q:
+			play("practice")
+		KEY_E:
+			play("eat")
+		KEY_R:
+			play("wake" if scene.get("you", {}).get("asleep", false) else "sleep")
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	# Holding Space keeps at it: the next swing or haul as soon as you can.
+	if game == null or _panel.visible or not Input.is_key_pressed(KEY_SPACE):
+		return
+	_held += delta
+	if _held >= REPEAT:
+		_held = 0.0
+		if not scene.get("you", {}).get("busy", true):
+			_act()
+
+
+func _act() -> void:
+	var context := context_action()
+	if not str(context[1]).is_empty():
+		play(context[1])
 
 
 func _on_second() -> void:
@@ -97,7 +207,7 @@ func _on_second() -> void:
 	var seconds: int = SPEEDS[_speed.selected]
 	if seconds == 0:
 		return
-	_say(game.pass(seconds))
+	_say(game.pass(seconds), true)
 	_refresh()
 
 
@@ -133,7 +243,13 @@ func _refresh() -> void:
 	if you.forgotten != null and not you.forgotten.unborn:
 		_status.text += "\nForgotten: %d of %d memories found" % [int(you.forgotten.memories), int(you.forgotten.needed)]
 	_fill_exits()
-	_fill_choices(JSON.parse_string(game.choices()))
+	var choices: Array = JSON.parse_string(game.choices())
+	_fill_choices(choices)
+	var lines: Array = choices.map(func(choice): return str(choice.line))
+	var context := context_action()
+	_context_line = context[1]
+	var meat: bool = you.pack.any(func(item): return item.name == "meat")
+	hud.show_you(scene, context[0], {"practice": lines.has("practice"), "eat": meat})
 
 
 func _describe_pack(you: Dictionary) -> String:
@@ -214,9 +330,11 @@ func _clear(box: Node) -> void:
 		child.queue_free()
 
 
-func _say(lines: PackedStringArray) -> void:
+func _say(lines: PackedStringArray, news := false) -> void:
 	for line in lines:
 		_log.append_text(line + "\n")
+		if news and hud != null:
+			hud.toast(line)
 	while _log.get_paragraph_count() > LOG_LINES:
 		_log.remove_paragraph(0)
 
@@ -229,6 +347,7 @@ func _on_line_entered(text: String) -> void:
 
 func _build_panel() -> void:
 	var panel := PanelContainer.new()
+	_panel = panel
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
@@ -258,7 +377,7 @@ func _build_panel() -> void:
 	_speed = OptionButton.new()
 	for name in SPEED_NAMES:
 		_speed.add_item(name)
-	_speed.selected = 1
+	_speed.selected = 2
 	_speed.tooltip_text = "How fast the world goes on while you stand still"
 	top.add_child(_speed)
 
@@ -308,7 +427,7 @@ func _build_panel() -> void:
 	column.add_child(_log)
 
 	_line = LineEdit.new()
-	_line.placeholder_text = "Type a command (help, gather, north, wait 10m…)"
+	_line.placeholder_text = "Type a command (help, gather, north, wait 10m…). Esc to play."
 	_line.text_submitted.connect(_on_line_entered)
 	column.add_child(_line)
 

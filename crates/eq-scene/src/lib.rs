@@ -103,6 +103,16 @@ pub struct You {
     pub fortitude: u64,
     /// Their Stamina, from 0 to 100.
     pub stamina: u64,
+    /// The most health their body holds.
+    pub max_health: u32,
+    /// Their Essence, and the most they can hold.
+    pub essence: u64,
+    /// The most Essence they can hold.
+    pub essence_capacity: u64,
+    /// Their Resolve, from 0 to 100.
+    pub resolve: u64,
+    /// Whether they are still busy with what they last did.
+    pub busy: bool,
     /// How rested they are, 0 to 100. The rested learn faster.
     pub rested: u32,
     /// Taint, 0 to 100.
@@ -208,6 +218,8 @@ pub struct FoeView {
     pub word: &'static str,
     /// Its health.
     pub health: u32,
+    /// The most health it has.
+    pub max_health: u32,
     /// Whether it goes for anyone it finds.
     pub aggressive: bool,
 }
@@ -349,6 +361,11 @@ impl Scene {
             class: character.class().map(|class| class.name()),
             fortitude: character.fortitude(),
             stamina: character.stamina(),
+            max_health: character.max_health(),
+            essence: character.essence(),
+            essence_capacity: character.essence_capacity(),
+            resolve: character.resolve(),
+            busy: now < character.busy_until(),
             rested: character.rested(),
             taint: character.taint(),
             infamy: character.infamy(),
@@ -409,6 +426,7 @@ fn foe_view(game: &Game, creature: &Creature) -> FoeView {
         name: owner.map_or_else(|| kind.word().to_owned(), |owner| format!("{}'s body", owner.name())),
         word: kind.word(),
         health: creature.health(),
+        max_health: creature.max_health(),
         aggressive: kind.is_aggressive(),
     }
 }
@@ -697,7 +715,7 @@ mod tests {
         let solo = Solo::new(1);
         let scene = scene(&solo);
         let grotto = scene.places.iter().find(|place| place.name == "Deep Grotto").unwrap();
-        let lurker = FoeView { name: "lurker".into(), word: "lurker", health: 60, aggressive: true };
+        let lurker = FoeView { name: "lurker".into(), word: "lurker", health: 60, max_health: 60, aggressive: true };
         assert_eq!(grotto.creatures, [lurker]);
         assert!(scene.places.iter().filter(|place| place.name != "Deep Grotto").all(|place| place.creatures.is_empty()));
     }
