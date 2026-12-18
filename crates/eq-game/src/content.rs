@@ -724,6 +724,21 @@ pub const CARAVAN_EXPOSED_PERCENT: u32 = 125;
 /// light, in percent.
 pub const DARK_TRAVEL_PERCENT: u64 = 150;
 
+/// What shoring a tunnel round a lair takes.
+pub const TUNNEL_COST: &[(Resource, u64)] = &[(Resource::Planks, 20), (Resource::Iron, 10)];
+
+/// How many lairs in a row a tunnel can be dug past.
+pub const TUNNEL_REACH: usize = 3;
+
+/// How long digging a tunnel takes.
+pub const TUNNEL_TIME: Duration = Duration::minutes(30);
+
+/// The Mining it takes to dig a tunnel, for anyone not of the Stone line.
+pub const TUNNEL_MINING: u32 = 30;
+
+/// What the shaken roof does to an outsider who digs a tunnel.
+pub const TUNNEL_HARM: u32 = 20;
+
 /// What the Volcanic Highlands' heat drains from an outsider in the open at every mending.
 pub const HEAT_DRAINS: u64 = 3;
 

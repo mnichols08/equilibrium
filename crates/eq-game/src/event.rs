@@ -713,6 +713,18 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// They dug a tunnel round a lair.
+    Tunnelled {
+        /// Where it comes out.
+        to: PlaceId,
+        /// What the shaken roof took from them.
+        harm: u32,
+    },
+    /// They could not dig a tunnel.
+    CannotTunnel {
+        /// Why not.
+        why: TunnelRefusal,
+    },
     /// The Forest's vines entangled them for standing still.
     Entangled {
         /// The health it took.
@@ -881,6 +893,7 @@ impl Outcome {
             | Self::CannotCraft { .. }
             | Self::CannotBarter { .. }
             | Self::CannotCaravan { .. }
+            | Self::CannotTunnel { .. }
             | Self::CannotAscend { .. }
             | Self::CannotFound { .. }
             | Self::CannotBury { .. }
@@ -1006,6 +1019,7 @@ impl Outcome {
             | Self::SetOut { .. }
             | Self::HeardFighting { .. }
             | Self::Entangled { .. }
+            | Self::Tunnelled { .. }
             | Self::ShadowDuplicate
             | Self::Delivered { .. }
             | Self::ContractExpired { .. }
@@ -1213,4 +1227,25 @@ pub enum CaravanRefusal {
     TooLight,
     /// They are a caravan already.
     AlreadyOnTheRoad,
+}
+
+/// Why someone could not dig a tunnel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TunnelRefusal {
+    /// Tunnels are dug in the caverns, and nowhere else.
+    NotUnderground,
+    /// There is no way of that name here.
+    NoSuchWay,
+    /// That way leads into no lair.
+    NoLair,
+    /// There is no open ground beyond the lair to dig to.
+    NoWayBeyond,
+    /// A tunnel leaves here already.
+    AlreadyTunnelled,
+    /// The dead dig nothing.
+    NoBody,
+    /// They do not know enough of mining.
+    Unskilled,
+    /// They do not carry the shoring.
+    TooLittle,
 }

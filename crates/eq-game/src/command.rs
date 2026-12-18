@@ -112,6 +112,8 @@ pub enum Action {
     WardKeep,
     /// At your land's haven, set out with what you carry as a caravan.
     Caravan,
+    /// Underground, dig round the lair the way leads into.
+    Tunnel(String),
     /// Decipher what is cut in the stone here: a Lore Shard or a Ruin
     /// Inscription.
     Decipher,

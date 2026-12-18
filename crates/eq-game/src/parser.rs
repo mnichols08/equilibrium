@@ -184,6 +184,10 @@ pub fn parse(line: &str) -> Input {
         },
         "market" | "prices" => Input::Market,
         "caravan" => Input::Do(Action::Caravan),
+        "tunnel" | "dig-round" => match rest {
+            Some(label) => Input::Do(Action::Tunnel(label.into())),
+            None => Input::Unknown("Tunnel round which way? Try \"tunnel north\", towards the lair.".into()),
+        },
         "set" | "dominion" | "harmony" | "transcend" => Input::Do(Action::Shard(match verb {
             "set" => crate::shard::ShardPath::Set,
             "dominion" => crate::shard::ShardPath::Dominion,
