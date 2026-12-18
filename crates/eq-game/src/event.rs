@@ -713,6 +713,11 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// The route guards on the Meeting Ground struck them for an unjust blow.
+    RouteGuardsStruck {
+        /// The health it took.
+        harm: u32,
+    },
     /// They locked their house, or opened it again.
     HouseLocked {
         /// Locked or not.
@@ -1038,6 +1043,7 @@ impl Outcome {
             | Self::Entangled { .. }
             | Self::Tunnelled { .. }
             | Self::HouseLocked { .. }
+            | Self::RouteGuardsStruck { .. }
             | Self::Keyed { .. }
             | Self::ShadowDuplicate
             | Self::Delivered { .. }

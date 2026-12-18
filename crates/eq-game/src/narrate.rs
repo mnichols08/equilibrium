@@ -509,6 +509,9 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::RouteGuardsStruck { harm } => format!(
+            "The route guards were watching. They are on you before your blow has landed ({harm} health). The Meeting Ground keeps the peace while the world rebuilds."
+        ),
         Outcome::HouseLocked { locked: true } => {
             "You lock your house. Its roof shelters you, and those you give a key to (\"key bryn\"), and nobody else.".into()
         }

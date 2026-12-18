@@ -732,6 +732,10 @@ pub const DARK_TRAVEL_PERCENT: u64 = 150;
 /// long the lurker stays.
 pub const ECHO_DRAWS_EVERY: Duration = Duration::minutes(10);
 
+/// What the route guards on the Meeting Ground do to whoever strikes
+/// someone who was not fair game there, in the Era of Rebuilding.
+pub const ROUTE_GUARD_HARM: u32 = 25;
+
 /// What shoring a tunnel round a lair takes.
 pub const TUNNEL_COST: &[(Resource, u64)] = &[(Resource::Planks, 20), (Resource::Iron, 10)];
 
