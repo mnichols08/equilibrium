@@ -65,6 +65,7 @@ mod burden;
 mod caravans;
 mod echoes;
 mod light;
+mod lingering;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2672,6 +2673,7 @@ impl World for Game {
         self.expire_contracts(now, events);
         self.tire(now);
         self.mend(now);
+        self.linger(now, events);
         self.end_long_sleeps(now, events);
         self.run_redemption_clocks(now, events);
         self.lose_bodies(now, events);

@@ -713,6 +713,13 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// The Forest's vines entangled them for standing still.
+    Entangled {
+        /// The health it took.
+        harm: u32,
+    },
+    /// A shadow of them stepped out of the Wetlands' mirrors.
+    ShadowDuplicate,
     /// A fight rang through the rock of the caves they are in.
     HeardFighting {
         /// Where.
@@ -998,6 +1005,8 @@ impl Outcome {
             | Self::Critical { .. }
             | Self::SetOut { .. }
             | Self::HeardFighting { .. }
+            | Self::Entangled { .. }
+            | Self::ShadowDuplicate
             | Self::Delivered { .. }
             | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
