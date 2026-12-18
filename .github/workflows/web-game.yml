@@ -47,6 +47,16 @@ jobs:
           cp build/pkg/eq_web.js build/pkg/eq_web_bg.wasm build/web/
           echo "equilibrium $(git rev-parse HEAD)" > build/web/VERSION
           ls -la build/web
+      - name: Keep the build on the godot-web branch
+        if: github.event_name != 'pull_request'
+        run: |
+          cd build/web
+          git init -q -b godot-web
+          git config user.name "Mikey Nichols"
+          git config user.email "33106391+mnichols08@users.noreply.github.com"
+          git add -A
+          git commit -q -m "The web game from $(cat VERSION)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" godot-web
       - name: Play it in a real browser
         run: |
           python3 -m http.server 8090 --directory build/web >/dev/null 2>&1 &
@@ -62,13 +72,3 @@ jobs:
           name: godot-web
           path: build/web
           retention-days: 14
-      - name: Keep the build on the godot-web branch
-        if: github.event_name != 'pull_request'
-        run: |
-          cd build/web
-          git init -q -b godot-web
-          git config user.name "Mikey Nichols"
-          git config user.email "33106391+mnichols08@users.noreply.github.com"
-          git add -A
-          git commit -q -m "The web game from $(cat VERSION)"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" godot-web
