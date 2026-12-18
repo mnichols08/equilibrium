@@ -447,9 +447,14 @@ pub const MARKER_COST: (Resource, u64) = (Resource::Ore, 20);
 /// How long setting a boundary marker takes.
 pub const CLAIM_TIME: Duration = Duration::minutes(1);
 
-/// What each marker costs the vault, every [`UPKEEP_EVERY`]. A vault
-/// that cannot pay for all of them ends the faction.
-pub const UPKEEP_PER_CLAIM: (Resource, u64) = (Resource::Ore, 10);
+/// What each marker costs the vault, every [`UPKEEP_EVERY`]: refined
+/// iron, as the design doc has it (worth 10 ore). A vault that cannot pay
+/// for all of them ends the faction.
+pub const UPKEEP_PER_CLAIM: (Resource, u64) = (Resource::Iron, 1);
+
+/// What a member making gear at their own faction's keep saves on each
+/// part of the recipe (never below one).
+pub const KEEP_CRAFT_SAVES: u64 = 1;
 
 /// How often a faction's vault pays for its markers.
 pub const UPKEEP_EVERY: Duration = Duration::days(1);

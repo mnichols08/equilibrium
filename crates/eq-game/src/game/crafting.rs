@@ -25,7 +25,16 @@ impl Game {
     /// under their own roof.
     fn at_a_fire(&self, index: usize) -> bool {
         let character = &self.characters[index];
-        self.is_sheltered(character) || self.map.place(character.place()).is_some_and(|place| place.safety == Safety::Haven)
+        self.is_sheltered(character)
+            || self.at_own_keep(super::id_at(index))
+            || self.map.place(character.place()).is_some_and(|place| place.safety == Safety::Haven)
+    }
+
+    /// What making `gear` takes the character at `index`: a member at their
+    /// own faction's keep needs less of each part.
+    pub fn recipe_for(&self, who: crate::character::CharacterId, gear: Gear) -> Vec<(Resource, u64)> {
+        let saving = if self.at_own_keep(who) { crate::content::KEEP_CRAFT_SAVES } else { 0 };
+        gear.recipe().iter().map(|&(part, needs)| (part, needs.saturating_sub(saving).max(1))).collect()
     }
 
     /// Refines one batch of `raw`.
@@ -52,14 +61,15 @@ impl Game {
         if !self.at_a_fire(index) {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::NoFire });
         }
+        let recipe = self.recipe_for(super::id_at(index), gear);
         let character = &mut self.characters[index];
         if character.has(gear) {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::AlreadyHave });
         }
-        if let Some(&(resource, needs)) = gear.recipe().iter().find(|(resource, needs)| character.carried(*resource) < *needs) {
+        if let Some(&(resource, needs)) = recipe.iter().find(|(resource, needs)| character.carried(*resource) < *needs) {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::TooLittle { resource, needs } });
         }
-        for &(resource, needs) in gear.recipe() {
+        for &(resource, needs) in &recipe {
             character.spend(resource, needs);
         }
         character.kit.push(Worn { gear, left: gear.uses() });
