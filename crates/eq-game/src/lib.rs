@@ -51,6 +51,7 @@ pub mod escort;
 pub mod faction;
 pub mod market;
 pub mod alchemy;
+pub mod lore;
 pub mod shard;
 pub mod pact;
 pub mod parser;

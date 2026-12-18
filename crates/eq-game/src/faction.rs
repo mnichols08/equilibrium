@@ -74,6 +74,9 @@ pub struct Faction {
     pub claims: Vec<Claim>,
     /// When the vault next pays for the markers.
     pub upkeep_due: Tick,
+    /// The Lore Shards its members have given its library.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub library: Vec<crate::lore::LoreId>,
 }
 
 impl Faction {
@@ -308,6 +311,7 @@ impl Factions {
             vault: [0; Resource::ALL.len()],
             claims: Vec::new(),
             upkeep_due: now,
+            library: Vec::new(),
         });
         id
     }

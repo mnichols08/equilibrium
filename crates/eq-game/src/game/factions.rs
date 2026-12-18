@@ -549,6 +549,22 @@ mod tests {
     }
 
     #[test]
+    fn a_library_holding_a_lands_whole_text_strengthens_its_members_there() {
+        let (mut game, keep) = formed();
+        let land = game.zone_at(keep).anchor();
+        assert_eq!(game.library_percent(0), 100);
+        game.characters[0].journal = (0..crate::lore::SHARDS_PER_TEXT as u8).map(|part| crate::lore::LoreId { land, part }).collect();
+        let given = act(&mut game, Command { who: id(0), action: crate::Action::Donate }, 1);
+        assert_eq!(own(&given, id(0)), Some(Outcome::Donated { shards: crate::lore::SHARDS_PER_TEXT as u32 }));
+        assert_eq!(game.library_percent(0), crate::content::LIBRARY_PERCENT);
+        assert_eq!(game.library_percent(1), crate::content::LIBRARY_PERCENT, "every member");
+        assert_eq!(game.library_percent(OUTSIDER.get() as usize), 100);
+        game.characters[0].busy_until = Tick::ZERO;
+        let again = act(&mut game, Command { who: id(0), action: crate::Action::Donate }, 100);
+        assert_eq!(own(&again, id(0)), Some(Outcome::CannotDecipher { why: crate::lore::LoreRefusal::NothingToGive }));
+    }
+
+    #[test]
     fn members_make_gear_for_less_at_their_own_keep() {
         let (game, keep) = formed();
         let member = (0..6).map(id).find(|&who| game.at_own_keep(who)).expect("a member at the keep");

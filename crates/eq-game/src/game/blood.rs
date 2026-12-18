@@ -50,6 +50,7 @@ impl Game {
         if let Some(index) = striker {
             damage = damage * self.blessing_percent(index, true, now) / 100;
             damage = damage * self.relic_striking_percent(index, now) / 100;
+            damage = damage * self.library_percent(index) / 100;
         }
         if let Some(index) = struck {
             damage = damage * self.blessing_percent(index, false, now) / 100;

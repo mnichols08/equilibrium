@@ -135,6 +135,9 @@ pub struct Character {
     /// When they last worked their bloodline's practice.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) practiced_at: Option<Tick>,
+    /// The Lore Shards they have read.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) journal: Vec<crate::lore::LoreId>,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -203,6 +206,7 @@ impl Character {
             kit: Vec::new(),
             brews: Vec::new(),
             practiced_at: None,
+            journal: Vec::new(),
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -362,6 +366,11 @@ impl Character {
     pub const fn max_health(&self) -> u32 {
         // The meter holds a small number.
         self.health.max() as u32
+    }
+
+    /// The Lore Shards they have read, in the order they read them.
+    pub fn journal(&self) -> &[crate::lore::LoreId] {
+        &self.journal
     }
 
     /// What they have brewed and carry.
