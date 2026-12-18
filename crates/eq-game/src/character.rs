@@ -737,6 +737,13 @@ impl Character {
         self.health.set(i64::from(health));
     }
 
+    /// Raises a skill to at least `level`, for tests.
+    #[cfg(test)]
+    pub(crate) fn improve(&mut self, skill: SkillKind, level: u32) {
+        let known = &mut self.skills[skill.index()];
+        *known = known.at_least(level);
+    }
+
     /// Raises an attribute to at least `level`, for tests that need
     /// someone strong without weeks of work.
     #[cfg(test)]

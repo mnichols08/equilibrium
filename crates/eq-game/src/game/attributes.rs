@@ -94,7 +94,8 @@ impl Game {
     /// How long a practice rests for the character at `index`, in ticks.
     pub(super) fn practice_rest(&self, index: usize) -> u64 {
         let rest = crate::content::PRACTICE_REST.as_ticks();
-        if self.characters[index].crossed(Threshold::InternalFriction) { rest * 9 / 10 } else { rest }
+        let rest = if self.characters[index].crossed(Threshold::InternalFriction) { rest * 9 / 10 } else { rest };
+        if self.characters[index].class() == Some(crate::classes::Class::Channeler) { rest / 2 } else { rest }
     }
 
     /// How long gathering takes the character at `index`, in ticks.

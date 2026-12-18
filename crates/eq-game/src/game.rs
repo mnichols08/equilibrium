@@ -514,6 +514,12 @@ impl Game {
         }
     }
 
+    /// The character at `index`, to change, for tests in other modules.
+    #[cfg(test)]
+    pub(crate) fn character_mut_for_test(&mut self, index: usize) -> &mut Character {
+        &mut self.characters[index]
+    }
+
     /// What a place is called: what its land's founder named it, or the
     /// name it was found with.
     pub fn place_name(&self, id: PlaceId) -> &str {
@@ -2539,6 +2545,14 @@ impl Game {
         let tooled = self.tool_yield_percent(index, resource, outcomes);
         let paradox = if self.in_paradox() { content::PARADOX_YIELD_PERCENT } else { 100 };
         let paradox = paradox * u64::from(self.library_percent(index)) / 100;
+        // A Delver or a Forager gets more out of their own kind of ground.
+        let trade = match (self.characters[index].class(), resource.skill()) {
+            (Some(crate::classes::Class::Delver), SkillKind::Mining) | (Some(crate::classes::Class::Forager), SkillKind::Foraging) => {
+                u64::from(content::CLASS_PERCENT_UP)
+            }
+            _ => 100,
+        };
+        let paradox = paradox * trade / 100;
         let character = &mut self.characters[index];
         let amount = haul.amount() * rich / 100 * tooled / 100 * paradox / 100;
         character.stow(resource, amount);
