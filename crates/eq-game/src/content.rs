@@ -412,6 +412,19 @@ pub const SIEGE_BLOODLINES: usize = 3;
 /// How long a ram takes to break a keep.
 pub const RAM_BREAK_TIME: Duration = Duration::minutes(3);
 
+/// The Attunement it takes to read the stones of a land not of your blood.
+pub const DECIPHER_ATTUNEMENT: u32 = 20;
+
+/// How long deciphering a stone takes.
+pub const DECIPHER_TIME: Duration = Duration::minutes(2);
+
+/// What a land's hidden vault holds of its rare ground.
+pub const VAULT_HOARD: u64 = 40;
+
+/// How much more a faction's members gather and strike in a land whose
+/// whole text their library holds, in percent.
+pub const LIBRARY_PERCENT: u32 = 110;
+
 /// What working a bloodline's practice costs, in ectoplasm.
 pub const PRACTICE_COST: u64 = 20;
 

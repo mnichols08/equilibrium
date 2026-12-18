@@ -553,6 +553,30 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// The stone could not be read, or the journal given.
+    CannotDecipher {
+        /// Why.
+        why: crate::lore::LoreRefusal,
+    },
+    /// They read a Lore Shard into their journal.
+    ReadLore {
+        /// Which.
+        id: crate::lore::LoreId,
+        /// How many of that land's text they have read now.
+        read: u8,
+    },
+    /// They read a land's Ruin Inscription.
+    ReadInscription {
+        /// The land's haven.
+        land: PlaceId,
+        /// Whether they found its hidden vault.
+        vault: bool,
+    },
+    /// They gave their faction's library what their journal held.
+    Donated {
+        /// How many shards were new to it.
+        shards: u32,
+    },
     /// Their practice was refused.
     CannotPractice {
         /// Why.
@@ -791,6 +815,7 @@ impl Outcome {
             | Self::CannotShard { .. }
             | Self::CannotBrew { .. }
             | Self::CannotPractice { .. }
+            | Self::CannotDecipher { .. }
             | Self::Busy { .. }
             | Self::NothingToGather { .. }
             | Self::TooSparse { .. }
@@ -878,6 +903,9 @@ impl Outcome {
             | Self::Ordered { .. }
             | Self::Brewed { .. }
             | Self::Practiced { .. }
+            | Self::ReadLore { .. }
+            | Self::ReadInscription { .. }
+            | Self::Donated { .. }
             | Self::UsedBrew { .. }
             | Self::Inscribed { .. }
             | Self::Supplied { .. }

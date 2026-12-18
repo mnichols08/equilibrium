@@ -132,6 +132,9 @@ pub struct Zone {
     /// Until when its shard's harmony renews its deposits every hour.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) harmony_until: Option<Tick>,
+    /// Whether someone has read its Ruin Inscription and found its vault.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) vault_opened: bool,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -171,6 +174,7 @@ impl Zone {
             erupted_at: None,
             market: None,
             harmony_until: None,
+            vault_opened: false,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),

@@ -102,6 +102,11 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// Decipher what is cut in the stone here: a Lore Shard or a Ruin
+    /// Inscription.
+    Decipher,
+    /// At your faction's keep, give its library what your journal holds.
+    Donate,
     /// Work your bloodline's mystical practice.
     Practice,
     /// At a fire, brew something (see `crate::alchemy`).

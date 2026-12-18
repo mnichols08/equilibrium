@@ -397,6 +397,33 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::ReadLore { id, read } => {
+            let biome = game.zone_at(id.land).biome().unwrap_or_default();
+            format!(
+                "You make out the words cut in the stone: \"{}\" It goes into your journal ({read} of {} of this land's text).",
+                crate::lore::text(biome, id.part),
+                crate::lore::SHARDS_PER_TEXT
+            )
+        }
+        Outcome::ReadInscription { land, vault } => {
+            let biome = game.zone_at(*land).biome().unwrap_or_default();
+            let mut told = format!("The Ruin Inscription reads: \"{}\"", crate::lore::inscription(biome));
+            if *vault {
+                told.push_str(" Behind the slab a hidden vault gives way, and what it held lies before you.");
+            }
+            told
+        }
+        Outcome::Donated { shards } => format!("You give the library {shards} shard{} of lore it did not have.", if *shards == 1 { "" } else { "s" }),
+        Outcome::CannotDecipher { why } => match why {
+            crate::lore::LoreRefusal::NothingHere => "There is nothing cut in the stone here.".into(),
+            crate::lore::LoreRefusal::CannotRead => format!(
+                "The marks mean nothing to you. It takes {} Attunement, or the land's own blood.",
+                crate::content::DECIPHER_ATTUNEMENT
+            ),
+            crate::lore::LoreRefusal::AlreadyRead => "You have read all there is here.".into(),
+            crate::lore::LoreRefusal::NothingToGive => "Your journal holds nothing the library lacks.".into(),
+            crate::lore::LoreRefusal::NoLibrary => "A faction's library is at its keep, for those sworn to it.".into(),
+        },
         Outcome::Practiced { blood, touched } => match blood {
             crate::bloodline::Bloodline::Tidal => format!("Water answers you. It runs over {touched} of your own here, and wounds close and taint washes thinner."),
             crate::bloodline::Bloodline::Covenant => "You drive runic anchors into the marker. It will hold out longer against those breaking it.".into(),
@@ -910,6 +937,12 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
             ),
             None => format!("{} lies {}, where the lands meet.", place_name(game, exit.to), exit.label),
         });
+    }
+    if game.lore_at(character.place()).is_some() {
+        lines.push("Words are cut into a standing stone here (\"decipher\" to read them).".into());
+    }
+    if game.inscription_place(game.zone_index_of(character.place())) == Some(character.place()) {
+        lines.push("A slab of old stone stands here, covered in a Ruin Inscription (\"decipher\" to read it).".into());
     }
     if Some(character.place()) == game.meeting_ground() && !game.shards().is_empty() {
         lines.push(monument(game));

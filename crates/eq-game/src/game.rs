@@ -49,6 +49,7 @@ mod sieges;
 mod orders;
 mod alchemy;
 mod practices;
+mod lore;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -830,6 +831,11 @@ impl Game {
 
     /// Which territory `place` is part of. A place that is on no map
     /// counts as the first territory's.
+    /// Which zone `place` is in, as an index into [`Game::zones`].
+    pub fn zone_index_of(&self, place: PlaceId) -> usize {
+        self.zone_index(place)
+    }
+
     fn zone_index(&self, place: PlaceId) -> usize {
         self.zones.iter().position(|zone| zone.contains(place)).unwrap_or(0)
     }
@@ -1173,6 +1179,8 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Decipher => self.decipher(index, now, outcomes),
+            Action::Donate => self.donate(index, now, outcomes),
             Action::Practice => self.practice(index, now, outcomes),
             Action::Brew(brew) => self.brew(index, *brew, now, outcomes),
             Action::UseBrew(brew) => self.use_brew(index, *brew, now, outcomes, events),
@@ -2353,6 +2361,7 @@ impl Game {
         let rich = self.biome_yield_percent(place, resource);
         let tooled = self.tool_yield_percent(index, resource, outcomes);
         let paradox = if self.in_paradox() { content::PARADOX_YIELD_PERCENT } else { 100 };
+        let paradox = paradox * u64::from(self.library_percent(index)) / 100;
         let character = &mut self.characters[index];
         let amount = haul.amount() * rich / 100 * tooled / 100 * paradox / 100;
         character.stow(resource, amount);
