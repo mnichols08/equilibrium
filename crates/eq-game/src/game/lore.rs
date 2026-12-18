@@ -74,7 +74,8 @@ impl Game {
         if !vault_found && new_lore.is_none() && !inscription {
             return outcomes.push(Outcome::CannotDecipher { why: LoreRefusal::AlreadyRead });
         }
-        self.characters[index].busy_until = now + DECIPHER_TIME;
+        let lit = self.is_lit(here);
+        self.characters[index].busy_until = now + if lit { eq_clock::Duration::ticks(DECIPHER_TIME.as_ticks() / 2) } else { DECIPHER_TIME };
         if let Some(id) = new_lore {
             self.characters[index].journal.push(id);
             let read = self.characters[index].journal.iter().filter(|known| known.land == id.land).count();

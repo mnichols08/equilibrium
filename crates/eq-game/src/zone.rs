@@ -138,6 +138,9 @@ pub struct Zone {
     /// When a spirit storm last swept it.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) stormed_at: Option<Tick>,
+    /// How much spell work has lit it (see `game::light`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) light: u64,
     /// When its recent dead died, for the Dying World.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) recent_deaths: Vec<Tick>,
@@ -188,6 +191,7 @@ impl Zone {
             harmony_until: None,
             vault_opened: false,
             stormed_at: None,
+            light: 0,
             recent_deaths: Vec::new(),
             decay_until: None,
             landmarks: Vec::new(),

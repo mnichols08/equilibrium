@@ -897,6 +897,9 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
     if let Some(sign) = indicator(game, character.place()) {
         lines.push(sign.into());
     }
+    if game.is_lit(character.place()) {
+        lines.push("The air shimmers with spent spellwork: old writing shows plainly, and the moss is scorched pale.".into());
+    }
     let zone = game.zone_at(character.place());
     if character.place() == zone.anchor() {
         if let Some(founder) = zone.founder() {
