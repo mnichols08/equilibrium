@@ -553,6 +553,11 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// A spirit storm scattered some of their ectoplasm.
+    StormScattered {
+        /// How much.
+        lost: u64,
+    },
     /// The stone could not be read, or the journal given.
     CannotDecipher {
         /// Why.
@@ -904,6 +909,7 @@ impl Outcome {
             | Self::Brewed { .. }
             | Self::Practiced { .. }
             | Self::ReadLore { .. }
+            | Self::StormScattered { .. }
             | Self::ReadInscription { .. }
             | Self::Donated { .. }
             | Self::UsedBrew { .. }
@@ -989,6 +995,12 @@ pub enum Event {
         anchor: PlaceId,
         /// The places lava now covers.
         places: Vec<PlaceId>,
+    },
+    /// A spirit storm swept a land heavy with its dead. Everyone standing
+    /// in it feels it.
+    SpiritStorm {
+        /// The land's haven.
+        anchor: PlaceId,
     },
     /// The siege window opened or shut. Everyone hears.
     SiegeWindow {

@@ -209,6 +209,10 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             land_name(game, *second),
             place_name(game, *place)
         )),
+        Event::SpiritStorm { .. } => Some(
+            "A spirit storm howls across the land, heavy with its dead. The living feel only a chill; the dead are torn at, and leave shards of themselves behind."
+                .into(),
+        ),
         Event::SiegeWindow { open: true } => Some(
             "The siege window opens. For two hours, keeps can be broken by those of three bloodlines together, and shelter nobody.".into(),
         ),
@@ -397,6 +401,9 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::StormScattered { lost } => {
+            format!("The storm tears {lost} ectoplasm from you. What it scatters hangs in the air for a while, for any of the dead to draw.")
+        }
         Outcome::ReadLore { id, read } => {
             let biome = game.zone_at(id.land).biome().unwrap_or_default();
             format!(
