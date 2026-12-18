@@ -39,6 +39,7 @@ use crate::faction::Factions;
 mod ancestral;
 mod ascension;
 mod behemoth;
+mod convergence;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -64,6 +65,9 @@ const UPKEEP_EVERY: Duration = Duration::seconds(10);
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Game {
     rng: Rng,
+    /// Which founded lands' people have met, by zone, lower first.
+    #[cfg_attr(feature = "serde", serde(default))]
+    met: Vec<(usize, usize)>,
     /// Signs left by the dead, where and until when.
     #[cfg_attr(feature = "serde", serde(default))]
     signs: Vec<(PlaceId, Tick)>,
@@ -133,6 +137,7 @@ impl Game {
         let lairs: Vec<PlaceId> = map.places().filter(|(_, place)| place.lair.is_some()).map(|(id, _)| id).collect();
         let mut game = Self {
             rng: Rng::from_seed(seed),
+            met: Vec::new(),
             signs: Vec::new(),
             seed,
             founders_left: 0,
@@ -950,7 +955,11 @@ impl Game {
             | Event::CreatureAppeared { place, .. }
             | Event::CreatureGone { place, .. } => self.occupants(*place).to_vec(),
             // The whole world feels it.
-            Event::MoodChanged { .. } | Event::EraChanged { .. } | Event::Storm | Event::Behemoth { .. } => {
+            Event::MoodChanged { .. }
+            | Event::EraChanged { .. }
+            | Event::Storm
+            | Event::Behemoth { .. }
+            | Event::Converged { .. } => {
                 self.characters().map(|(id, _)| id).collect()
             }
             // Everyone who belongs to either land hears of it.
@@ -2301,7 +2310,11 @@ impl World for Game {
         let mut outcomes = Vec::new();
         let mut world_events = Vec::new();
         self.act(index, &command.action, now, &mut outcomes, &mut world_events);
+        let moved = outcomes.iter().any(|outcome| matches!(outcome, Outcome::Moved { .. }));
         events.extend(outcomes.into_iter().map(|outcome| Event::Character { who, outcome }));
+        if moved {
+            self.converge(index, now, &mut world_events);
+        }
         events.append(&mut world_events);
     }
 }
