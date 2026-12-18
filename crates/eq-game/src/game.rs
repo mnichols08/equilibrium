@@ -42,6 +42,7 @@ mod behemoth;
 mod crafting;
 mod convergence;
 mod volcanoes;
+mod markets;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -1111,6 +1112,7 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Barter { give, want } => self.barter(index, *give, *want, now, outcomes),
             Action::Craft(gear) => self.craft(index, *gear, now, outcomes),
             Action::Tune(gear) => self.tune(index, *gear, outcomes),
             Action::Ascend => self.ascend(index, now, outcomes, events),
@@ -2304,6 +2306,7 @@ impl World for Game {
         }
         self.report_passages(now, events);
         self.tend_volcanoes(now, events);
+        self.drift_markets(now);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);

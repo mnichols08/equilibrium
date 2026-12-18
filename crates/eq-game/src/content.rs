@@ -873,6 +873,12 @@ pub const CAVE_IN_AFTER_HAULS: u32 = 2;
 /// What a cave-in takes, never the last of anyone's health.
 pub const CAVE_IN_HARM: u32 = 15;
 
+/// How long a barter at the market takes.
+pub const BARTER_TIME: Duration = Duration::seconds(30);
+
+/// How often every market drifts back toward its usual stock.
+pub const MARKET_DRIFT_EVERY: Duration = Duration::hours(1);
+
 /// The corruption at which a volcanic land erupts: five deaths in quick
 /// succession, faster than corruption fades.
 pub const ERUPTION_AT: i64 = 10;

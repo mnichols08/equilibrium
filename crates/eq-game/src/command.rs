@@ -102,6 +102,13 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// At a haven's market, sell `give` for as much of `want` as it pays.
+    Barter {
+        /// What is sold.
+        give: Lot,
+        /// What is bought with it.
+        want: crate::types::Resource,
+    },
     /// At the board, pin up an offer: `give`, for `want`.
     Post {
         /// What is offered. It leaves the pack at once.

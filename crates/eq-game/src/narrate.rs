@@ -342,6 +342,10 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::Bartered { gave, got } => {
+            format!("You sell {} at the market and get {} for it.", lot(*gave), lot(*got))
+        }
+        Outcome::CannotBarter { why } => cannot_barter(*why).into(),
         Outcome::Refined { used, made } => {
             format!("You work {} {} into {} {}.", used.amount, used.resource.name(), made.amount, made.resource.name())
         }
@@ -1181,6 +1185,40 @@ pub fn board(game: &Game, viewer: CharacterId) -> String {
 }
 
 /// An amount of something, as "30 kelp".
+fn cannot_barter(why: crate::market::BarterRefusal) -> &'static str {
+    use crate::market::BarterRefusal;
+    match why {
+        BarterRefusal::NoMarket => "There is no market here. Every land's haven has one.",
+        BarterRefusal::DoNotHave => "You do not carry that much.",
+        BarterRefusal::Pointless => "That is no trade at all.",
+        BarterRefusal::NotEnough => "The market would not give you even one for that. Offer more, or want something cheaper here.",
+    }
+}
+
+/// What the market where `viewer` stands pays and asks, good by good.
+pub fn market(game: &Game, viewer: CharacterId) -> String {
+    let Some(character) = game.character(viewer) else { return NOBODY.into() };
+    let zone = game.zone_at(character.place());
+    if character.place() != zone.anchor() {
+        return cannot_barter(crate::market::BarterRefusal::NoMarket).into();
+    }
+    let market = game.market_at(character.place());
+    let mut lines = alloc::vec![String::from("The market (what the next one is worth: a common good at home is worth 1. The market keeps a tenth of what it pays):")];
+    for resource in Resource::ALL {
+        let worth = market.price(resource);
+        let note = if market.yields(resource) { ", of this land" } else { "" };
+        lines.push(format!(
+            "  {}: {}.{:02} ({} here{note})",
+            resource.name(),
+            worth / 100,
+            worth % 100,
+            market.stock(resource)
+        ));
+    }
+    lines.push("\"barter 50 ore for iron\" sells a lot for as much of another good as it pays.".into());
+    lines.join("\n")
+}
+
 fn lot(lot: Lot) -> String {
     format!("{} {}", lot.amount, lot.resource.name())
 }

@@ -180,6 +180,7 @@ const VIEWS: &[(&str, &str)] = &[
     ("inspect", "Inspect"),
     ("stats", "Stats"),
     ("board", "Board"),
+    ("market", "Market"),
     ("faction", "Faction"),
     ("history", "History"),
     ("help", "Help"),
@@ -205,6 +206,8 @@ fn prompts(game: &Game, who: CharacterId, now: Tick, others: &[(CharacterId, Str
     if let Some(resource) = held {
         let have = resource_word(resource);
         let other = resource_word(if resource == Resource::Kelp { Resource::Ore } else { Resource::Kelp });
+        let all = game.character(who).map_or(0, |me| me.carried(resource));
+        ask(Group::Trade, "Barter at the market", "Sell what, for what? (\"market\" shows the prices)", format!("barter {all} {have} for {other}"), format!("barter {all} {have} for iron"));
         ask(Group::Trade, "Post a contract", "What do you offer, and for what?", format!("post 1 {have} for 1 {other}"), format!("post 10 {have} for 10 {other}"));
         ask(Group::Trade, "Hire a guard", "What will you pay, to be seen safely where? (a land, or \"ground\")", format!("hire 1 {have} to ground"), format!("hire 40 {have} to ground"));
         ask(Group::Faction, "Give to the vault", "What will you give the vault?", format!("give 1 {have}"), format!("give 20 {have}"));

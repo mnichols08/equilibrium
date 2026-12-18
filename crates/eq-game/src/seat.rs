@@ -74,6 +74,7 @@ pub fn interpret(game: &Game, who: CharacterId, now: Tick, line: &str) -> Reques
             None => nobody_here(&name),
         },
         Input::Board => say(narrate::board(game, who)),
+        Input::Market => say(narrate::market(game, who)),
         Input::Faction => say(narrate::faction(game, who)),
         Input::History => say(narrate::history(game, who)),
         // A bounty can be on anyone in the world, here or not.
