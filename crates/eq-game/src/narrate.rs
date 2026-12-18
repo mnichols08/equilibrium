@@ -1109,7 +1109,8 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
     lines.push(format!("Wound        {wound}: {costs}"));
     lines.push(format!("Life         {:>3}{began}", character.life()));
     lines.push(format!("Ectoplasm    {:>3}  ({})", character.ectoplasm(), character.spirit_tier().name()));
-    lines.push(format!("Health       {:>3}", character.health()));
+    lines.push(format!("Health       {:>3} of {}", character.health(), character.max_health()));
+    lines.push(format!("Carrying     {} of {}", character.carried_total(), character.capacity()));
     lines.push(format!("Rested       {:>3}", character.rested()));
     let standing = match character.standing() {
         Standing::Clean => "clean",
@@ -1128,6 +1129,12 @@ pub fn pack(game: &Game, viewer: CharacterId) -> String {
     } else {
         format!("You carry: {}.", pile(&carried))
     };
+    if character.is_burdened() {
+        said.push_str(&format!(
+            " It is more than the {} you can carry without strain: every way out of the wild tires you twice over.",
+            character.capacity()
+        ));
+    }
     let gear: Vec<String> =
         character.kit().iter().map(|worn| format!("a {}{} ({} uses left)", if worn.tuned { "soul-bound " } else { "" }, worn.gear.name(), worn.left)).collect();
     if !gear.is_empty() {

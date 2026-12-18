@@ -630,6 +630,29 @@ mod tests {
     }
 
     #[test]
+    fn a_greedy_bot_breaks_a_marker_nobody_is_watching_for_the_ore_in_it() {
+        use crate::bots::{Bots, Plan, Policy};
+        let (mut game, keep) = formed();
+        game.characters[0].stow(Resource::Ore, 100);
+        act(&mut game, Command::give(id(0), Lot { resource: Resource::Ore, amount: 100 }), 2);
+        let (next, _) = neighbour(&game, keep);
+        put(&mut game, id(1), next);
+        act(&mut game, Command::claim(id(1)), 3);
+        put(&mut game, id(1), keep);
+        put(&mut game, OUTSIDER, next);
+        game.characters[OUTSIDER.get() as usize].busy_until = Tick::ZERO;
+
+        let mut session = eq_events::Session::new(game);
+        let mut bots = Bots::new([(OUTSIDER, Plan::camp(Policy::Greedy, &[]))]);
+        let events = bots.run(&mut session, Tick::new(10 + BREAK_TIME.as_ticks() * 2)).unwrap();
+        assert!(
+            events.iter().any(|stamped| matches!(&stamped.value, Event::Character { who: OUTSIDER, outcome: Outcome::BrokeMarker { .. } })),
+            "the greedy bot never broke the marker"
+        );
+        assert!(session.world().factions().holding(next).is_none());
+    }
+
+    #[test]
     fn breaking_a_marker_marks_the_breaker_pays_them_the_ore_and_at_the_keep_ends_the_faction() {
         let (mut game, keep) = formed();
         game.characters[0].stow(Resource::Ore, 100);

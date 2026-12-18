@@ -61,6 +61,7 @@ mod fauna;
 mod fortitude;
 mod stamina;
 mod criticals;
+mod burden;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2368,6 +2369,7 @@ impl Game {
             self.characters[index].mend(points);
             self.tend_fortitude(index);
             self.rest_stamina(index, now);
+            self.characters[index].fit_body();
         }
     }
 

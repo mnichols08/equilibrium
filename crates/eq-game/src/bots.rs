@@ -18,7 +18,7 @@ use crate::content::{CIRCUIT, DEPOSIT_ROUTES, FULL_REST, MIN_WORKABLE_STOCK};
 use crate::{Character, CharacterId, Command, Event, Game, Outcome, Resource, Safety, Standing};
 
 mod factions;
-use factions::{faction_duty, faction_errand};
+use factions::{faction_duty, faction_errand, marker_to_break};
 
 /// A warden with less health than this leaves fighting to others.
 const HEALTH_TO_FIGHT: u32 = 40;
@@ -437,7 +437,10 @@ impl Errand {
             _ if wants_to_hire(game, bot).is_some() => land.anchor(),
             // Worn out: home to sleep, under the land's own roof if it has one.
             _ if worn_out => land.hall().unwrap_or(land.anchor()),
-            _ => keep.or_else(|| rounds.get(turn % rounds.len().max(1)).copied()).unwrap_or(land.anchor()),
+            _ => keep
+                .or_else(|| marker_to_break(game, bot))
+                .or_else(|| rounds.get(turn % rounds.len().max(1)).copied())
+                .unwrap_or(land.anchor()),
         };
         if here == goal {
             return Some(Self::Arrived { stays: camps || rounds.is_empty() });

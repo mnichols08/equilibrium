@@ -15,7 +15,7 @@ use crate::bloodline::Bloodline;
 use crate::character::{CharacterId, Wounded};
 use crate::content::{
     BLEED_LASTS, CINDER_RENEWAL_PERCENT, COVENANT_IN_HOUSE_PERCENT, CRACKS_LAST, EARTHEN_MASS_DIVISOR, FRAGILE_FOCUS_PERCENT,
-    HEAVY_BLOW, LOW_TIDE, MAX_HEALTH, STASIS_AT_HEALTH, TIDAL_HIGH_TIDE_PERCENT, TIDE,
+    HEAVY_BLOW, LOW_TIDE, STASIS_AT_HEALTH, TIDAL_HIGH_TIDE_PERCENT, TIDE,
 };
 use crate::pact::Pact;
 use crate::types::Attribute;
@@ -130,7 +130,7 @@ impl Game {
             })
             .collect();
         for index in allies {
-            let missing = MAX_HEALTH - i64::from(self.characters[index].health());
+            let missing = i64::from(self.characters[index].max_health()) - i64::from(self.characters[index].health());
             self.characters[index].mend(missing * i64::from(CINDER_RENEWAL_PERCENT) / 100);
         }
     }

@@ -161,7 +161,7 @@ pub struct Character {
     pub(crate) wound: Option<(Wounded, Tick)>,
     /// When they came to where they stand.
     pub(crate) arrived_at: Tick,
-    health: Meter,
+    pub(crate) health: Meter,
     death: Option<Death>,
     forgotten: Option<Forgotten>,
     /// What the spirit has practised in the afterlife since it left
@@ -715,6 +715,9 @@ impl Character {
         if !unborn {
             self.attributes[lineage].practice(LINEAGE_XP_PER_LIFE, &ATTRIBUTE_RULES);
         }
+        // The new body is as big as its Vigor, and whole.
+        self.fit_body();
+        self.health.set(self.body_health());
     }
 
     /// What the character is called.

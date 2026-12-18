@@ -30,6 +30,9 @@ impl Game {
         if storming {
             cost *= 2;
         }
+        if character.is_burdened() {
+            cost *= 2;
+        }
         character.stamina = character.stamina.saturating_sub(cost);
     }
 

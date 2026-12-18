@@ -188,6 +188,15 @@ pub const TAINT_FOR_ROBBING: i64 = 50;
 /// The most health a character can have.
 pub const MAX_HEALTH: i64 = 100;
 
+/// Every this much Vigor adds one to the most health a body holds.
+pub const VIGOR_PER_HEALTH: u64 = 5;
+
+/// How much anyone can carry before it is a burden.
+pub const CARRY_BASE: u64 = 200;
+
+/// How much more each point of Vigor lets them carry without strain.
+pub const CARRY_PER_VIGOR: u64 = 4;
+
 /// How long one exchange of blows takes the attacker.
 pub const ATTACK_TIME: Duration = Duration::seconds(3);
 

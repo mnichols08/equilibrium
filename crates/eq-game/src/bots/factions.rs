@@ -192,6 +192,24 @@ fn claim(game: &Game, bot: &Bot) -> Option<Command> {
     (fit && ours && !held && means).then(|| Command::claim(bot.who))
 }
 
+/// Where a greedy bot goes looking for ore: a marker of another faction's
+/// in its own land, not a keep, that nobody of that faction is watching.
+pub(super) fn marker_to_break(game: &Game, bot: &Bot) -> Option<PlaceId> {
+    if bot.plan.policy != Policy::Greedy {
+        return None;
+    }
+    let me = game.character(bot.who)?;
+    let land = game.zone_at(me.home());
+    game.factions().all().iter().filter(|faction| !faction.has(bot.who)).find_map(|faction| {
+        faction.claims.iter().map(|claim| claim.place).find(|&place| {
+            let watched = game.occupants(place).iter().any(|&other| {
+                faction.has(other) && game.character(other).is_some_and(|other| !other.is_spirit() && !other.is_lying_down())
+            });
+            place != faction.keep && land.contains(place) && !watched
+        })
+    })
+}
+
 /// A greedy bot breaks a marker nobody of its faction is standing by,
 /// for the ore in it. A bot whose land is at war with the keep's breaks
 /// it whoever is watching, if it is fit to.
