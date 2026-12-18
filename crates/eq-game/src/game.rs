@@ -1400,7 +1400,7 @@ impl Game {
         let mut amount = character.draw(&mut risen);
         // Void phantoms take half of what is drawn in a haunted land.
         if preyed_on {
-            let taken = amount / 2;
+            let taken = character.phantom_takes(amount / 2);
             character.lose_ectoplasm(taken);
             amount -= taken;
         }

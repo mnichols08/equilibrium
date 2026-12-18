@@ -46,6 +46,7 @@ impl Game {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::NoFire });
         }
         let character = &mut self.characters[index];
+        let takes = character.refining_takes(takes);
         if !character.spend(raw, takes) {
             return outcomes.push(Outcome::CannotCraft { why: CraftRefusal::TooLittle { resource: raw, needs: takes } });
         }
