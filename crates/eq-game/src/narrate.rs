@@ -1082,6 +1082,11 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
         0 => String::new(),
         kept => format!("  (began with {kept}% of the last)"),
     };
+    lines.push(format!(
+        "Fortitude    {}{}",
+        character.fortitude(),
+        if character.is_mad() { " (mad: your hands shake and your aim wanders)" } else { "" }
+    ));
     lines.push(match character.class() {
         Some(class) => format!("Class        {} (earned by how this life is lived)", class.name()),
         None => "Class        none yet: titles come with how a life is lived".into(),

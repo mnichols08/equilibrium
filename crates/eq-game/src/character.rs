@@ -149,6 +149,9 @@ pub struct Character {
     /// stays so in every life.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) seventh: bool,
+    /// Mental Fortitude, from 0 to 100 (see `game::fortitude`).
+    #[cfg_attr(feature = "serde", serde(default = "full_fortitude"))]
+    pub(crate) fortitude: u64,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -221,6 +224,7 @@ impl Character {
             journal: Vec::new(),
             mutation: None,
             seventh: false,
+            fortitude: 100,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -380,6 +384,16 @@ impl Character {
     pub const fn max_health(&self) -> u32 {
         // The meter holds a small number.
         self.health.max() as u32
+    }
+
+    /// Their Mental Fortitude, from 0 to 100.
+    pub const fn fortitude(&self) -> u64 {
+        self.fortitude
+    }
+
+    /// Whether they have lost their wits to a land heavy with its dead.
+    pub const fn is_mad(&self) -> bool {
+        self.fortitude < crate::content::MAD_BELOW
     }
 
     /// Whether the soul is of the Seventh, the void-attuned lineage.
@@ -876,6 +890,12 @@ impl Character {
             }
         }
     }
+}
+
+/// Mental Fortitude for anyone saved before it was kept: whole.
+#[cfg(feature = "serde")]
+const fn full_fortitude() -> u64 {
+    100
 }
 
 #[cfg(test)]
