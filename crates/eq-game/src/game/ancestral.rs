@@ -56,6 +56,8 @@ impl Game {
         let lifted = land.corruption();
         land.cleanse();
         let voices: Vec<_> = core::mem::take(&mut land.communing).into_iter().map(|(voice, _, _)| voice).collect();
+        let haven = self.zones[zone].anchor();
+        self.pay_cleansings(haven, &voices, events);
         for voice in voices {
             let Some(at) = self.index_of(voice) else { continue };
             let paying = &mut self.characters[at];

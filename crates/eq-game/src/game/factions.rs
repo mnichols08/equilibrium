@@ -524,6 +524,31 @@ mod tests {
     }
 
     #[test]
+    fn a_supply_order_pays_whoever_brings_the_goods_to_the_keep_and_fills_the_vault() {
+        let (mut game, keep) = formed();
+        let saltward = game.factions().named("Saltward").unwrap().id;
+        let haven = game.zone_at(keep).anchor();
+        put(&mut game, id(0), haven);
+        game.characters[0].stow(Resource::Ore, 10);
+        let iron = Lot { resource: Resource::Iron, amount: 2 };
+        let ore = Lot { resource: Resource::Ore, amount: 10 };
+        let ordered = act(&mut game, Command { who: id(0), action: crate::Action::Order { want: iron, pay: ore } }, 1);
+        let Some(Outcome::Ordered { id: number, .. }) = own(&ordered, id(0)) else { panic!("ordered") };
+        assert_eq!(game.characters[0].carried(Resource::Ore), 0, "held until delivered");
+        // Not delivered anywhere but the keep, nor by the one who ordered it.
+        game.characters[OUTSIDER.get() as usize].stow(Resource::Iron, 2);
+        put(&mut game, OUTSIDER, haven);
+        let supply = || Command { who: OUTSIDER, action: crate::Action::Supply(number) };
+        assert_eq!(own(&act(&mut game, supply(), 2), OUTSIDER), Some(Outcome::CannotTrade { why: crate::board::TradeRefusal::NotAtKeep }));
+        put(&mut game, OUTSIDER, keep);
+        let done = act(&mut game, supply(), 3);
+        assert_eq!(own(&done, OUTSIDER), Some(Outcome::Supplied { id: number, gave: iron, paid: ore }));
+        assert_eq!(game.factions().get(saltward).unwrap().held(Resource::Iron), 2);
+        assert_eq!(game.characters[OUTSIDER.get() as usize].carried(Resource::Ore), 10);
+        assert!(game.orders().is_empty());
+    }
+
+    #[test]
     fn members_make_gear_for_less_at_their_own_keep() {
         let (game, keep) = formed();
         let member = (0..6).map(id).find(|&who| game.at_own_keep(who)).expect("a member at the keep");

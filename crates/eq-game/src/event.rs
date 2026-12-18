@@ -553,6 +553,36 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// They put up a supply order.
+    Ordered {
+        /// Its number.
+        id: ContractId,
+        /// What it wants.
+        want: Lot,
+        /// What it pays.
+        pay: Lot,
+    },
+    /// They delivered a supply order and were paid.
+    Supplied {
+        /// Its number.
+        id: ContractId,
+        /// What they delivered.
+        gave: Lot,
+        /// What they were paid.
+        paid: Lot,
+    },
+    /// They put up a cleansing contract.
+    CleansingPosted {
+        /// Its number.
+        id: ContractId,
+        /// What it pays.
+        reward: Lot,
+    },
+    /// A cleansing contract paid them their share; it waits at its board.
+    CleansingPaid {
+        /// Their share.
+        reward: Lot,
+    },
     /// The market would not barter.
     CannotBarter {
         /// Why not.
@@ -809,6 +839,10 @@ impl Outcome {
             | Self::CaveIn { .. }
             | Self::Refined { .. }
             | Self::Bartered { .. }
+            | Self::Ordered { .. }
+            | Self::Supplied { .. }
+            | Self::CleansingPosted { .. }
+            | Self::CleansingPaid { .. }
             | Self::Spored { .. }
             | Self::TookShard { .. }
             | Self::Pathed { .. }

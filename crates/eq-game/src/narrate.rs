@@ -397,6 +397,18 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::Ordered { id, want, pay } => {
+            format!("You put up order {}: {} brought to your keep, paying {}. The pay is held until then.", id.get(), lot(*want), lot(*pay))
+        }
+        Outcome::Supplied { id, gave, paid } => {
+            format!("You deliver order {}: {} into the vault, and you are paid {}.", id.get(), lot(*gave), lot(*paid))
+        }
+        Outcome::CleansingPosted { id, reward } => {
+            format!("You put up {} (number {}) for whoever lifts this land's corruption.", lot(*reward), id.get())
+        }
+        Outcome::CleansingPaid { reward } => {
+            format!("For lifting the land's corruption you are owed {}. It waits at the land's board.", lot(*reward))
+        }
         Outcome::Bartered { gave, got } => {
             format!("You sell {} at the market and get {} for it.", lot(*gave), lot(*got))
         }
@@ -1278,6 +1290,34 @@ pub fn board(game: &Game, viewer: CharacterId) -> String {
         lines.push("Escorts wanted:".into());
         lines.extend(wanted);
     }
+    let orders: Vec<String> = game
+        .orders()
+        .iter()
+        .map(|order| {
+            format!(
+                "  {}: {} wanted at {}, paying {} (from {})",
+                order.id.get(),
+                lot(order.want),
+                place_name(game, order.keep),
+                lot(order.pay),
+                name_of(game, order.by)
+            )
+        })
+        .collect();
+    if !orders.is_empty() {
+        lines.push("Supply orders (\"supply <number>\" at the keep):".into());
+        lines.extend(orders);
+    }
+    let cleansing: Vec<String> = game
+        .cleansings()
+        .iter()
+        .filter(|cleansing| cleansing.land == zone.anchor())
+        .map(|cleansing| format!("  {}: {} for lifting this land's corruption, shared by the rite's voices", cleansing.id.get(), lot(cleansing.reward)))
+        .collect();
+    if !cleansing.is_empty() {
+        lines.push("Cleansing wanted:".into());
+        lines.extend(cleansing);
+    }
     let owed = zone.board().owed_to(viewer);
     if owed.iter().any(|&amount| amount > 0) {
         lines.push(format!("Waiting for you to collect: {}.", pile(&owed)));
@@ -1504,6 +1544,10 @@ fn cannot_trade(game: &Game, viewer: CharacterId, why: TradeRefusal) -> String {
         TradeRefusal::NoSuchPlace => "An escort is to another land, by its name or its founder's, or to the Meeting Ground (\"ground\").".into(),
         TradeRefusal::OnYourself => "Nobody puts a price on their own head.".into(),
         TradeRefusal::TooLittle(least) => format!("A price on that head has to be at least {least}. Newcomers cost more than they are worth."),
+        TradeRefusal::NoFaction => "Only someone sworn to a formed faction puts up a supply order: the goods go to its keep.".into(),
+        TradeRefusal::NotRefined => "A supply order is for refined goods: iron, planks or rope.".into(),
+        TradeRefusal::NotAtKeep => "An order is delivered at the keep it is for.".into(),
+        TradeRefusal::NothingToCleanse => "This land carries no corruption to lift.".into(),
     }
 }
 

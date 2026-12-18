@@ -102,6 +102,18 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// At a board, as someone sworn to a formed faction, order refined
+    /// goods brought to its keep, and put up what that pays.
+    Order {
+        /// What is wanted.
+        want: Lot,
+        /// What it pays.
+        pay: Lot,
+    },
+    /// At a keep, deliver the supply order with this number.
+    Supply(ContractId),
+    /// At a land's board, put up a reward for lifting its corruption.
+    Cleansing(Lot),
     /// Take the shard you carry down one of its paths.
     Shard(crate::shard::ShardPath),
     /// At a haven's market, sell `give` for as much of `want` as it pays.

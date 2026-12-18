@@ -82,6 +82,51 @@ pub enum TradeRefusal {
     NoSuchPlace,
     /// A bounty has to pay at least this much, and more on a newcomer.
     TooLittle(u64),
+    /// Only someone sworn to a formed faction puts up a supply order.
+    NoFaction,
+    /// A supply order is for refined goods: iron, planks or rope.
+    NotRefined,
+    /// An order is delivered at the keep it is for.
+    NotAtKeep,
+    /// The land has no corruption to lift.
+    NothingToCleanse,
+}
+
+/// A supply order: refined goods wanted at a faction's keep, and what
+/// delivering them pays.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Order {
+    /// Its number.
+    pub id: ContractId,
+    /// Who put it up.
+    pub by: CharacterId,
+    /// The keep the goods are for.
+    pub keep: eq_world_graph::PlaceId,
+    /// The board it was put up at.
+    pub board: eq_world_graph::PlaceId,
+    /// What is wanted.
+    pub want: Lot,
+    /// What delivering it pays, held until then.
+    pub pay: Lot,
+    /// When it comes down if nobody delivers.
+    pub until: Tick,
+}
+
+/// A reward for lifting a land's corruption.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cleansing {
+    /// Its number.
+    pub id: ContractId,
+    /// Who put it up.
+    pub by: CharacterId,
+    /// The haven of the land to be cleansed.
+    pub land: eq_world_graph::PlaceId,
+    /// What it pays, held until then.
+    pub reward: Lot,
+    /// When it comes down if nobody cleanses the land.
+    pub until: Tick,
 }
 
 /// A price on someone's head. The board holds the reward for whoever
