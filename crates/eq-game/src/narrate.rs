@@ -509,6 +509,7 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::HeardFighting { at } => format!("Blows ring through the rock: someone is fighting at {}.", place_name(game, *at)),
         Outcome::SetOut { load } => format!(
             "You set out as a caravan with {load} goods. Another land's market will pay a quarter more for them, but until you get there anyone may strike you outside a haven."
         ),

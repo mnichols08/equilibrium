@@ -713,6 +713,11 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// A fight rang through the rock of the caves they are in.
+    HeardFighting {
+        /// Where.
+        at: PlaceId,
+    },
     /// They set out from home as a caravan.
     SetOut {
         /// How much they carry.
@@ -992,6 +997,7 @@ impl Outcome {
             | Self::GearBroke { .. }
             | Self::Critical { .. }
             | Self::SetOut { .. }
+            | Self::HeardFighting { .. }
             | Self::Delivered { .. }
             | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
