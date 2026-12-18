@@ -797,6 +797,16 @@ pub enum Event {
     },
     /// A storm tore at everything that can be worked. Everyone feels it.
     Storm,
+    /// Frontier Convergence: living people of two founded lands met for the
+    /// first time. The whole world hears of it.
+    Converged {
+        /// The haven of the land whose person arrived.
+        first: PlaceId,
+        /// The haven of the land whose person was there.
+        second: PlaceId,
+        /// Where they met.
+        place: PlaceId,
+    },
     /// A land's house fell to ruin. Its people hear of it, wherever they are.
     HouseRuined {
         /// The land's haven.

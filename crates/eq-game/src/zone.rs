@@ -56,6 +56,11 @@ pub enum Chronicle {
         /// What killed them.
         by: crate::types::Cause,
     },
+    /// Its people met another land's for the first time.
+    Met {
+        /// The haven of the land its people met.
+        other: PlaceId,
+    },
     /// One of its people faded, unredeemed.
     Faded {
         /// Who.

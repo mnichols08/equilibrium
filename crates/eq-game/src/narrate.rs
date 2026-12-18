@@ -184,6 +184,12 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
         Event::UnknownCharacter { .. } => None,
         Event::EraChanged { to, .. } => Some(era_changed(*to).into()),
         Event::MoodChanged { to, .. } => Some(mood_changed(*to).into()),
+        Event::Converged { first, second, place } => Some(format!(
+            "Frontier Convergence: the people of {} and of {} have met, at {}. The lands are alone no longer.",
+            land_name(game, *first),
+            land_name(game, *second),
+            place_name(game, *place)
+        )),
         Event::Storm => Some("A storm comes through. The sea tears at the shore, and everything that can be worked is the poorer for it.".into()),
         Event::Pact { by, with, dealt } => Some(pact_news(game, *by, *with, *dealt)),
         Event::Faction { name, news, .. } => faction_news(game, name, *news, viewer),
@@ -1212,6 +1218,7 @@ pub fn history(game: &Game, viewer: CharacterId) -> String {
             }
             Chronicle::Died { who, by: Cause::LongSleep } => format!("{} slept too long and did not wake", name_of(game, who)),
             Chronicle::Died { who, by: Cause::Ascension } => format!("{} gave their life to bless the land", name_of(game, who)),
+            Chronicle::Met { other } => format!("its people met the people of {} for the first time", land_name(game, other)),
             Chronicle::Faded { who } => format!("{} faded, and their name is on the shrine", name_of(game, who)),
         };
         lines.push(format!("  {}: {line}", clock(entry.at)));
