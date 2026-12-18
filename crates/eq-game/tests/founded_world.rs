@@ -56,6 +56,8 @@ struct Report {
     gear: (usize, usize),
     /// How many barters were struck at markets, and eruptions.
     bartered: usize,
+    /// How many caravans set out, and how many were delivered.
+    caravans: (usize, usize),
     eruptions: usize,
     /// Supply orders put up and delivered.
     orders: (usize, usize),
@@ -93,6 +95,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
     let mut behemoth_fed = 0;
     let mut gear = (0, 0);
     let (mut bartered, mut eruptions) = (0, 0);
+    let mut caravans = (0, 0);
     let mut orders = (0, 0);
 
     let mut factions = FactionCount::default();
@@ -109,6 +112,8 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
                 Event::Storm => storms += 1,
                 Event::Character { outcome: Outcome::Crafted { .. }, .. } => gear.0 += 1,
                 Event::Character { outcome: Outcome::Bartered { .. }, .. } => bartered += 1,
+                Event::Character { outcome: Outcome::SetOut { .. }, .. } => caravans.0 += 1,
+                Event::Character { outcome: Outcome::Delivered { .. }, .. } => caravans.1 += 1,
                 Event::Erupted { .. } => eruptions += 1,
                 Event::Character { outcome: Outcome::Ordered { .. }, .. } => orders.0 += 1,
                 Event::Character { outcome: Outcome::Supplied { .. }, .. } => orders.1 += 1,
@@ -192,7 +197,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
         }
     }
     news.push(format!("the Behemoth ended {behemoth_fed} lives"));
-    Report { game: session.world().clone(), deaths, storms, bounties, escorts, burials, collapses, died, news, factions, behemoth_fed, gear, bartered, eruptions, orders }
+    Report { game: session.world().clone(), deaths, storms, bounties, escorts, burials, collapses, died, news, factions, behemoth_fed, gear, bartered, caravans, eruptions, orders }
 }
 
 /// What the factions did over the run.
@@ -220,7 +225,7 @@ fn show(report: &Report, cast: Cast) {
     println!("burials {}", report.burials);
     println!("factions {:?}", report.factions);
     println!("gear made {}, worn through {}", report.gear.0, report.gear.1);
-    println!("barters {}, eruptions {}, orders {:?}", report.bartered, report.eruptions, report.orders);
+    println!("barters {}, caravans {:?}, eruptions {}, orders {:?}", report.bartered, report.caravans, report.eruptions, report.orders);
     for faction in report.game.factions().all() {
         let names: Vec<&str> = faction.members.iter().map(|&member| report.game.character(member).unwrap().name()).collect();
         println!(
@@ -288,6 +293,9 @@ fn peace_comes_first_and_parches_the_world() {
     assert!(formed.iter().any(|faction| faction.bloodlines() >= 3 && faction.claims.len() > 1), "{:?}", report.factions);
     // Bots short of a part barter their rare goods for it at the market.
     assert!(report.bartered > 0);
+    // A peaceful founder with business abroad takes its rare goods as a
+    // caravan, and sells them dear at the first market abroad.
+    assert!(report.caravans.1 > 0, "{:?}", report.caravans);
     // A faction short of iron orders it brought, and it is.
     assert!(report.orders.0 > 0 && report.orders.1 > 0, "{:?}", report.orders);
 }
