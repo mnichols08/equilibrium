@@ -147,6 +147,9 @@ pub struct Zone {
     /// Whether its founder has locked its house to all but the keyed.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) locked: bool,
+    /// Whether an Ancestral Rite has unsealed its shrine's vault.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) ancestral_vault_opened: bool,
     /// Who holds a key to its house, by name.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) keys: Vec<String>,
@@ -203,6 +206,7 @@ impl Zone {
             light: 0,
             echo_drew_at: None,
             locked: false,
+            ancestral_vault_opened: false,
             keys: Vec::new(),
             recent_deaths: Vec::new(),
             decay_until: None,

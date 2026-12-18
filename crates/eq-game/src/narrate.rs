@@ -704,6 +704,10 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             "You call on the ancestors. {bloodlines} of the {} bloodlines needed have joined; the rest have five minutes to answer (commune).",
             crate::content::ANCESTRAL_BLOODLINES
         ),
+        Outcome::VaultUnsealed { share } => format!(
+            "The voices of many bloods rise together, and the stone of the shrine gives way: the land's ancestral vault is open. Your share is {}. It takes its price from you: your strength, your rest and half your ectoplasm.",
+            lot(*share)
+        ),
         Outcome::AncestralDone { lifted } => format!(
             "The voices of many bloods rise together, and the land's dead are laid to rest ({lifted} lifted). It takes its price from you: your strength, your rest and half your ectoplasm."
         ),
