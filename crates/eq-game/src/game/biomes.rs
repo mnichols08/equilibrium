@@ -44,8 +44,10 @@ impl Game {
     /// The biome whose hazard `character` is open to where they stand, if
     /// any: they are in the open, in a land not of their blood.
     pub fn hazard_for(&self, character: &Character) -> Option<Biome> {
-        let biome = self.biome_at(character.place())?;
-        (self.in_the_open(character) && Biome::of(character.bloodline()) != biome).then_some(biome)
+        let native = self.biome_at(character.place())?;
+        // In the Paradox State a land's hazard is another biome's.
+        let biome = self.shifted(native);
+        (self.in_the_open(character) && Biome::of(character.bloodline()) != native).then_some(biome)
     }
 
     /// What the biome does to `usual` mending of the character at `index`.

@@ -102,6 +102,8 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// Take the shard you carry down one of its paths.
+    Shard(crate::shard::ShardPath),
     /// At a haven's market, sell `give` for as much of `want` as it pays.
     Barter {
         /// What is sold.

@@ -177,6 +177,12 @@ pub fn parse(line: &str) -> Input {
             None => Input::Unknown("Barter what, for what? Try \"barter 50 ore for iron\".".into()),
         },
         "market" | "prices" => Input::Market,
+        "set" | "dominion" | "harmony" | "transcend" => Input::Do(Action::Shard(match verb {
+            "set" => crate::shard::ShardPath::Set,
+            "dominion" => crate::shard::ShardPath::Dominion,
+            "harmony" => crate::shard::ShardPath::Harmony,
+            _ => crate::shard::ShardPath::Transcend,
+        })),
         "post" | "offer" => match offer(rest, words) {
             Some((give, want)) => Input::Do(Action::Post { give, want }),
             None => Input::Unknown("Post what? Try \"post 10 ore for 30 kelp\".".into()),

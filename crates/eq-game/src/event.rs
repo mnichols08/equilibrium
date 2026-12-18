@@ -88,6 +88,18 @@ pub enum Outcome {
         /// Whom it landed on.
         friend: CharacterId,
     },
+    /// A shard could not be taken down that path.
+    CannotShard {
+        /// Why not.
+        why: crate::shard::ShardRefusal,
+    },
+    /// They took their shard down a path.
+    Pathed {
+        /// Whose biome's shard.
+        biome: crate::biome::Biome,
+        /// Which path.
+        path: crate::shard::ShardPath,
+    },
     /// They took up a shard of the relic.
     TookShard {
         /// Whose biome's.
@@ -712,6 +724,7 @@ impl Outcome {
             | Self::ExitClosed { .. }
             | Self::LavaBars { .. }
             | Self::Walled
+            | Self::CannotShard { .. }
             | Self::Busy { .. }
             | Self::NothingToGather { .. }
             | Self::TooSparse { .. }
@@ -798,6 +811,7 @@ impl Outcome {
             | Self::Bartered { .. }
             | Self::Spored { .. }
             | Self::TookShard { .. }
+            | Self::Pathed { .. }
             | Self::Crafted { .. }
             | Self::Tuned { .. }
             | Self::GearBroke { .. }
@@ -873,6 +887,12 @@ pub enum Event {
         anchor: PlaceId,
         /// The places lava now covers.
         places: Vec<PlaceId>,
+    },
+    /// The relic was made whole and the Paradox State began, or the
+    /// Paradox State passed. Everyone feels it.
+    Revelation {
+        /// Whether it began.
+        began: bool,
     },
     /// Something happened to a shard of the relic. Everyone hears.
     Shard {

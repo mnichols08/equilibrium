@@ -62,7 +62,7 @@ impl Game {
         let Some(place) = rare.or(wild) else { return };
         let id = self.new_creature_id();
         self.creatures.push(Creature::native(biome.guardian(), id, place, now));
-        self.shards.push(Shard { biome, at: ShardAt::Guarded(place) });
+        self.shards.push(Shard { biome, home: place, at: ShardAt::Guarded(place) });
     }
 
     /// How much of a blow at the guardian in `slot`, struck by someone of

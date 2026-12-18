@@ -44,6 +44,7 @@ mod convergence;
 mod volcanoes;
 mod markets;
 mod guardians;
+mod relic;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -125,6 +126,15 @@ pub struct Game {
     /// The relic's shards, one for each founded land.
     #[cfg_attr(feature = "serde", serde(default))]
     shards: Vec<crate::shard::Shard>,
+    /// Who set which shard into the monument.
+    #[cfg_attr(feature = "serde", serde(default))]
+    keepers: Vec<(CharacterId, crate::biome::Biome)>,
+    /// Who holds a shard's Dominion, and until when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    empowered: Vec<(CharacterId, Tick)>,
+    /// Until when the world is in the Paradox State, if it is.
+    #[cfg_attr(feature = "serde", serde(default))]
+    paradox_until: Option<Tick>,
 }
 
 impl Game {
@@ -173,6 +183,9 @@ impl Game {
             relics: Vec::new(),
             lava: Vec::new(),
             shards: Vec::new(),
+            keepers: Vec::new(),
+            empowered: Vec::new(),
+            paradox_until: None,
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -974,6 +987,7 @@ impl Game {
             | Event::EraChanged { .. }
             | Event::Storm
             | Event::Shard { .. }
+            | Event::Revelation { .. }
             | Event::Behemoth { .. }
             | Event::Converged { .. } => {
                 self.characters().map(|(id, _)| id).collect()
@@ -1128,6 +1142,7 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Shard(path) => self.follow_path(index, *path, now, outcomes, events),
             Action::Barter { give, want } => self.barter(index, *give, *want, now, outcomes),
             Action::Craft(gear) => self.craft(index, *gear, now, outcomes),
             Action::Tune(gear) => self.tune(index, *gear, outcomes),
@@ -1784,7 +1799,8 @@ impl Game {
         let who = id_at(index);
         let body = self.characters[index].place();
         let passing = self.passing(who, by, body);
-        let lost_at = now + CORPSE_TIME;
+        let lie = if self.in_paradox() { CORPSE_TIME.as_ticks() * content::PARADOX_CORPSE_TIMES } else { CORPSE_TIME.as_ticks() };
+        let lost_at = now + Duration::ticks(lie);
 
         let character = &mut self.characters[index];
         let innocent = character.is_newcomer() && character.standing() == Standing::Clean;
@@ -2292,8 +2308,9 @@ impl Game {
         };
         let rich = self.biome_yield_percent(place, resource);
         let tooled = self.tool_yield_percent(index, resource, outcomes);
+        let paradox = if self.in_paradox() { content::PARADOX_YIELD_PERCENT } else { 100 };
         let character = &mut self.characters[index];
-        let amount = haul.amount() * rich / 100 * tooled / 100;
+        let amount = haul.amount() * rich / 100 * tooled / 100 * paradox / 100;
         character.stow(resource, amount);
         character.busy_until = now + GATHER_TIME;
 
@@ -2348,13 +2365,18 @@ impl World for Game {
     type Event = Event;
 
     fn tick(&mut self, now: Tick, events: &mut Vec<Event>) {
-        let weather = self.weather(now, events);
+        let mut weather = self.weather(now, events);
+        // In the Paradox State nothing regrows.
+        if self.in_paradox() {
+            weather.growth_percent = 0;
+        }
         for zone in &mut self.zones {
             zone.tick(&mut self.map, now, weather, events);
         }
         self.report_passages(now, events);
         self.tend_volcanoes(now, events);
         self.drift_markets(now);
+        self.tend_relic(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);
