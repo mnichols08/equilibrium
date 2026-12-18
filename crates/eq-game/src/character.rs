@@ -132,6 +132,9 @@ pub struct Character {
     /// What they have brewed and carry.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) brews: Vec<crate::alchemy::Brew>,
+    /// When they last worked their bloodline's practice.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) practiced_at: Option<Tick>,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -199,6 +202,7 @@ impl Character {
             manifested_at: None,
             kit: Vec::new(),
             brews: Vec::new(),
+            practiced_at: None,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -258,6 +262,12 @@ impl Character {
     /// Zero in a first life.
     pub const fn kept(&self) -> u32 {
         self.kept
+    }
+
+    /// Gains `amount` ectoplasm, up to the most anyone holds. For tests.
+    #[cfg(test)]
+    pub(crate) fn gain_ectoplasm(&mut self, amount: u64) {
+        self.ectoplasm = (self.ectoplasm + amount).min(MOST_ECTOPLASM);
     }
 
     /// Draws ectoplasm from the place the spirit is in. Returns how

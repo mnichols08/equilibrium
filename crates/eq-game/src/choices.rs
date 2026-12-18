@@ -150,6 +150,7 @@ const SIMPLE: &[(&str, &str, Group)] = &[
     ("craft hatchet", "Make a hatchet", Group::Work),
     ("craft blade", "Make a blade", Group::Work),
     ("craft mail", "Make mail", Group::Work),
+    ("practice", "Work your bloodline's practice", Group::Work),
     ("brew draught", "Brew a draught", Group::Work),
     ("brew cleanser", "Brew a cleanser", Group::Work),
     ("brew powder", "Brew blasting powder", Group::Work),

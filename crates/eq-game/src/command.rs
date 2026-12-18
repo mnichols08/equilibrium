@@ -102,6 +102,8 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// Work your bloodline's mystical practice.
+    Practice,
     /// At a fire, brew something (see `crate::alchemy`).
     Brew(crate::alchemy::Brew),
     /// Drink or use something brewed.

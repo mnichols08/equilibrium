@@ -48,6 +48,7 @@ mod relic;
 mod sieges;
 mod orders;
 mod alchemy;
+mod practices;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -150,6 +151,12 @@ pub struct Game {
     /// The number of the last order or cleansing put up.
     #[cfg_attr(feature = "serde", serde(default))]
     next_order: u64,
+    /// Lunar mirrors waiting for a blow, and until when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    mirrors: Vec<(CharacterId, Tick)>,
+    /// Who is on a Nomadic traced path, and until when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    traced: Vec<(CharacterId, Tick)>,
 }
 
 impl Game {
@@ -205,6 +212,8 @@ impl Game {
             orders: Vec::new(),
             cleansings: Vec::new(),
             next_order: 0,
+            mirrors: Vec::new(),
+            traced: Vec::new(),
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -1164,6 +1173,7 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Practice => self.practice(index, now, outcomes),
             Action::Brew(brew) => self.brew(index, *brew, now, outcomes),
             Action::UseBrew(brew) => self.use_brew(index, *brew, now, outcomes, events),
             Action::Inscribe(gear) => self.inscribe(index, *gear, now, outcomes),
@@ -1815,6 +1825,12 @@ impl Game {
         for (index, gear) in broke {
             events.push(Event::Character { who: id_at(index), outcome: Outcome::GearBroke { gear } });
         }
+        // A Lunar mirror turns the blow back on whoever struck it.
+        if self.mirror_turns(struck, now) {
+            let turned = damage.min(self.characters[striker].health().saturating_sub(1));
+            self.characters[striker].hurt(turned);
+            return (0, self.characters[struck].health());
+        }
         let health = self.characters[struck].hurt(damage);
         self.after_blow(struck, damage, now);
         (damage, health)
@@ -2272,7 +2288,7 @@ impl Game {
         // So does anyone leaving ground their own faction holds.
         let pace = if !arrives_living {
             character.spirit_tier().pace()
-        } else if self.factions.holds_for(id_at(index), from) {
+        } else if self.factions.holds_for(id_at(index), from) || self.on_traced_path(index, now) {
             2
         } else {
             1

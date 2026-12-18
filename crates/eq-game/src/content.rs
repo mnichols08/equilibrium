@@ -412,6 +412,30 @@ pub const SIEGE_BLOODLINES: usize = 3;
 /// How long a ram takes to break a keep.
 pub const RAM_BREAK_TIME: Duration = Duration::minutes(3);
 
+/// What working a bloodline's practice costs, in ectoplasm.
+pub const PRACTICE_COST: u64 = 20;
+
+/// How long before a practice can be worked again.
+pub const PRACTICE_REST: Duration = Duration::minutes(10);
+
+/// How much taint the Tidal's Fluid Conduit eases.
+pub const CONDUIT_CLEANSES: i64 = 10;
+
+/// How much longer a marker under Forge-Bound Will holds out.
+pub const FORGE_HOLDS: Duration = Duration::minutes(5);
+
+/// How much of a land's corruption an Ash pyre eases.
+pub const PYRE_LIFTS: i64 = 3;
+
+/// What burning the body of someone blameless taints the burner.
+pub const PYRE_TAINT: i64 = 20;
+
+/// How long a Lunar mirror waits for a blow.
+pub const MIRROR_LASTS: Duration = Duration::minutes(1);
+
+/// How long a Nomadic traced path speeds those on it.
+pub const TRACE_LASTS: Duration = Duration::minutes(10);
+
 /// How long the Leviathan's whirlpool holds whoever it strikes.
 pub const WHIRLPOOL_HOLDS: Duration = Duration::seconds(10);
 

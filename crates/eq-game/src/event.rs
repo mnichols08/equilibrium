@@ -553,6 +553,18 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// Their practice was refused.
+    CannotPractice {
+        /// Why.
+        why: crate::bloodline::PracticeRefusal,
+    },
+    /// They worked their bloodline's practice.
+    Practiced {
+        /// Whose practice.
+        blood: crate::bloodline::Bloodline,
+        /// How many it touched.
+        touched: u32,
+    },
     /// Something could not be brewed, used or cut.
     CannotBrew {
         /// Why not.
@@ -778,6 +790,7 @@ impl Outcome {
             | Self::Walled
             | Self::CannotShard { .. }
             | Self::CannotBrew { .. }
+            | Self::CannotPractice { .. }
             | Self::Busy { .. }
             | Self::NothingToGather { .. }
             | Self::TooSparse { .. }
@@ -864,6 +877,7 @@ impl Outcome {
             | Self::Bartered { .. }
             | Self::Ordered { .. }
             | Self::Brewed { .. }
+            | Self::Practiced { .. }
             | Self::UsedBrew { .. }
             | Self::Inscribed { .. }
             | Self::Supplied { .. }
