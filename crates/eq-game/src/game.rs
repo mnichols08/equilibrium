@@ -2588,6 +2588,11 @@ impl Game {
         character.stow(resource, amount);
         // Each land turns up its own common ground alongside.
         let byproduct = self.biome_at(place).and_then(|biome| biome.byproduct(resource));
+        // At low tide the shore's marine life gives up tide-glass, a
+        // high-tier alchemy reagent, with the kelp (design doc 5.1).
+        let low_tide = content::TIDE.is_within(now, content::LOW_TIDE);
+        let shore = self.biome_at(place) == Some(crate::biome::Biome::Shoreline);
+        let byproduct = byproduct.or((shore && low_tide && resource == crate::types::Resource::Kelp).then_some(crate::types::Resource::Tideglass));
         let character = &mut self.characters[index];
         if let Some(found) = byproduct.filter(|_| amount >= content::BYPRODUCT_EVERY) {
             let extra = amount / content::BYPRODUCT_EVERY;
