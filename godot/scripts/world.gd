@@ -248,7 +248,8 @@ func _feed_terrain() -> void:
 		var area: Rect2 = _areas[int(place.id)]
 		areas.append(Vector4(area.position.x, area.position.y, area.size.x, area.size.y))
 		var resource: String = place.deposit.resource if place.deposit != null else ""
-		grounds.append(Art.ground_index(biome, resource, place.name))
+		# After an eruption, lava lies over the place until it cools.
+		grounds.append(float(Art.GROUNDS.find("lava")) if place.get("lava", false) else Art.ground_index(biome, resource, place.name))
 	var trails := PackedVector4Array()
 	var kinds := PackedFloat32Array()
 	for trail in _trails:

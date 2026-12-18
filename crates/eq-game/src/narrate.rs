@@ -177,6 +177,19 @@ spirit with ten waking hours to find three memories of yourself in the
 places of the shoreline, or to be named at camp by the living. Run out
 of time and you fade: a new life begins with almost nothing.";
 
+/// The mountain erupting, as told to someone standing at `here` in its land.
+fn erupted(game: &Game, places: &[PlaceId], here: PlaceId) -> String {
+    let names: Vec<&str> = places.iter().map(|&place| place_name(game, place)).collect();
+    let mut told = format!(
+        "The mountain erupts: too many have died here. The ground shakes, ash falls, and lava pours over {}.",
+        names.join(" and ")
+    );
+    if places.contains(&here) {
+        told.push_str(" It is all around you, and it burns.");
+    }
+    told
+}
+
 /// Shown when a view is asked for a character who is not in the world.
 const NOBODY: &str = "There is nobody by that name here.";
 
@@ -196,6 +209,11 @@ pub fn event(event: &Event, game: &Game, viewer: CharacterId) -> Option<String> 
             land_name(game, *second),
             place_name(game, *place)
         )),
+        Event::Erupted { places, .. } => Some(erupted(game, places, here)),
+        Event::LavaCooled { place } if *place == here => {
+            Some("The lava here has cooled to black rock. Whatever can be worked here lies fresh and untouched.".into())
+        }
+        Event::LavaCooled { .. } => None,
         Event::Storm => Some("A storm comes through. The sea tears at the shore, and everything that can be worked is the poorer for it.".into()),
         Event::Pact { by, with, dealt } => Some(pact_news(game, *by, *with, *dealt)),
         Event::Faction { name, news, .. } => faction_news(game, name, *news, viewer),
@@ -284,6 +302,9 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         Outcome::ExitClosed { label } => {
             let place = game.character(viewer).map_or(game.anchor(), crate::Character::place);
             format!("The way {label} is {}", crossing_at(game, place).2)
+        }
+        Outcome::LavaBars { label } => {
+            format!("Lava fills the way {label}, still moving and far too hot to cross. It will cool in time.")
         }
         Outcome::Infamy { infamy } => {
             format!("That was no fair fight. Word of it will spread (infamy {infamy}).")
@@ -819,6 +840,7 @@ pub fn place(game: &Game, viewer: CharacterId, now: Tick) -> String {
         .iter()
         .map(|exit| match exit.passage {
             Passage::Open => exit.label.clone(),
+            _ if game.is_lava(exit.to, now) => format!("{} (lava)", exit.label),
             _ if game.is_passable(&exit.passage, now) => format!("{} (clear)", exit.label),
             _ => format!("{} (under water)", exit.label),
         })
@@ -1248,6 +1270,7 @@ pub fn history(game: &Game, viewer: CharacterId) -> String {
             }
             Chronicle::Died { who, by: Cause::LongSleep } => format!("{} slept too long and did not wake", name_of(game, who)),
             Chronicle::Died { who, by: Cause::Ascension } => format!("{} gave their life to bless the land", name_of(game, who)),
+            Chronicle::Erupted => "its mountain erupted".into(),
             Chronicle::Met { other } => format!("its people met the people of {} for the first time", land_name(game, other)),
             Chronicle::Faded { who } => format!("{} faded, and their name is on the shrine", name_of(game, who)),
         };

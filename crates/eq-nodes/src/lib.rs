@@ -219,6 +219,15 @@ impl Node {
         self.strain.adjust(-(MAX_STRAIN * i64::from(percent.min(100)) / 100));
     }
 
+    /// Renews the node completely: full, and with no strain at all, as
+    /// fresh ground is.
+    pub fn renew(&mut self) {
+        self.stock = self.config.capacity;
+        self.regrow_progress = 0;
+        let all = self.strain.value();
+        self.strain.adjust(-all);
+    }
+
     fn regrow(&mut self, growth: u32) {
         if self.stock >= self.config.capacity {
             self.regrow_progress = 0;
@@ -407,5 +416,16 @@ mod tests {
         node.tick(u32::MAX);
         node.tick(u32::MAX);
         assert_eq!(node.stock(), 100);
+    }
+
+    #[test]
+    fn renewing_leaves_a_node_full_and_pristine() {
+        let mut node = Node::new(ORE);
+        node.harvest(100);
+        assert_ne!(node.quality(), Quality::Pristine);
+        node.renew();
+        assert_eq!(node.stock(), node.capacity());
+        assert_eq!(node.quality(), Quality::Pristine);
+        assert_eq!(node.wear_percent(), 0);
     }
 }
