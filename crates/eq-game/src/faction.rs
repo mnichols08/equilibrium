@@ -77,6 +77,9 @@ pub struct Faction {
     /// The Lore Shards its members have given its library.
     #[cfg_attr(feature = "serde", serde(default))]
     pub library: Vec<crate::lore::LoreId>,
+    /// Until when a ward glyph cut at its keep makes the keep slow to break.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub warded_until: Option<Tick>,
 }
 
 impl Faction {
@@ -312,6 +315,7 @@ impl Factions {
             claims: Vec::new(),
             upkeep_due: now,
             library: Vec::new(),
+            warded_until: None,
         });
         id
     }

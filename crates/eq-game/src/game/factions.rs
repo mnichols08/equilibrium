@@ -209,7 +209,8 @@ impl Game {
         // A ram carried to a keep makes short work of it, and is spent.
         let at_keep = self.factions.get(id).is_some_and(|faction| faction.keep == here);
         let ram = at_keep && self.characters[index].wear(crate::crafting::Gear::Ram);
-        let done_at = now + if ram { content::RAM_BREAK_TIME } else { BREAK_TIME };
+        let usual = if ram { content::RAM_BREAK_TIME } else { BREAK_TIME };
+        let done_at = now + if at_keep { self.keep_break_time(id, usual, now) } else { usual };
         let Some(faction) = self.factions.get_mut(id) else { return };
         if let Some(claim) = faction.claims.iter_mut().find(|claim| claim.place == here) {
             claim.breaking = Some((who, done_at));
@@ -562,6 +563,20 @@ mod tests {
         game.characters[0].busy_until = Tick::ZERO;
         let again = act(&mut game, Command { who: id(0), action: crate::Action::Donate }, 100);
         assert_eq!(own(&again, id(0)), Some(Outcome::CannotDecipher { why: crate::lore::LoreRefusal::NothingToGive }));
+    }
+
+    #[test]
+    fn a_ward_glyph_cut_at_the_keep_makes_it_twice_as_slow_to_break() {
+        let (mut game, _) = formed();
+        let saltward = game.factions().named("Saltward").unwrap().id;
+        for &(resource, needs) in content::KEEP_WARD_COSTS {
+            game.characters[0].stow(resource, needs);
+        }
+        let warded = act(&mut game, Command { who: id(0), action: crate::Action::WardKeep }, 1);
+        assert!(matches!(own(&warded, id(0)), Some(Outcome::WardedKeep { .. })));
+        assert_eq!(game.keep_break_time(saltward, BREAK_TIME, Tick::new(2)), Duration::ticks(BREAK_TIME.as_ticks() * 2));
+        let later = Tick::new(1) + content::KEEP_WARD_LASTS;
+        assert_eq!(game.keep_break_time(saltward, BREAK_TIME, later), BREAK_TIME);
     }
 
     #[test]

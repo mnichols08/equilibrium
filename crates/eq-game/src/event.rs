@@ -553,6 +553,11 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// They cut a ward glyph at their keep.
+    WardedKeep {
+        /// Until when it holds.
+        until: Tick,
+    },
     /// A spirit storm scattered some of their ectoplasm.
     StormScattered {
         /// How much.
@@ -910,6 +915,7 @@ impl Outcome {
             | Self::Practiced { .. }
             | Self::ReadLore { .. }
             | Self::StormScattered { .. }
+            | Self::WardedKeep { .. }
             | Self::ReadInscription { .. }
             | Self::Donated { .. }
             | Self::UsedBrew { .. }

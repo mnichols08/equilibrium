@@ -409,6 +409,13 @@ pub const SIEGE_WINDOW: Duration = Duration::hours(2);
 /// How many bloodlines must stand together to besiege a keep.
 pub const SIEGE_BLOODLINES: usize = 3;
 
+/// What cutting a ward glyph at a keep takes.
+pub const KEEP_WARD_COSTS: &[(crate::types::Resource, u64)] =
+    &[(crate::types::Resource::Mirrorsand, 3), (crate::types::Resource::Lumincrystal, 2)];
+
+/// How long a keep's ward glyph lasts.
+pub const KEEP_WARD_LASTS: Duration = Duration::days(1);
+
 /// How long a ram takes to break a keep.
 pub const RAM_BREAK_TIME: Duration = Duration::minutes(3);
 
