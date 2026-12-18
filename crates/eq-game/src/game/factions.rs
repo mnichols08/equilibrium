@@ -657,7 +657,7 @@ mod tests {
         game.characters.push(hal);
         game.occupancy.enter(keep, id(besieger as u64));
         // A ram makes short work of it.
-        game.characters[5].kit.push(crate::crafting::Worn { gear: crate::crafting::Gear::Ram, left: 1, tuned: false });
+        game.characters[5].kit.push(crate::crafting::Worn { gear: crate::crafting::Gear::Ram, left: 1, tuned: false, glyph: false });
         game.characters[5].busy_until = Tick::ZERO;
         let at = window + 1;
         let begun = act(&mut game, Command::break_marker(id(5)), at);

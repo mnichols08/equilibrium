@@ -94,6 +94,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
     let mut gear = (0, 0);
     let (mut bartered, mut eruptions) = (0, 0);
     let mut orders = (0, 0);
+
     let mut factions = FactionCount::default();
     let mut collapses = 0;
     let mut died = [0usize; 12];

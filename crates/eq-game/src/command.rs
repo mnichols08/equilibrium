@@ -102,6 +102,12 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// At a fire, brew something (see `crate::alchemy`).
+    Brew(crate::alchemy::Brew),
+    /// Drink or use something brewed.
+    UseBrew(crate::alchemy::Brew),
+    /// At a fire, cut a glyph into a blade or mail.
+    Inscribe(crate::crafting::Gear),
     /// At a board, as someone sworn to a formed faction, order refined
     /// goods brought to its keep, and put up what that pays.
     Order {

@@ -47,6 +47,7 @@ mod guardians;
 mod relic;
 mod sieges;
 mod orders;
+mod alchemy;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -1163,6 +1164,9 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Brew(brew) => self.brew(index, *brew, now, outcomes),
+            Action::UseBrew(brew) => self.use_brew(index, *brew, now, outcomes, events),
+            Action::Inscribe(gear) => self.inscribe(index, *gear, now, outcomes),
             Action::Order { want, pay } => self.order(index, *want, *pay, now, outcomes),
             Action::Supply(id) => self.supply(index, *id, now, outcomes),
             Action::Cleansing(reward) => self.post_cleansing(index, *reward, now, outcomes),
