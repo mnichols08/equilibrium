@@ -11,6 +11,7 @@ extends Control
 const PANEL_WIDTH := 340
 const Art := preload("res://scripts/art.gd")
 const Hud := preload("res://scripts/hud.gd")
+const WebGame := preload("res://scripts/web_game.gd")
 ## How often a held key acts again, in seconds.
 const REPEAT := 0.3
 const PARCHMENT := Color("efe6d2")
@@ -32,7 +33,9 @@ const GROUPS := {
 ## the start screen. Tests use it.
 @export var autostart := ""
 
-var game: EquilibriumGame
+## The rules: the eq-godot extension's EquilibriumGame, or in a web page,
+## the same rules compiled to WebAssembly (`web_game.gd`).
+var game
 var scene: Dictionary = {}
 
 @onready var map: Control = $Map
@@ -70,6 +73,14 @@ func _ready() -> void:
 	_clock.wait_time = 1.0
 	_clock.timeout.connect(_on_second)
 	add_child(_clock)
+	if OS.has_feature("web"):
+		# In a page, the rules are loading beside the game: wait for them. The
+		# page's address can name a world to start in (?autostart=founded).
+		while not WebGame.ready():
+			await get_tree().create_timer(0.1).timeout
+		var asked = JavaScriptBridge.eval("new URLSearchParams(location.search).get('autostart')", true)
+		if asked is String and autostart.is_empty():
+			autostart = asked
 	match autostart:
 		"founded":
 			start_founded("Wren", seed)
@@ -79,18 +90,25 @@ func _ready() -> void:
 			_build_start()
 
 
+## A new game from the rules: `kind` is "founded" or "create".
+static func new_game(kind: String, world_seed: int, other) -> Object:
+	if ClassDB.class_exists("EquilibriumGame"):
+		return ClassDB.class_call_static("EquilibriumGame", kind, world_seed, other)
+	return WebGame.founded(world_seed, other) if kind == "founded" else WebGame.create(world_seed, other)
+
+
 ## The full game: four founded lands, yours the first.
 func start_founded(name: String, world_seed: int) -> void:
-	_begin(EquilibriumGame.founded(world_seed, name))
+	_begin(new_game("founded", world_seed, name))
 	_say(PackedStringArray(["You are the first founder. Name your land, raise your house, grow strong enough to cross the pass, and deal with the other lands on the Meeting Ground."]))
 
 
 ## The Rocky Shoreline, one land, with bots for company.
 func start_shoreline(world_seed: int, company: int) -> void:
-	_begin(EquilibriumGame.create(world_seed, company))
+	_begin(new_game("create", world_seed, company))
 
 
-func _begin(started: EquilibriumGame) -> void:
+func _begin(started: Object) -> void:
 	game = started
 	if _start != null:
 		_start.queue_free()
@@ -99,6 +117,9 @@ func _begin(started: EquilibriumGame) -> void:
 	hud.visible = not _panel.visible
 	_refresh()
 	_clock.start()
+	if OS.has_feature("web"):
+		# For the page's own check (tests/web_play.mjs): the game has begun, and replays.
+		JavaScriptBridge.eval("window.eqPlaying = '%s'" % ("playing" if game.replays_identically() else "broken"), true)
 
 
 ## Sends a line, as if typed, and shows what came of it.
@@ -207,7 +228,7 @@ func _on_second() -> void:
 	var seconds: int = SPEEDS[_speed.selected]
 	if seconds == 0:
 		return
-	_say(game.pass(seconds), true)
+	_say(game.pass_time(seconds) if game is WebGame else game.pass(seconds), true)
 	_refresh()
 
 
@@ -219,7 +240,7 @@ func _go_to(id: int) -> void:
 
 
 func _refresh() -> void:
-	var json := game.scene()
+	var json: String = game.scene()
 	scene = {} if json.is_empty() else JSON.parse_string(json)
 	map.show_scene(scene)
 	if scene.is_empty():

@@ -217,6 +217,7 @@ dependencies = [
 name = "eq-web"
 version = "0.1.0"
 dependencies = [
+ "eq-clock",
  "eq-game",
  "eq-scene",
  "serde_json",

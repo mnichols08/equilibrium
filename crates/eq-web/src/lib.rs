@@ -10,6 +10,8 @@
 //! const scene = JSON.parse(shore.scene());          // what to draw
 //! ```
 
+use eq_clock::Duration;
+use eq_game::choices::choices;
 use eq_game::Solo;
 use wasm_bindgen::prelude::*;
 
@@ -28,6 +30,33 @@ impl Shore {
     #[wasm_bindgen(constructor)]
     pub fn new(seed: u32, bots: u32) -> Self {
         Self { solo: Solo::with_company(u64::from(seed), bots as usize) }
+    }
+
+    /// Starts a world of four founded lands with the player, called
+    /// `name`, as the first founder: the full game, as the Godot client
+    /// plays it.
+    pub fn founded(seed: u32, name: &str) -> Self {
+        Self { solo: Solo::founded(u64::from(seed), name) }
+    }
+
+    /// Lets `seconds` of world time pass with the player idle, and returns
+    /// what they would notice, as a JSON array of strings.
+    pub fn pass(&mut self, seconds: u32) -> String {
+        let lines = self.solo.pass(Duration::ticks(u64::from(seconds)));
+        serde_json::to_string(&lines).expect("lines of text are plain data")
+    }
+
+    /// Everything the player could do now, as JSON: an array of
+    /// `{label, line, ask, group}`.
+    pub fn choices(&self) -> String {
+        serde_json::to_string(&choices(self.solo.game(), Solo::YOU, self.solo.now())).expect("choices are plain data")
+    }
+
+    /// The world's tick: seconds since it began.
+    pub fn now(&self) -> f64 {
+        // A world would have to run for longer than the age of the universe
+        // to lose a second to the cast.
+        self.solo.now().get() as f64
     }
 
     /// Handles one line of input, exactly as the terminal would, and

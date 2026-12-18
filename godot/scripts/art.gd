@@ -13,15 +13,30 @@ static func sprite(sheet: String, name: String) -> Texture2D:
 	var key := sheet + "/" + name
 	if _cache.has(key):
 		return _cache[key]
-	var path := ProjectSettings.globalize_path("res://art/sprites/%s.png" % key)
 	var texture: Texture2D = null
-	if FileAccess.file_exists(path):
-		var image := Image.load_from_file(path)
-		if image != null:
-			image.generate_mipmaps()
-			texture = ImageTexture.create_from_image(image)
+	var image := _image("res://art/sprites/%s.png" % key)
+	if image != null:
+		image.generate_mipmaps()
+		texture = ImageTexture.create_from_image(image)
 	_cache[key] = texture
 	return texture
+
+
+## The picture at `path`: straight from the file where there is one (the
+## project as it stands, even before Godot has imported it), and otherwise
+## as Godot imported it (an exported game, such as the web build).
+static func _image(path: String) -> Image:
+	var file := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(file):
+		return Image.load_from_file(file)
+	if ResourceLoader.exists(path):
+		var texture := load(path) as Texture2D
+		if texture != null:
+			var image := texture.get_image()
+			if image.is_compressed():
+				image.decompress()
+			return image
+	return null
 
 
 ## The ground a place stands on: its biome's, for what it holds.
@@ -52,7 +67,7 @@ static func ground(biome: String, resource: String, place_name: String) -> Textu
 static func ground_atlas() -> Texture2D:
 	var key := "ground atlas"
 	if not _cache.has(key):
-		var image := Image.load_from_file(ProjectSettings.globalize_path("res://art/sheets/ground.jpg"))
+		var image := _image("res://art/sheets/ground.jpg")
 		image.generate_mipmaps()
 		_cache[key] = ImageTexture.create_from_image(image)
 	return _cache[key]
