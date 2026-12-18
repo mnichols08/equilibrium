@@ -183,6 +183,18 @@ pub fn parse(line: &str) -> Input {
             "harmony" => crate::shard::ShardPath::Harmony,
             _ => crate::shard::ShardPath::Transcend,
         })),
+        "order" => match offer(rest, words) {
+            Some((want, pay)) => Input::Do(Action::Order { want, pay }),
+            None => Input::Unknown("Order what, for what? Try \"order 5 iron for 60 ore\": the iron is brought to your keep.".into()),
+        },
+        "supply" | "deliver" => match rest.and_then(|number| number.parse().ok()).map(ContractId::new) {
+            Some(id) => Input::Do(Action::Supply(id)),
+            None => Input::Unknown("Deliver which order? Try \"supply 3\". \"board\" lists them.".into()),
+        },
+        "cleansing" => match rest.zip(words.next()).and_then(|(amount, resource)| lot(amount, resource)) {
+            Some(reward) => Input::Do(Action::Cleansing(reward)),
+            None => Input::Unknown("Put up what, for lifting this land's corruption? Try \"cleansing 50 ore\".".into()),
+        },
         "post" | "offer" => match offer(rest, words) {
             Some((give, want)) => Input::Do(Action::Post { give, want }),
             None => Input::Unknown("Post what? Try \"post 10 ore for 30 kelp\".".into()),

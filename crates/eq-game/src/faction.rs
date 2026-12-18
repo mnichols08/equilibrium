@@ -249,6 +249,11 @@ impl Factions {
         self.all.iter().find(|faction| faction.id == id)
     }
 
+    pub(crate) fn holding_keep_mut(&mut self, keep: eq_world_graph::PlaceId) -> Option<&mut Faction> {
+        let id = self.all().iter().find(|faction| faction.is_formed() && faction.keep == keep)?.id;
+        self.get_mut(id)
+    }
+
     pub(crate) fn get_mut(&mut self, id: FactionId) -> Option<&mut Faction> {
         self.all.iter_mut().find(|faction| faction.id == id)
     }

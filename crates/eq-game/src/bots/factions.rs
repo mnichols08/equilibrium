@@ -60,6 +60,8 @@ pub(super) fn faction_errand(game: &Game, bot: &Bot) -> Option<PlaceId> {
 /// What a bot does about factions where it stands, if anything.
 pub(super) fn faction_duty(game: &Game, bot: &Bot) -> Option<Command> {
     defend(game, bot)
+        .or_else(|| supply(game, bot))
+        .or_else(|| order(game, bot))
         .or_else(|| smelt(game, bot))
         .or_else(|| move_on(game, bot))
         .or_else(|| charter(game, bot))
@@ -67,6 +69,32 @@ pub(super) fn faction_duty(game: &Game, bot: &Bot) -> Option<Command> {
         .or_else(|| give(game, bot))
         .or_else(|| claim(game, bot))
         .or_else(|| break_marker(game, bot))
+}
+
+/// The ore a bot offers for the iron its faction is short of.
+const ORDER_PAYS: crate::Lot = crate::Lot { resource: crate::Resource::Ore, amount: 60 };
+/// The iron it orders.
+const ORDER_WANTS: crate::Lot = crate::Lot { resource: crate::Resource::Iron, amount: 5 };
+
+/// At a keep, a bot carrying what an order there wants delivers it.
+fn supply(game: &Game, bot: &Bot) -> Option<Command> {
+    let me = game.character(bot.who)?;
+    let order = game.orders().iter().find(|order| {
+        order.keep == me.place() && order.by != bot.who && me.carried(order.want.resource) >= order.want.amount
+    })?;
+    Some(Command { who: bot.who, action: crate::Action::Supply(order.id) })
+}
+
+/// At its land's board, a member whose vault is short of iron for its
+/// upkeep orders some brought, if it has the ore to pay and no order up.
+fn order(game: &Game, bot: &Bot) -> Option<Command> {
+    let me = game.character(bot.who)?;
+    let faction = game.factions().of(bot.who).filter(|faction| faction.is_formed())?;
+    let at_board = me.place() == game.zone_at(me.place()).anchor();
+    let short = faction.held(UPKEEP_PER_CLAIM.0) < daily(faction, 0) * DAYS_IN_HAND;
+    let ordered = game.orders().iter().any(|order| order.by == bot.who);
+    (at_board && short && !ordered && me.carried(ORDER_PAYS.resource) >= ORDER_PAYS.amount)
+        .then_some(Command { who: bot.who, action: crate::Action::Order { want: ORDER_WANTS, pay: ORDER_PAYS } })
 }
 
 /// A member fit to fight goes for whoever is breaking its marker here.

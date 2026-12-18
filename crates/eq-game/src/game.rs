@@ -46,6 +46,7 @@ mod markets;
 mod guardians;
 mod relic;
 mod sieges;
+mod orders;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -139,6 +140,15 @@ pub struct Game {
     /// Whether the siege window is open.
     #[cfg_attr(feature = "serde", serde(default))]
     siege_open: bool,
+    /// Every supply order open.
+    #[cfg_attr(feature = "serde", serde(default))]
+    orders: Vec<crate::board::Order>,
+    /// Every cleansing contract open.
+    #[cfg_attr(feature = "serde", serde(default))]
+    cleansings: Vec<crate::board::Cleansing>,
+    /// The number of the last order or cleansing put up.
+    #[cfg_attr(feature = "serde", serde(default))]
+    next_order: u64,
 }
 
 impl Game {
@@ -191,6 +201,9 @@ impl Game {
             empowered: Vec::new(),
             paradox_until: None,
             siege_open: false,
+            orders: Vec::new(),
+            cleansings: Vec::new(),
+            next_order: 0,
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -1150,6 +1163,9 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Order { want, pay } => self.order(index, *want, *pay, now, outcomes),
+            Action::Supply(id) => self.supply(index, *id, now, outcomes),
+            Action::Cleansing(reward) => self.post_cleansing(index, *reward, now, outcomes),
             Action::Shard(path) => self.follow_path(index, *path, now, outcomes, events),
             Action::Barter { give, want } => self.barter(index, *give, *want, now, outcomes),
             Action::Craft(gear) => self.craft(index, *gear, now, outcomes),
@@ -2349,6 +2365,7 @@ impl Game {
                 events.push(Event::Character { who: contract.by, outcome: Outcome::ContractExpired { id: contract.id, give: contract.give, at } });
             }
         }
+        self.expire_orders(now, events);
     }
 
     fn fade_taint(&mut self, now: Tick, events: &mut Vec<Event>) {
