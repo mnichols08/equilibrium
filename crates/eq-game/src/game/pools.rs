@@ -80,7 +80,8 @@ impl Game {
     /// At every mending, Essence comes back and Resolve fades.
     pub(super) fn tend_pools(&mut self, index: usize) {
         let character = &mut self.characters[index];
-        let back = ESSENCE_MENDS + character.level_of(Attribute::Attunement) / ATTUNEMENT_PER_ESSENCE;
+        let elemental = u64::from(character.skill(crate::types::SkillKind::ElementalWeaving).level().min(100)) / 50;
+        let back = ESSENCE_MENDS + character.level_of(Attribute::Attunement) / ATTUNEMENT_PER_ESSENCE + elemental;
         character.restore_essence(back);
         character.resolve = character.resolve.saturating_sub(1);
     }

@@ -7,9 +7,9 @@
 //!
 //! | Class | Needs | Synergy |
 //! | --- | --- | --- |
-//! | Vanguard | Fighting 60, Vigor 50, Resilience 40 | Blows land on them at 90% |
-//! | Stalker | Fighting 50, Finesse 60, Foraging 40 | Their blows land at 110% |
-//! | Channeler | Attunement 60, Lineage 40, Willpower 40 | Their practice rests half as long |
+//! | Vanguard | Heavy Arms 80, Heavy Armor 60, Defense 40 (the doc's) | Blows land on them at 90% |
+//! | Stalker | Finesse Arms 80, Stealth 60, Tracking 40 (the doc's) | Their blows land at 110% |
+//! | Channeler | Essence 80, Elemental 60, Focus 40 (the doc's) | Their practice rests half as long |
 //! | Delver | Mining 60, Vigor 50 | Ore and rare ground yield 10% more |
 //! | Forager | Foraging 60, Finesse 50 | Wood and kelp yield 10% more |
 //!
@@ -60,16 +60,16 @@ impl Class {
     const fn needs(self) -> Needs {
         match self {
             Self::Vanguard => Needs {
-                skills: &[(SkillKind::Fighting, 60)],
-                attributes: &[(Attribute::Vigor, 50), (Attribute::Resilience, 40)],
+                skills: &[(SkillKind::HeavyWeapons, 80), (SkillKind::HeavyArmor, 60), (SkillKind::Defense, 40)],
+                attributes: &[],
             },
             Self::Stalker => Needs {
-                skills: &[(SkillKind::Fighting, 50), (SkillKind::Foraging, 40)],
-                attributes: &[(Attribute::Finesse, 60)],
+                skills: &[(SkillKind::DualFinesse, 80), (SkillKind::Stealth, 60), (SkillKind::Tracking, 40)],
+                attributes: &[],
             },
             Self::Channeler => Needs {
-                skills: &[],
-                attributes: &[(Attribute::Attunement, 60), (Attribute::Lineage, 40), (Attribute::Willpower, 40)],
+                skills: &[(SkillKind::EssenceManipulation, 80), (SkillKind::ElementalWeaving, 60), (SkillKind::AttunementFocus, 40)],
+                attributes: &[],
             },
             Self::Delver => Needs { skills: &[(SkillKind::Mining, 60)], attributes: &[(Attribute::Vigor, 50)] },
             Self::Forager => Needs { skills: &[(SkillKind::Foraging, 60)], attributes: &[(Attribute::Finesse, 50)] },
@@ -107,8 +107,10 @@ mod tests {
         someone.strengthen(Attribute::Vigor, 50);
         someone.improve(SkillKind::Mining, 60);
         assert_eq!(someone.class(), Some(Class::Delver));
-        someone.improve(SkillKind::Fighting, 60);
-        someone.strengthen(Attribute::Resilience, 40);
+        someone.improve(SkillKind::HeavyWeapons, 80);
+        someone.improve(SkillKind::HeavyArmor, 60);
+        assert_eq!(someone.class(), Some(Class::Delver), "not yet: the Vanguard needs Defense too");
+        someone.improve(SkillKind::Defense, 40);
         assert_eq!(someone.class(), Some(Class::Vanguard), "the Vanguard comes first");
     }
 }

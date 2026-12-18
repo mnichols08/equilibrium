@@ -145,11 +145,29 @@ pub enum SkillKind {
     Alchemy,
     /// Cutting glyphs and wards (Runeforging).
     Runeforging,
+    /// Fighting with a blade.
+    HeavyWeapons,
+    /// Taking blows in mail.
+    HeavyArmor,
+    /// Taking blows and living (Shield and Defensive Arts).
+    Defense,
+    /// Fighting quick and light, without a blade (Dual Finesse Weapons).
+    DualFinesse,
+    /// Moving through the wild unseen (Stealth and Movement).
+    Stealth,
+    /// Running beasts down (Trapping and Tracking).
+    Tracking,
+    /// Working a bloodline's practice.
+    EssenceManipulation,
+    /// Drawing on the leylines (Elemental Weaving).
+    ElementalWeaving,
+    /// Reading the old writing and raising one's voice in the rites.
+    AttunementFocus,
 }
 
 impl SkillKind {
     /// Every skill, in display order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 18] = [
         Self::Mining,
         Self::Foraging,
         Self::Fighting,
@@ -159,12 +177,33 @@ impl SkillKind {
         Self::Masonry,
         Self::Alchemy,
         Self::Runeforging,
+        Self::HeavyWeapons,
+        Self::HeavyArmor,
+        Self::Defense,
+        Self::DualFinesse,
+        Self::Stealth,
+        Self::Tracking,
+        Self::EssenceManipulation,
+        Self::ElementalWeaving,
+        Self::AttunementFocus,
     ];
 
     /// Whether it is a combat skill, under the combat cap; the rest are
     /// profession skills, under theirs (design doc 2.2).
     pub const fn is_combat(self) -> bool {
-        matches!(self, Self::Fighting)
+        matches!(
+            self,
+            Self::Fighting
+                | Self::HeavyWeapons
+                | Self::HeavyArmor
+                | Self::Defense
+                | Self::DualFinesse
+                | Self::Stealth
+                | Self::Tracking
+                | Self::EssenceManipulation
+                | Self::ElementalWeaving
+                | Self::AttunementFocus
+        )
     }
 
     /// Position in [`SkillKind::ALL`].
@@ -184,6 +223,15 @@ impl SkillKind {
             Self::Masonry => "masonry",
             Self::Alchemy => "alchemy",
             Self::Runeforging => "runeforging",
+            Self::HeavyWeapons => "heavy arms",
+            Self::HeavyArmor => "heavy armor",
+            Self::Defense => "defense",
+            Self::DualFinesse => "finesse arms",
+            Self::Stealth => "stealth",
+            Self::Tracking => "tracking",
+            Self::EssenceManipulation => "essence",
+            Self::ElementalWeaving => "elemental",
+            Self::AttunementFocus => "focus",
         }
     }
 }

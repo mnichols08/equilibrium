@@ -75,7 +75,10 @@ impl Game {
             return outcomes.push(Outcome::CannotDecipher { why: LoreRefusal::AlreadyRead });
         }
         let lit = self.is_lit(here);
-        self.characters[index].busy_until = now + if lit { eq_clock::Duration::ticks(DECIPHER_TIME.as_ticks() / 2) } else { DECIPHER_TIME };
+        let time = if lit { DECIPHER_TIME.as_ticks() / 2 } else { DECIPHER_TIME.as_ticks() };
+        let time = self.characters[index].skilled_down(crate::types::SkillKind::AttunementFocus, time, 50);
+        self.characters[index].busy_until = now + eq_clock::Duration::ticks(time);
+        self.characters[index].drill(crate::types::SkillKind::AttunementFocus, outcomes);
         if let Some(id) = new_lore {
             self.characters[index].journal.push(id);
             let read = self.characters[index].journal.iter().filter(|known| known.land == id.land).count();
