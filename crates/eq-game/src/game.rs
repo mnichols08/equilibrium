@@ -1430,7 +1430,8 @@ impl Game {
 
     /// A spirit strikes a shade. Shades drift wherever the living do
     /// not work; they do not strike back, and there is always another.
-    /// It is fighting learned from nothing, with nothing at risk.
+    /// It is fighting learned from nothing, with nothing at risk. A spirit
+    /// has no body: it strikes with its Willpower, not its Vigor.
     fn spar(&mut self, index: usize, now: Tick, outcomes: &mut Vec<Outcome>) {
         let character = &self.characters[index];
         if self.map.place(character.place()).is_none_or(|place| place.deposit.is_some()) {
@@ -1440,7 +1441,8 @@ impl Game {
         let roll = self.rng.below(DAMAGE_SPREAD) as u32;
         // A spirit has only what it has practised here to strike with.
         let fighting = character.practised(SkillKind::Fighting).level();
-        let blow = Blow { roll, vigor: 0, fighting, taint: 0, resilience: 0 };
+        let will = character.attribute(crate::types::Attribute::Willpower).level();
+        let blow = Blow { roll, vigor: will, fighting, taint: 0, resilience: 0 };
         let character = &mut self.characters[index];
         character.busy_until = now + ATTACK_TIME;
         let damage = blow.damage() * self.shade_striking_percent(index) / 100;

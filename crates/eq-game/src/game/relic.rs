@@ -163,8 +163,11 @@ impl Game {
         };
         let damage = self.landing(Some(index), None, blow.damage(), now);
         let (damage, _) = self.with_gear(Some(index), None, damage);
+        // A phantom holds itself together by will: Willpower turns aside
+        // part of the blow, half of it at 100.
+        let will = u64::from(self.characters[victim].attribute(crate::types::Attribute::Willpower).level().min(100));
         let held = self.characters[victim].ectoplasm();
-        let scattered = u64::from(damage).min(held);
+        let scattered = (u64::from(damage) * (200 - will) / 200).min(held);
         self.characters[victim].lose_ectoplasm(scattered);
         outcomes.push(Outcome::Struck { target, damage });
         events.push(Event::Character { who: target, outcome: Outcome::StormScattered { lost: scattered } });
@@ -395,5 +398,22 @@ mod tests {
         let mut events = Vec::new();
         game.apply(&Command::take(id_at(1)), Tick::new(20), &mut events);
         assert_eq!(game.characters[1].carried(crate::types::Resource::Ore), 30);
+    }
+
+    #[test]
+    fn a_strong_willed_phantom_loses_less_to_the_same_blow() {
+        let scattered = |will: u32| {
+            let mut game = Game::new(1, &["Ash", "Bryn"]);
+            let mut events = Vec::new();
+            game.fell(1, crate::types::Cause::LongSleep, 0, Tick::new(1), &mut events);
+            game.characters[1].gain_ectoplasm(500);
+            game.characters[1].strengthen(crate::types::Attribute::Willpower, will);
+            game.characters[0].strengthen(crate::types::Attribute::Vigor, 100);
+            let (mut outcomes, mut events) = (Vec::new(), Vec::new());
+            game.strike_phantom(0, 1, Tick::new(10), &mut outcomes, &mut events);
+            500 - game.characters[1].ectoplasm()
+        };
+        let (weak, strong) = (scattered(0), scattered(100));
+        assert!(weak > 0 && strong * 2 <= weak + 1, "{weak} vs {strong}");
     }
 }
