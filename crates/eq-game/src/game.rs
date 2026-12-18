@@ -64,6 +64,7 @@ mod criticals;
 mod burden;
 mod caravans;
 mod echoes;
+mod light;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2649,8 +2650,10 @@ impl World for Game {
             weather.growth_percent = 0;
         }
         let decaying: Vec<bool> = (0..self.zones.len()).map(|zone| self.is_decaying(zone, now)).collect();
-        for (zone, decays) in self.zones.iter_mut().zip(decaying) {
-            // A decaying land regrows nothing.
+        let lit: Vec<u32> = (0..self.zones.len()).map(|zone| self.light_growth_percent(zone)).collect();
+        for ((zone, decays), lit) in self.zones.iter_mut().zip(decaying).zip(lit) {
+            // A decaying land regrows nothing; a lit one, less.
+            let weather = Weather { growth_percent: weather.growth_percent * lit / 100, ..weather };
             let weather = if decays { Weather { growth_percent: 0, ..weather } } else { weather };
             zone.tick(&mut self.map, now, weather, events);
         }
@@ -2663,6 +2666,7 @@ impl World for Game {
         self.spirit_storms(now, events);
         self.raise_flares(now, events);
         self.tend_fauna(now, events);
+        self.fade_light(now);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);

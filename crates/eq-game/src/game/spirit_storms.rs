@@ -67,7 +67,7 @@ impl Game {
         let lit = self.occupants(here).iter().any(|&other| {
             self.character(other).is_some_and(|other| !other.is_spirit() && other.bloodline() == Bloodline::Lunar)
         });
-        haunted && !lit && !character.is_seventh()
+        haunted && !lit && !self.is_lit(here) && !character.is_seventh()
     }
 
     /// Whether the land at `place` still holds the Spirit Shards a storm left.

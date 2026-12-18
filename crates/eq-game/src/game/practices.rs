@@ -88,7 +88,9 @@ impl Game {
         let character = &mut self.characters[index];
         character.spend_ectoplasm(cost);
         character.practiced_at = Some(now);
+        let here = character.place();
         outcomes.push(Outcome::Practiced { blood, touched });
+        self.kindle(here);
     }
 
     fn fluid_conduit(&mut self, index: usize, outcomes: &mut Vec<Outcome>) -> u32 {

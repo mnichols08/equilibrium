@@ -698,6 +698,21 @@ pub const CHARTER_SCROLL: (Resource, u64) = (Resource::Driftwood, 20);
 /// faction pays one more for every this many pairs of markers it holds.
 pub const UPKEEP_SPRAWL: u64 = 20;
 
+/// How much light each practice worked or glyph cut adds to its land.
+pub const LIGHT_PER_SPELL: u64 = 1;
+
+/// The most light a land can hold.
+pub const MOST_LIGHT: u64 = 10;
+
+/// The light at which a land is lit.
+pub const LIT_AT: u64 = 3;
+
+/// How often a land's light fades by one.
+pub const LIGHT_FADES_EVERY: Duration = Duration::hours(1);
+
+/// How fast a lit land's deposits regrow, in percent of their pace.
+pub const LIT_GROWTH_PERCENT: u32 = 75;
+
 /// How much a caravan must carry to set out.
 pub const CARAVAN_LOAD: u64 = 100;
 

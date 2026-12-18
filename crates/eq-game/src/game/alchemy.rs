@@ -111,6 +111,8 @@ impl Game {
         outcomes.push(Outcome::Inscribed { gear });
         let units = glyph.recipe().iter().map(|&(_, needs)| needs).sum::<u64>();
         character.train_attributes(&RUNEFORGING_TRAINS, units * 10, PROFESSION_TIER, outcomes);
+        let here = character.place();
+        self.kindle(here);
     }
 
     /// Whether the character at `index` carries `gear` with a glyph cut in.
