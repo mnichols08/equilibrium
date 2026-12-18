@@ -83,6 +83,9 @@ pub enum Action {
     /// At a haven or under your own roof, make a piece of gear from what
     /// you have refined.
     Craft(crate::crafting::Gear),
+    /// At a fire, bind a piece of your gear to your soul with ectoplasm, so
+    /// it is not lost when you die.
+    Tune(crate::crafting::Gear),
     /// At your land's shrine, or before the Behemoth, give up your life and
     /// body to bless the land: for a while its people strike harder and take
     /// less.

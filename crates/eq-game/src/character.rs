@@ -430,8 +430,9 @@ impl Character {
         self.asleep_from = None;
         self.vigil = Duration::ZERO;
         self.infamy = 0;
-        // Gear stays on the body, and is lost to its owner with it.
-        self.kit.clear();
+        // Gear stays on the body, and is lost to its owner with it, all but
+        // what is bound to the soul.
+        self.kit.retain(|worn| worn.tuned);
         let cleansed = self.shift_taint(-i64::from(self.taint()));
         (core::mem::take(&mut self.pack), cleansed)
     }
@@ -446,7 +447,7 @@ impl Character {
         self.vigil = Duration::ZERO;
         self.forgotten = Some(Forgotten { played: Duration::ZERO, dormant: true, found_in: Vec::new(), unborn: false });
         self.infamy = 0;
-        self.kit.clear();
+        self.kit.retain(|worn| worn.tuned);
         let cleansed = self.shift_taint(-i64::from(self.taint()));
         (core::mem::take(&mut self.pack), cleansed)
     }

@@ -1106,6 +1106,7 @@ impl Game {
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
             Action::Craft(gear) => self.craft(index, *gear, now, outcomes),
+            Action::Tune(gear) => self.tune(index, *gear, outcomes),
             Action::Ascend => self.ascend(index, now, outcomes, events),
             Action::Tend(target) => self.tend(index, *target, now, outcomes),
             Action::Post { give, want } => self.post(index, *give, *want, now, outcomes),

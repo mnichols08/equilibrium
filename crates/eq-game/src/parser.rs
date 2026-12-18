@@ -132,6 +132,10 @@ pub fn parse(line: &str) -> Input {
             Some(raw) => Input::Do(Action::Refine(raw.resource)),
             None => Input::Unknown("Refine what? Try \"refine ore\", \"refine driftwood\" or \"refine kelp\".".into()),
         },
+        "tune" | "bind" => match rest.and_then(gear) {
+            Some(bound) => Input::Do(Action::Tune(bound)),
+            None => Input::Unknown("Bind what to your soul? Try \"tune pick\".".into()),
+        },
         "craft" | "make" | "forge" => match rest.and_then(gear) {
             Some(made) => Input::Do(Action::Craft(made)),
             None => Input::Unknown("Make what? A pick, a hatchet, a blade or mail: try \"craft pick\".".into()),

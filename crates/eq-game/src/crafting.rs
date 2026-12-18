@@ -30,6 +30,10 @@ pub struct Worn {
     pub gear: Gear,
     /// Uses left before it breaks.
     pub left: u32,
+    /// Whether it is bound to its owner's soul: it is not lost at death,
+    /// and comes with them into the next life.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub tuned: bool,
 }
 
 impl Gear {

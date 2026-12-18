@@ -940,3 +940,7 @@ pub const TOOL_YIELD_PERCENT: u64 = 125;
 pub const BLADE_DAMAGE: u32 = 5;
 /// Mail lets this much of a blow through, in percent.
 pub const MAIL_PERCENT: u32 = 80;
+
+/// Soul-Relic Tuning: what binding a piece of gear to the soul costs, in
+/// ectoplasm. A tuned piece is not lost at death.
+pub const TUNING_COST: u64 = 100;

@@ -534,6 +534,11 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// They bound a piece of their gear to their soul.
+    Tuned {
+        /// What.
+        gear: crate::crafting::Gear,
+    },
     /// A piece of their gear wore through and broke.
     GearBroke {
         /// What.
@@ -757,6 +762,7 @@ impl Outcome {
             | Self::CaveIn { .. }
             | Self::Refined { .. }
             | Self::Crafted { .. }
+            | Self::Tuned { .. }
             | Self::GearBroke { .. }
             | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
