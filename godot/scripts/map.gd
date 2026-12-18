@@ -6,6 +6,8 @@ extends SubViewportContainer
 
 ## You walked into a neighbouring place: the game is asked to go there.
 signal place_clicked(id: int)
+## You clicked something to strike it: the line that does.
+signal struck(line: String)
 
 const World := preload("res://scripts/world.gd")
 
@@ -21,6 +23,7 @@ func _ready() -> void:
 	add_child(_view)
 	world = World.new()
 	world.walked_into.connect(func(id: int): place_clicked.emit(id))
+	world.struck.connect(func(line: String): struck.emit(line))
 	_view.add_child(world)
 
 

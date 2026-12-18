@@ -14,6 +14,10 @@ func _initialize() -> void:
 
 	check(main.scene.you.place_name == "Tidewatch Camp", "you start at camp")
 	check(main.scene.company.size() == 3, "three bots for company")
+	check(not main._panel.visible and main.hud.visible, "you play from the HUD; the journal waits behind Tab")
+	main.show_journal(true)
+	check(main._panel.visible and not main.hud.visible, "Tab opens the journal")
+	main.show_journal(false)
 
 	# Walk out of camp on foot, to the place east of it.
 	var world: Node2D = main.map.world
@@ -42,7 +46,8 @@ func _initialize() -> void:
 	main._go_to(reef_way)
 	check(main.scene.you.place_name == "Kelp Shallows", "clicking a place next door goes there")
 
-	main.play("gather")
+	check(main.context_action()[1] == "gather", "Space gathers where there is something to gather")
+	main._act()
 	var carried := 0
 	for item in main.scene.you.pack:
 		carried += int(item.amount)

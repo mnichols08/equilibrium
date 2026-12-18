@@ -17,6 +17,8 @@ const TERRAIN := preload("res://shaders/terrain.gdshader")
 
 ## You walked into the area of the place with this id.
 signal walked_into(id: int)
+## You clicked someone or something to strike it: the line that does.
+signal struck(line: String)
 
 ## One tile of ground, in pixels.
 const TILE := 48.0
@@ -29,7 +31,7 @@ const TRAIL := 0.9 * TILE
 const SPEED := 240.0
 const FIGURE := 72.0
 ## How far right of you the camera looks, so the panel doesn't hide you.
-const PANEL_SHIFT := 190.0
+var panel_shift := 0.0
 
 var _scene: Dictionary = {}
 ## Each place's area, by id.
@@ -50,6 +52,8 @@ var _shown: Dictionary = {}
 var _seen_in: Dictionary = {}
 var _routes: Dictionary = {}
 var _faces: Dictionary = {}
+## What can be clicked to strike it this frame: [rect, line].
+var _targets: Array = []
 var _ways: Dictionary = {}
 var _bounds := Rect2()
 var _camera: Camera2D
@@ -86,7 +90,7 @@ func _ready() -> void:
 	_camera.position_smoothing_speed = 6.0
 	_camera.zoom = Vector2.ONE * 0.85
 	# The panel covers the right of the screen: keep you in the middle of the rest.
-	_camera.offset = Vector2(PANEL_SHIFT, 0)
+	_camera.offset = Vector2(panel_shift, 0)
 	add_child(_camera)
 
 
@@ -170,7 +174,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				walk_to(get_global_mouse_position())
+				var point := get_global_mouse_position()
+				var line := target_at(point)
+				if line.is_empty():
+					walk_to(point)
+				else:
+					struck.emit(line)
 			MOUSE_BUTTON_WHEEL_UP:
 				_camera.zoom = (_camera.zoom * 1.1).clamp(Vector2.ONE * 0.3, Vector2.ONE * 2.0)
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -384,7 +393,24 @@ func _spot_in(area: Rect2, name: String, index: int) -> Vector2:
 	return area.position + area.size * Vector2(x, y)
 
 
+## The line that strikes whatever is drawn at `point`, if it is something
+## here that can be struck; empty if not.
+func target_at(point: Vector2) -> String:
+	for target in _targets:
+		if (target[0] as Rect2).has_point(point):
+			return target[1]
+	return ""
+
+
+## Lets the camera keep you clear of a panel `shift` pixels wide.
+func set_panel_shift(shift: float) -> void:
+	panel_shift = shift
+	if _camera != null:
+		_camera.offset = Vector2(shift, 0)
+
+
 func _draw_actors() -> void:
+	_targets.clear()
 	if _scene.is_empty():
 		return
 	# Everything standing is drawn from the back to the front.
@@ -395,7 +421,7 @@ func _draw_actors() -> void:
 		for creature in place.creatures:
 			var big: bool = creature.word in ["behemoth", "colossus", "leviathan", "overmind"]
 			var side := TILE * (4.2 if big else 2.6)
-			standing.append([lair.y, "creature", creature, lair, side])
+			standing.append([lair.y, "creature", creature, lair, side, place.here])
 			lair.x -= TILE * 2.0
 		var body_at := area.position + Vector2(TILE * 1.6, area.size.y - TILE * 1.2)
 		for body in place.bodies:
@@ -410,7 +436,13 @@ func _draw_actors() -> void:
 		match thing[1]:
 			"creature":
 				var bob := sin(clock * 1.6 + thing[3].x) * 3.0
-				_figure(Art.creature(thing[2].word), thing[3], thing[4], 1.0, bob, Color.WHITE, Color(0, 0, 0, 0))
+				var foe: Dictionary = thing[2]
+				var hostile := Color("d64545") if foe.aggressive else Color(0, 0, 0, 0)
+				_figure(Art.creature(foe.word), thing[3], thing[4], 1.0, bob, Color.WHITE, hostile)
+				if thing[5]:
+					var side: float = thing[4]
+					_targets.append([Rect2(thing[3] - Vector2(side / 2.0, side), Vector2(side, side)), "attack " + str(foe.word)])
+					_bar(thing[3] - Vector2(side * 0.3, side + 4), side * 0.6, float(foe.health) / maxf(float(foe.get("max_health", 100)), 1.0))
 			"body":
 				_figure(Art.sprite("people", "body"), thing[3], thing[4], 1.0, 0.0, Color.WHITE, Color(0, 0, 0, 0))
 			"person":
@@ -437,12 +469,20 @@ func _draw_person(person: Dictionary, feet: Vector2, clock: float) -> void:
 		_figure(walking, feet, FIGURE, 1.0, 0.0, tint, ring)
 	else:
 		_figure(Art.person(person), feet, FIGURE, facing, bob, tint, ring)
+	if not person.you and person.get("can_attack", false):
+		_targets.append([Rect2(feet - Vector2(FIGURE / 2.0, FIGURE), Vector2(FIGURE, FIGURE)), "attack " + str(person.name).to_lower()])
 	if not person.you:
 		var font := ThemeDB.fallback_font
 		var width := font.get_string_size(person.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var at := feet + Vector2(-width / 2.0, -FIGURE - 6 + bob)
 		_actors.draw_string_outline(font, at, person.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.75))
 		_actors.draw_string(font, at, person.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+
+
+## A small health bar `width` wide at `at`, `full` of the way filled.
+func _bar(at: Vector2, width: float, full: float) -> void:
+	_actors.draw_rect(Rect2(at, Vector2(width, 6)), Color(0, 0, 0, 0.6))
+	_actors.draw_rect(Rect2(at + Vector2(1, 1), Vector2((width - 2) * clampf(full, 0.0, 1.0), 4)), Color("e05252"))
 
 
 ## Which way a move along `delta` faces: "left", "right", "up" or "down".
