@@ -118,8 +118,8 @@ func _begin(started: Object) -> void:
 	_refresh()
 	_clock.start()
 	if OS.has_feature("web"):
-		# For the page's own checks: the game has begun, and replays.
-		JavaScriptBridge.eval("document.title = 'Equilibrium · %s'" % ("playing" if game.replays_identically() else "broken"), true)
+		# For the page's own check (tests/web_play.mjs): the game has begun, and replays.
+		JavaScriptBridge.eval("window.eqPlaying = '%s'" % ("playing" if game.replays_identically() else "broken"), true)
 
 
 ## Sends a line, as if typed, and shows what came of it.

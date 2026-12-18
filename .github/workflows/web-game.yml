@@ -60,15 +60,14 @@ jobs:
       - name: Play it in a real browser
         run: |
           python3 -m http.server 8090 --directory build/web >/dev/null 2>&1 &
-          sleep 1
-          google-chrome --headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader \
-            --virtual-time-budget=120000 --run-all-compositor-stages-before-draw \
-            --dump-dom "http://localhost:8090/index.html?autostart=founded" > play.out 2>/dev/null || true
-          grep -o '<title>[^<]*</title>' play.out || true
-          grep -q '<title>Equilibrium · playing</title>' play.out
+          npm install --no-save --prefix "$RUNNER_TEMP/play" puppeteer-core@23
+          cp godot/tests/web_play.mjs "$RUNNER_TEMP/play/"
+          node "$RUNNER_TEMP/play/web_play.mjs" http://localhost:8090/ build/play.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: godot-web
-          path: build/web
+          path: |
+            build/web
+            build/play.png
           retention-days: 14

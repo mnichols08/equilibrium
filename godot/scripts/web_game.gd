@@ -12,7 +12,7 @@ var _shore: JavaScriptObject
 
 ## Whether the page has the rules loaded and ready.
 static func ready() -> bool:
-	return OS.has_feature("web") and JavaScriptBridge.eval("window.eqReady === true", true) == true
+	return OS.has_feature("web") and int(JavaScriptBridge.eval("window.eqReady === true ? 1 : 0", true)) == 1
 
 
 ## The shoreline with `bots` for company.
@@ -56,7 +56,7 @@ func now() -> int:
 
 
 func replays_identically() -> bool:
-	return bool(_shore.replays_identically())
+	return str(_shore.replays_identically()) in ["true", "1"]
 
 
 static func _lines(json) -> PackedStringArray:
