@@ -509,6 +509,23 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::Tunnelled { to, harm } => format!(
+            "You dig past the lairs and come out by {}. The way \"tunnel\" stays open for everyone, both ways.{}",
+            place_name(game, *to),
+            if *harm > 0 { format!(" The roof shook as you dug ({harm} health).") } else { String::new() }
+        ),
+        Outcome::CannotTunnel { why } => match why {
+            crate::event::TunnelRefusal::NotUnderground => "Tunnels are dug in the caverns, and nowhere else.".into(),
+            crate::event::TunnelRefusal::NoSuchWay => "There is no way of that name here.".into(),
+            crate::event::TunnelRefusal::NoLair => "That way leads into no lair: walk it.".into(),
+            crate::event::TunnelRefusal::NoWayBeyond => "There is no open ground beyond the lair to dig to.".into(),
+            crate::event::TunnelRefusal::AlreadyTunnelled => "A tunnel leaves here already.".into(),
+            crate::event::TunnelRefusal::NoBody => "The dead dig nothing.".into(),
+            crate::event::TunnelRefusal::Unskilled => {
+                format!("You do not know the rock well enough: tunnelling takes Mining {}.", crate::content::TUNNEL_MINING)
+            }
+            crate::event::TunnelRefusal::TooLittle => "Shoring a tunnel takes 20 planks and 10 iron.".into(),
+        },
         Outcome::Entangled { harm } => {
             format!("Vines creep over your feet while you stand there, and tighten ({harm} health). You tear free, slowly.")
         }
@@ -1545,6 +1562,7 @@ pub fn market(game: &Game, viewer: CharacterId) -> String {
         ));
     }
     lines.push("\"barter 50 ore for iron\" sells a lot for as much of another good as it pays.".into());
+    lines.push("\"tunnel north\", in the caverns beside a lair, digs past it to the open ground beyond, for everyone.".into());
     lines.push("\"caravan\", at your haven with 100 goods or more, sets out for another land's market: it pays a quarter more, but you are fair game on the road.".into());
     lines.join("\n")
 }

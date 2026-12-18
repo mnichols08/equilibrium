@@ -66,6 +66,7 @@ mod caravans;
 mod echoes;
 mod light;
 mod lingering;
+mod tunnels;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1270,6 +1271,7 @@ impl Game {
             Action::Eat => self.eat(index, now, outcomes),
             Action::WardKeep => self.ward_keep(index, now, outcomes),
             Action::Caravan => self.set_out(index, outcomes),
+            Action::Tunnel(label) => self.tunnel(index, label, now, outcomes),
             Action::Decipher => self.decipher(index, now, outcomes),
             Action::Donate => self.donate(index, now, outcomes),
             Action::Practice => self.practice(index, now, outcomes),
