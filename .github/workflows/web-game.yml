@@ -1,0 +1,74 @@
+# The Godot game, exported for the web: the same game as the desktop build, with the rules
+# compiled to WebAssembly (crates/eq-web) in place of the eq-godot extension, which a web page
+# cannot load. It is played in a real browser here, and the build is kept on the godot-web
+# branch, from which open.parlor takes it (/wasm/equilibrium/ there).
+name: Web game
+on:
+  push:
+    branches: [main, feat/web-godot]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: web-game
+  cancel-in-progress: true
+env:
+  GODOT_VERSION: 4.7.1-stable
+  # Must match the wasm-bindgen version pinned in crates/eq-web/Cargo.toml.
+  WASM_BINDGEN_VERSION: 0.2.130
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - name: Build the rules as WebAssembly
+        run: |
+          cargo build -p eq-web --release --target wasm32-unknown-unknown
+          curl -sSfL "https://github.com/rustwasm/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar -xz
+          "wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl/wasm-bindgen" \
+            --target web --out-dir build/pkg \
+            target/wasm32-unknown-unknown/release/eq_web.wasm
+      - name: Fetch Godot and its web templates
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          curl -sSfL -o templates.tpz "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$dir"
+          unzip -j templates.tpz templates/version.txt templates/web_nothreads_release.zip -d "$dir"
+          rm templates.tpz
+      - name: Export the game for the web
+        run: |
+          mkdir -p build/web
+          timeout 300 "$RUNNER_TEMP/godot" --headless --path godot --import
+          timeout 300 "$RUNNER_TEMP/godot" --headless --path godot --export-release Web ../build/web/index.html
+          cp build/pkg/eq_web.js build/pkg/eq_web_bg.wasm build/web/
+          echo "equilibrium $(git rev-parse HEAD)" > build/web/VERSION
+          ls -la build/web
+      - name: Play it in a real browser
+        run: |
+          python3 -m http.server 8090 --directory build/web >/dev/null 2>&1 &
+          sleep 1
+          google-chrome --headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader \
+            --virtual-time-budget=120000 --run-all-compositor-stages-before-draw \
+            --dump-dom "http://localhost:8090/index.html?autostart=founded" > play.out 2>/dev/null || true
+          grep -o '<title>[^<]*</title>' play.out || true
+          grep -q '<title>Equilibrium · playing</title>' play.out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: godot-web
+          path: build/web
+          retention-days: 14
+      - name: Keep the build on the godot-web branch
+        if: github.event_name != 'pull_request'
+        run: |
+          cd build/web
+          git init -q -b godot-web
+          git config user.name "Mikey Nichols"
+          git config user.email "33106391+mnichols08@users.noreply.github.com"
+          git add -A
+          git commit -q -m "The web game from $(cat VERSION)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" godot-web
