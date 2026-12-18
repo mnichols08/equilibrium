@@ -52,6 +52,8 @@ struct Report {
     factions: FactionCount,
     /// How many lives the Behemoth ended.
     behemoth_fed: usize,
+    /// How much gear was made, and how much wore through.
+    gear: (usize, usize),
 }
 
 fn play(seed: u64, days: u64, cast: Cast) -> Report {
@@ -84,6 +86,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
     let mut escorts = (0, 0, 0);
     let mut burials = 0;
     let mut behemoth_fed = 0;
+    let mut gear = (0, 0);
     let mut factions = FactionCount::default();
     let mut collapses = 0;
     let mut died = [0usize; 12];
@@ -96,6 +99,8 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
                     died[who.get() as usize] += 1;
                 }
                 Event::Storm => storms += 1,
+                Event::Character { outcome: Outcome::Crafted { .. }, .. } => gear.0 += 1,
+                Event::Character { outcome: Outcome::GearBroke { .. }, .. } => gear.1 += 1,
                 Event::Behemoth { news: what, .. } => {
                     let line = match what {
                         BehemothNews::Risen => "the Behemoth rises",
@@ -175,7 +180,7 @@ fn play(seed: u64, days: u64, cast: Cast) -> Report {
         }
     }
     news.push(format!("the Behemoth ended {behemoth_fed} lives"));
-    Report { game: session.world().clone(), deaths, storms, bounties, escorts, burials, collapses, died, news, factions, behemoth_fed }
+    Report { game: session.world().clone(), deaths, storms, bounties, escorts, burials, collapses, died, news, factions, behemoth_fed, gear }
 }
 
 /// What the factions did over the run.
@@ -202,6 +207,7 @@ fn show(report: &Report, cast: Cast) {
     println!("escorts wanted {}, taken {}, paid {}", report.escorts.0, report.escorts.1, report.escorts.2);
     println!("burials {}", report.burials);
     println!("factions {:?}", report.factions);
+    println!("gear made {}, worn through {}", report.gear.0, report.gear.1);
     for faction in report.game.factions().all() {
         let names: Vec<&str> = faction.members.iter().map(|&member| report.game.character(member).unwrap().name()).collect();
         println!(

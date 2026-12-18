@@ -15,7 +15,7 @@ use eq_nodes::Quality;
 use eq_world_graph::PlaceId;
 
 use crate::content::{CIRCUIT, DEPOSIT_ROUTES, FULL_REST, MIN_WORKABLE_STOCK};
-use crate::{Character, CharacterId, Command, Event, Game, Outcome, Safety, Standing};
+use crate::{Character, CharacterId, Command, Event, Game, Outcome, Resource, Safety, Standing};
 
 mod factions;
 use factions::{faction_duty, faction_errand};
@@ -307,6 +307,7 @@ impl Bots {
                 .or_else(|| founder_duty(world, bot))
                 .or_else(|| enemy_duty(world, bot))
                 .or_else(|| faction_duty(world, bot))
+                .or_else(|| craft_duty(world, bot))
                 .or_else(|| burial_duty(world, bot))
                 .or_else(|| escort_duty(world, bot))
                 .or_else(|| board_duty(world, bot))
@@ -675,6 +676,32 @@ fn escort_duty(game: &Game, bot: &Bot) -> Option<Command> {
 /// What a bot does at a board: collect whatever is held for it, and,
 /// if it is careful, put the least price it can on the head of anyone
 /// the land has marked who has no price on them yet.
+/// At a fire, a bot works toward the gear it wants: a pick and a hatchet
+/// for the work, and for a warden a blade and mail first. It makes the
+/// first it lacks if it has the parts, or refines the part it is short of
+/// from what it carries.
+fn craft_duty(game: &Game, bot: &Bot) -> Option<Command> {
+    use crate::crafting::{refining, Gear};
+    let me = game.character(bot.who)?;
+    let at_fire = game.map().place(me.place()).is_some_and(|place| place.safety == Safety::Haven)
+        || game.is_sheltered(me)
+        || game.at_own_keep(bot.who);
+    if !at_fire {
+        return None;
+    }
+    let wanted: &[Gear] = if bot.plan.warden { &[Gear::Blade, Gear::Mail, Gear::Pick, Gear::Hatchet] } else { &[Gear::Pick, Gear::Hatchet] };
+    let gear = wanted.iter().copied().find(|&gear| !me.has(gear))?;
+    let recipe = game.recipe_for(bot.who, gear);
+    let Some(&(part, _)) = recipe.iter().find(|&&(part, needs)| me.carried(part) < needs) else {
+        return Some(Command { who: bot.who, action: crate::Action::Craft(gear) });
+    };
+    let raw = [Resource::Ore, Resource::Driftwood, Resource::Kelp]
+        .into_iter()
+        .find(|&raw| refining(raw).is_some_and(|(_, made, _)| made == part))?;
+    let (takes, _, _) = refining(raw)?;
+    (me.carried(raw) >= takes).then_some(Command { who: bot.who, action: crate::Action::Refine(raw) })
+}
+
 fn board_duty(game: &Game, bot: &Bot) -> Option<Command> {
     let me = game.character(bot.who)?;
     let land = game.zone_at(me.place());
