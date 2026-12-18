@@ -60,6 +60,7 @@ mod flares;
 mod fauna;
 mod fortitude;
 mod stamina;
+mod criticals;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1964,6 +1965,10 @@ impl Game {
         };
         let damage = self.landing(Some(striker), Some(struck), blow.damage(), now);
         let (damage, broke) = self.with_gear(Some(striker), Some(struck), damage);
+        let (damage, critical) = self.critical(striker, struck, damage, now);
+        if critical {
+            events.push(Event::Character { who: id_at(striker), outcome: Outcome::Critical { target: id_at(struck) } });
+        }
         for (index, gear) in broke {
             events.push(Event::Character { who: id_at(index), outcome: Outcome::GearBroke { gear } });
         }

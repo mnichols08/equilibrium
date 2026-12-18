@@ -713,6 +713,11 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// Their blow found the gap in a guard and landed as a critical.
+    Critical {
+        /// Whom.
+        target: CharacterId,
+    },
     /// A piece of their gear wore through and broke.
     GearBroke {
         /// What.
@@ -969,6 +974,7 @@ impl Outcome {
             | Self::Crafted { .. }
             | Self::Tuned { .. }
             | Self::GearBroke { .. }
+            | Self::Critical { .. }
             | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
             | Self::Beckoned { .. }
