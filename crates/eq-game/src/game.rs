@@ -55,6 +55,7 @@ mod attributes;
 mod spirit_storms;
 mod dying;
 mod hunting;
+mod seventh;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -172,6 +173,9 @@ pub struct Game {
     /// The world's legends: who, what they did, and their land's haven.
     #[cfg_attr(feature = "serde", serde(default))]
     legends: Vec<(CharacterId, Deed, PlaceId)>,
+    /// The name the first of the Seventh gave it.
+    #[cfg_attr(feature = "serde", serde(default))]
+    seventh_name: Option<String>,
 }
 
 impl Game {
@@ -231,6 +235,7 @@ impl Game {
             traced: Vec::new(),
             anchored_spirits: Vec::new(),
             legends: Vec::new(),
+            seventh_name: None,
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -1188,6 +1193,14 @@ impl Game {
             Action::NameHouse(name) => self.name_founding(index, name, true, outcomes),
             Action::Invite(name) => self.invite(index, name, outcomes),
             Action::NameBloodline(name) => self.name_bloodline(index, name, outcomes),
+            Action::NameSeventh(name) => {
+                let taken = self.bloodline_names.iter().flatten().map(String::as_str);
+                match eq_naming::check(name, &content::LAND_NAME_RULES, taken, &content::BLOCKED_NAMES) {
+                    Ok(name) if self.name_seventh(index, name.clone()) => outcomes.push(Outcome::SeventhNamed { name }),
+                    Ok(_) => outcomes.push(Outcome::CannotNameSeventh),
+                    Err(why) => outcomes.push(Outcome::CannotFound { why: FoundRefusal::Name(why) }),
+                }
+            }
             Action::Raise => self.raise(index, now, outcomes),
             Action::Dig => self.dig(index, now, outcomes, events),
             Action::Hire { reward, to } => self.hire(index, *reward, to, now, outcomes),
@@ -1771,6 +1784,7 @@ impl Game {
             .and_then(|place| place.deposit)
             .map(|deposit| deposit.resource.attributes()[0]);
         let mutation = self.mutation_from_death(index);
+        let seventh = self.void_touched(index);
         let land = &self.zones[self.emptiest_land(Some(who))];
         let (home, bloodline) = (land.anchor(), land.bloodline());
         let character = &mut self.characters[index];
@@ -1778,6 +1792,7 @@ impl Game {
         self.occupancy.enter(home, who);
         character.be_reborn(home, now, Rebirth { base, favoured, spend_ectoplasm, bloodline });
         character.mutation = mutation;
+        character.seventh = seventh;
         character.arrived_at = now;
         let life = character.life();
         let land = self.zone_index(home);
@@ -1916,6 +1931,8 @@ impl Game {
         character.place = onward;
         self.occupancy.leave(body, who);
         self.occupancy.enter(onward, who);
+        // The land carries one of the Seventh twice as heavily.
+        let corruption = if self.characters[index].seventh { corruption * 2 } else { corruption };
         self.zones[zone].mourn(corruption);
         self.count_death(zone, now, events);
         // A land at war feels every one of its dead, wherever they fall,
@@ -2019,7 +2036,10 @@ impl Game {
         // only the right three a guardian.
         let blood = striker.bloodline();
         let kind = creature.being.kind;
+        let void_born = striker.seventh;
         let landing = if kind == CreatureKind::Behemoth { creature.share_landing(blood, now) } else { 100 };
+        // The Void cannot turn its own aside.
+        let landing = if kind == CreatureKind::Behemoth && void_born { 100 } else { landing };
         let landing = if kind.is_guardian() { self.guardian_landing(slot, blood, now) } else { landing };
         let damage = blow.damage() * tidal / 100 * landing / 100;
         // In the Overmind's spore haze a blow may land on a friend.
@@ -2250,7 +2270,9 @@ impl Game {
             let usual = self.biome_mending(index, if mending_well { HAVEN_MENDING } else { MENDING }, now);
             let points = self.mending(index, usual, in_haven, now);
             // In a decaying land the water is toxic: nobody mends in the open.
-            let toxic = !in_haven && self.is_decaying(self.zone_index(self.characters[index].place()), now);
+            let toxic = !in_haven
+                && !self.characters[index].seventh
+                && self.is_decaying(self.zone_index(self.characters[index].place()), now);
             let points = if toxic { points.min(0) } else { points };
             self.characters[index].mend(points);
         }

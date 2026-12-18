@@ -435,6 +435,10 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// The corruption of the land a body falls in that sends its soul back of
+/// the Seventh.
+pub const SEVENTH_AT: i64 = 20;
+
 /// How many units of a haul turn up one unit of its land's own common
 /// ground alongside.
 pub const BYPRODUCT_EVERY: u64 = 10;

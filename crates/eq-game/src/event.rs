@@ -560,6 +560,13 @@ pub enum Outcome {
         /// How much.
         amount: u64,
     },
+    /// They named the Seventh.
+    SeventhNamed {
+        /// Its name.
+        name: String,
+    },
+    /// Only the first of the Seventh names it, once.
+    CannotNameSeventh,
     /// They brought down a beast and took its hides and meat.
     Skinned {
         /// Hides taken.
@@ -844,6 +851,7 @@ impl Outcome {
             | Self::LavaBars { .. }
             | Self::Walled
             | Self::NothingToEat
+            | Self::CannotNameSeventh
             | Self::CannotShard { .. }
             | Self::CannotBrew { .. }
             | Self::CannotPractice { .. }
@@ -941,6 +949,7 @@ impl Outcome {
             | Self::Skinned { .. }
             | Self::TurnedUp { .. }
             | Self::Ate { .. }
+            | Self::SeventhNamed { .. }
             | Self::ReadInscription { .. }
             | Self::Donated { .. }
             | Self::UsedBrew { .. }

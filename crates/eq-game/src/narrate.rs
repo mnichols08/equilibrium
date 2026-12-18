@@ -407,6 +407,8 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
         Outcome::TurnedUp { resource, amount } => format!("Alongside it you turn up {amount} {}.", resource.name()),
+        Outcome::SeventhNamed { name } => format!("You name the Seventh: {name}. Everyone the Void sends back will carry it."),
+        Outcome::CannotNameSeventh => "Only one of the Seventh may name it, and only once.".into(),
         Outcome::Skinned { hides, meat } => format!("You skin it where it fell: {hides} hides and {meat} meat."),
         Outcome::Ate { health } => format!("You eat, and feel stronger ({health} health)."),
         Outcome::NothingToEat => "You have no meat. Beasts brought down give it up.".into(),
@@ -652,6 +654,9 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
         Outcome::CannotRite { why: RiteRefusal::Marked } => "The land will not answer you while it has you marked.".into(),
         Outcome::CannotRite { why: RiteRefusal::Warded } => "A ward already lies on this place.".into(),
         Outcome::CannotRite { why: RiteRefusal::NotAtShrine } => "The ancestors are called at a land's shrine, in its haven.".into(),
+        Outcome::CannotRite { why: RiteRefusal::Unheard } => {
+            "The dead fall silent when you speak. They will not hear one the Void sent back.".into()
+        }
         Outcome::CannotRite { why: RiteRefusal::AlreadyJoined } => "Your voice is already in the rite. Wait for others to join it.".into(),
         Outcome::Communed { bloodlines } => format!(
             "You call on the ancestors. {bloodlines} of the {} bloodlines needed have joined; the rest have five minutes to answer (commune).",
