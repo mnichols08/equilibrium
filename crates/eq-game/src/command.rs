@@ -102,6 +102,8 @@ pub enum Action {
     /// Tend someone asleep in the same place, so they can sleep longer
     /// before the long sleep takes them.
     Tend(CharacterId),
+    /// As a founder, name the place you stand in, in your own land.
+    NameLandmark(String),
     /// As the first of the Seventh, name it.
     NameSeventh(String),
     /// Eat a piece of meat you carry.

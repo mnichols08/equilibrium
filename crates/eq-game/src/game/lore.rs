@@ -216,4 +216,28 @@ mod tests {
         game.zones[0].mourn(crate::content::INDICATOR_CORRUPTION);
         assert!(told(&game).contains("Too many have died"), "{}", told(&game));
     }
+
+    #[test]
+    fn a_founder_names_up_to_three_places_in_their_own_land_once_each() {
+        let mut game = Solo::founded(7, "Wren").game().clone();
+        let zone = game.land_of(&game.characters[0]);
+        assert_eq!(game.zones[zone].founder(), Some(id_at(0)));
+        let places: Vec<_> = game.zones[zone].place_ids().take(4).collect();
+        for (n, &place) in places.iter().enumerate() {
+            put(&mut game, 0, place);
+            let name = ["Gull Rock", "Wrenfold", "Saltwatch", "Farhollow"][n];
+            let named = act(&mut game, 0, Action::NameLandmark(name.into()), 1 + n as u64 * 100);
+            if n < crate::content::LANDMARKS_PER_LAND {
+                assert_eq!(named, [Outcome::LandmarkNamed { name: name.into() }]);
+                assert_eq!(game.place_name(place), name);
+            } else {
+                assert!(matches!(named[0], Outcome::CannotFound { .. }), "only three");
+            }
+        }
+        // Not twice, and not by someone who did not found the land.
+        put(&mut game, 0, places[0]);
+        assert!(matches!(act(&mut game, 0, Action::NameLandmark("Again".into()), 900)[0], Outcome::CannotFound { .. }));
+        put(&mut game, 1, places[3]);
+        assert!(matches!(act(&mut game, 1, Action::NameLandmark("Brynhold".into()), 901)[0], Outcome::CannotFound { .. }));
+    }
 }

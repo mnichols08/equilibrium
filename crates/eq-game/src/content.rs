@@ -435,6 +435,9 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// How many places in their land a founder may name.
+pub const LANDMARKS_PER_LAND: usize = 3;
+
 /// How often lands at peak health draw grazers.
 pub const FAUNA_EVERY: Duration = Duration::minutes(30);
 
