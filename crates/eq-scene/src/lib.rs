@@ -101,6 +101,8 @@ pub struct You {
     pub class: Option<&'static str>,
     /// Their Mental Fortitude, from 0 to 100.
     pub fortitude: u64,
+    /// Their Stamina, from 0 to 100.
+    pub stamina: u64,
     /// How rested they are, 0 to 100. The rested learn faster.
     pub rested: u32,
     /// Taint, 0 to 100.
@@ -344,6 +346,7 @@ impl Scene {
             spirit_tier: character.spirit_tier().name(),
             class: character.class().map(|class| class.name()),
             fortitude: character.fortitude(),
+            stamina: character.stamina(),
             rested: character.rested(),
             taint: character.taint(),
             infamy: character.infamy(),

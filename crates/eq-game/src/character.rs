@@ -152,6 +152,9 @@ pub struct Character {
     /// Mental Fortitude, from 0 to 100 (see `game::fortitude`).
     #[cfg_attr(feature = "serde", serde(default = "full_fortitude"))]
     pub(crate) fortitude: u64,
+    /// Stamina, from 0 to 100 (see `game::stamina`).
+    #[cfg_attr(feature = "serde", serde(default = "full_fortitude"))]
+    pub(crate) stamina: u64,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -225,6 +228,7 @@ impl Character {
             mutation: None,
             seventh: false,
             fortitude: 100,
+            stamina: 100,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -389,6 +393,11 @@ impl Character {
     /// Their Mental Fortitude, from 0 to 100.
     pub const fn fortitude(&self) -> u64 {
         self.fortitude
+    }
+
+    /// Their Stamina, from 0 to 100.
+    pub const fn stamina(&self) -> u64 {
+        self.stamina
     }
 
     /// Whether they have lost their wits to a land heavy with its dead.
@@ -892,7 +901,7 @@ impl Character {
     }
 }
 
-/// Mental Fortitude for anyone saved before it was kept: whole.
+/// Mental Fortitude or Stamina for anyone saved before it was kept: whole.
 #[cfg(feature = "serde")]
 const fn full_fortitude() -> u64 {
     100
