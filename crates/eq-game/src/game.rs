@@ -63,6 +63,7 @@ mod stamina;
 mod criticals;
 mod burden;
 mod caravans;
+mod echoes;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1930,6 +1931,7 @@ impl Game {
         let unjust = !self.is_fair_game(attacker, target);
 
         let caught_lying = self.characters[victim].is_lying_down();
+        self.echo_fight(self.characters[index].place(), events);
         let (damage, health) = self.strike(index, victim, now, events);
         outcomes.push(Outcome::Struck { target, damage });
         self.characters[index].learn_from_blow(self.era.fighting_xp_percent(), outcomes);
