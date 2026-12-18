@@ -70,6 +70,7 @@ mod tunnels;
 mod kinship;
 mod route_guards;
 mod pools;
+mod combat_skills;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1984,6 +1985,7 @@ impl Game {
         };
         let damage = self.landing(Some(striker), Some(struck), blow.damage(), now);
         let (damage, broke) = self.with_gear(Some(striker), Some(struck), damage);
+        let damage = self.skilled_blow(striker, struck, damage, events);
         let (damage, critical) = self.critical(striker, struck, damage, now);
         if critical {
             events.push(Event::Character { who: id_at(striker), outcome: Outcome::Critical { target: id_at(struck) } });
@@ -2150,6 +2152,8 @@ impl Game {
         let landing = if kind == CreatureKind::Behemoth && void_born { 100 } else { landing };
         let landing = if kind.is_guardian() { self.guardian_landing(slot, blood, now) } else { landing };
         let damage = blow.damage() * tidal / 100 * landing / 100;
+        let damage = self.characters[index].skilled_up(SkillKind::Tracking, u64::from(damage), 20) as u32;
+        self.characters[index].drill(SkillKind::Tracking, outcomes);
         // In the Overmind's spore haze a blow may land on a friend.
         if let Some(friend) = self.spores_turn(index, slot, now) {
             let harm = damage.min(self.characters[friend].health().saturating_sub(1));

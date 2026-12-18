@@ -34,7 +34,7 @@ impl Game {
         let drying = self.hazard_for(&self.characters[index]) == Some(crate::biome::Biome::SaltFlats);
         let character = &mut self.characters[index];
         let resilience = u64::from(character.attribute(Attribute::Resilience).level().min(100));
-        let mut cost = STAMINA_PER_WAY * (200 - resilience) / 200;
+        let mut cost = character.skilled_down(crate::types::SkillKind::Stealth, STAMINA_PER_WAY * (200 - resilience) / 200, 50);
         if storming {
             cost *= 2;
         }
@@ -45,6 +45,7 @@ impl Game {
             character.thirst = (character.thirst + DEHYDRATES).min(MOST_THIRST);
         }
         character.stamina = character.stamina.saturating_sub(cost).min(100 - character.thirst);
+        character.drill(crate::types::SkillKind::Stealth, &mut alloc::vec::Vec::new());
     }
 
     /// Stamina comes back to the living character at `index` where they rest.

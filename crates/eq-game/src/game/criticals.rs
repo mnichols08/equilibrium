@@ -36,7 +36,7 @@ impl Game {
     /// The chance, in percent, that a blow from `striker` is a critical.
     pub(crate) fn critical_chance(&self, striker: usize) -> u64 {
         let finesse = u64::from(self.characters[striker].attribute(Attribute::Finesse).level().min(100));
-        finesse / CRITICAL_FINESSE_DIVISOR
+        finesse / CRITICAL_FINESSE_DIVISOR + self.finesse_arms_chance(striker)
     }
 
     /// `damage`, made critical if this blow finds the gap. Returns the

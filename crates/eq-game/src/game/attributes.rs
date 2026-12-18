@@ -106,7 +106,7 @@ impl Character {
 impl Game {
     /// What a practice costs the character at `index`, in ectoplasm.
     pub(super) fn practice_cost(&self, index: usize) -> u64 {
-        let cost = crate::content::PRACTICE_COST;
+        let cost = self.characters[index].skilled_down(crate::types::SkillKind::EssenceManipulation, crate::content::PRACTICE_COST, 20);
         if self.characters[index].crossed(Threshold::AncestralResonance) { cost / 2 } else { cost }
     }
 

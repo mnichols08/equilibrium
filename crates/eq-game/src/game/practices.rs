@@ -87,6 +87,7 @@ impl Game {
         let cost = self.practice_cost(index);
         let character = &mut self.characters[index];
         character.spend_essence(cost);
+        character.drill(crate::types::SkillKind::EssenceManipulation, outcomes);
         character.practiced_at = Some(now);
         let here = character.place();
         outcomes.push(Outcome::Practiced { blood, touched });

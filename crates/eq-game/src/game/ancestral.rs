@@ -54,6 +54,7 @@ impl Game {
         }
         let blood = character.bloodline();
         self.characters[index].busy_until = now + RITE_TIME;
+        self.characters[index].drill(crate::types::SkillKind::AttunementFocus, outcomes);
         let land = &mut self.zones[zone];
         land.communing.retain(|(voice, _, joined)| *voice != who && now.since(*joined) < ANCESTRAL_WAIT);
         land.communing.push((who, blood, now));
