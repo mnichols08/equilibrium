@@ -74,6 +74,10 @@ impl Game {
         }
         land.cleanse();
         let voices: Vec<_> = core::mem::take(&mut land.communing).into_iter().map(|(voice, _, _)| voice).collect();
+        // The rite reaches the land's deposits too: everything in it is
+        // renewed (decided by Mikey, 2026-12-18: rites "affect resources,
+        // which can in turn affect the weather"; see `game::abundance`).
+        self.renew_land(zone);
         let haven = self.zones[zone].anchor();
         self.pay_cleansings(haven, &voices, events);
         for voice in voices {

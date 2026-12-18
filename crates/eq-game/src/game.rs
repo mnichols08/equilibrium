@@ -71,6 +71,7 @@ mod kinship;
 mod route_guards;
 mod pools;
 mod combat_skills;
+mod abundance;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -704,6 +705,7 @@ impl Game {
             let pull = self.pacts.count(Pact::War) as i64 - self.pacts.count(Pact::Alliance) as i64;
             let change = if pull == 0 { self.balance.settle() } else { self.balance.tip(pull * content::LEAN_PER_PACT) };
             events.extend(change.map(|(from, to)| Event::MoodChanged { from, to }));
+            self.tip_by_abundance(events);
         }
         if now.get().is_multiple_of(content::BALANCE_EVERY.as_ticks()) {
             self.turn_era(events);
