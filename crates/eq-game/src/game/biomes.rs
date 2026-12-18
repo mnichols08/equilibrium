@@ -196,6 +196,33 @@ mod tests {
     }
 
     #[test]
+    fn the_salt_flats_dry_an_outsider_until_they_drink_and_leave_caravans_exposed() {
+        let (mut game, me, place) = visiting(Biome::SaltFlats);
+        for _ in 0..20 {
+            game.spend_stamina(me, place);
+        }
+        assert_eq!(game.characters[me].thirst(), crate::content::MOST_THIRST);
+        for _ in 0..50 {
+            game.rest_stamina(me, Tick::new(crate::content::HEALTH_MENDS_EVERY.as_ticks()));
+        }
+        assert_eq!(game.characters[me].stamina(), 100 - crate::content::MOST_THIRST, "thirst holds stamina down");
+        // Drinking at a haven.
+        let haven = game.zone_at(place).anchor();
+        game.occupancy.leave(place, crate::game::id_at(me));
+        game.characters[me].place = haven;
+        game.occupancy.enter(haven, crate::game::id_at(me));
+        game.rest_stamina(me, Tick::ZERO);
+        assert_eq!(game.characters[me].thirst(), 0);
+        // Out on the flats, a caravan has no cover.
+        game.occupancy.leave(haven, crate::game::id_at(me));
+        game.characters[me].place = place;
+        game.occupancy.enter(place, crate::game::id_at(me));
+        let plain = game.landing(None, Some(me), 100, Tick::ZERO);
+        game.characters[me].caravan = Some(0);
+        assert_eq!(game.landing(None, Some(me), 100, Tick::ZERO), plain * crate::content::CARAVAN_EXPOSED_PERCENT / 100);
+    }
+
+    #[test]
     fn the_volcanic_heat_drains_an_outsider_in_the_open_instead_of_resting_them() {
         let (mut game, me, _) = visiting(Biome::Volcanic);
         game.rest_stamina(me, Tick::ZERO);

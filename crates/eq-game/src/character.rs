@@ -155,6 +155,9 @@ pub struct Character {
     /// The land a caravan set out from, while they are one (see `game::caravans`).
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) caravan: Option<usize>,
+    /// How dried out the Salt Flats have left them (see `game::stamina`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) thirst: u64,
     /// Stamina, from 0 to 100 (see `game::stamina`).
     #[cfg_attr(feature = "serde", serde(default = "full_fortitude"))]
     pub(crate) stamina: u64,
@@ -233,6 +236,7 @@ impl Character {
             fortitude: 100,
             stamina: 100,
             caravan: None,
+            thirst: 0,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -397,6 +401,11 @@ impl Character {
     /// Their Mental Fortitude, from 0 to 100.
     pub const fn fortitude(&self) -> u64 {
         self.fortitude
+    }
+
+    /// How dried out they are: their Stamina cannot rise above 100 less this.
+    pub const fn thirst(&self) -> u64 {
+        self.thirst
     }
 
     /// Their Stamina, from 0 to 100.

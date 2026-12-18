@@ -710,6 +710,16 @@ pub const LIT_AT: u64 = 3;
 /// How often a land's light fades by one.
 pub const LIGHT_FADES_EVERY: Duration = Duration::hours(1);
 
+/// How much each way out of the Salt Flats' open dries an outsider.
+pub const DEHYDRATES: u64 = 5;
+
+/// The driest anyone gets: the most their Stamina's ceiling falls.
+pub const MOST_THIRST: u64 = 50;
+
+/// How much harder a caravan is struck in the Salt Flats' open, where
+/// there is no cover, in percent.
+pub const CARAVAN_EXPOSED_PERCENT: u32 = 125;
+
 /// What the Volcanic Highlands' heat drains from an outsider in the open at every mending.
 pub const HEAT_DRAINS: u64 = 3;
 

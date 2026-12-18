@@ -58,6 +58,11 @@ impl Game {
             }
         }
         if let Some(index) = struck {
+            // A caravan out on the flats has no cover (design doc 5.4).
+            let character = &self.characters[index];
+            if character.is_caravan() && self.biome_at(character.place()) == Some(crate::biome::Biome::SaltFlats) {
+                damage = damage * crate::content::CARAVAN_EXPOSED_PERCENT / 100;
+            }
             damage = damage * self.blessing_percent(index, false, now) / 100;
             damage = damage * self.relic_guard_percent(index) / 100;
             if self.characters[index].class() == Some(crate::classes::Class::Vanguard) {
