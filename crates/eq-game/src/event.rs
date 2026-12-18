@@ -713,6 +713,18 @@ pub enum Outcome {
         /// What.
         gear: crate::crafting::Gear,
     },
+    /// They locked their house, or opened it again.
+    HouseLocked {
+        /// Locked or not.
+        locked: bool,
+    },
+    /// They gave someone a key to their house, or took it back.
+    Keyed {
+        /// Whom.
+        name: String,
+        /// Given or taken back.
+        given: bool,
+    },
     /// They dug a tunnel round a lair.
     Tunnelled {
         /// Where it comes out.
@@ -1020,6 +1032,8 @@ impl Outcome {
             | Self::HeardFighting { .. }
             | Self::Entangled { .. }
             | Self::Tunnelled { .. }
+            | Self::HouseLocked { .. }
+            | Self::Keyed { .. }
             | Self::ShadowDuplicate
             | Self::Delivered { .. }
             | Self::ContractExpired { .. }

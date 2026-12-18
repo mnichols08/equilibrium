@@ -144,6 +144,12 @@ pub struct Zone {
     /// When the noise of a fight last drew a lurker up out of its dark.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) echo_drew_at: Option<Tick>,
+    /// Whether its founder has locked its house to all but the keyed.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) locked: bool,
+    /// Who holds a key to its house, by name.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) keys: Vec<String>,
     /// When its recent dead died, for the Dying World.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) recent_deaths: Vec<Tick>,
@@ -196,6 +202,8 @@ impl Zone {
             stormed_at: None,
             light: 0,
             echo_drew_at: None,
+            locked: false,
+            keys: Vec::new(),
             recent_deaths: Vec::new(),
             decay_until: None,
             landmarks: Vec::new(),

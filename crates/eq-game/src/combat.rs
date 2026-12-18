@@ -60,6 +60,8 @@ pub enum FoundRefusal {
     HouseStands,
     /// They are not carrying what a house takes.
     CannotAfford,
+    /// Nobody of their land goes by that name.
+    NotKin,
 }
 
 /// Why a Restoration Rite could not be held.

@@ -67,6 +67,7 @@ mod echoes;
 mod light;
 mod lingering;
 mod tunnels;
+mod kinship;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -657,7 +658,8 @@ impl Game {
     /// Whether `character` is under their own roof: in the house of the
     /// land they belong to, where nobody can strike or rob them.
     pub fn is_sheltered(&self, character: &Character) -> bool {
-        self.zones[self.land_of(character)].hall() == Some(character.place())
+        let land = self.land_of(character);
+        self.zones[land].hall() == Some(character.place()) && self.roof_shelters(land, character)
     }
 
     /// The era the world is in.
@@ -1272,6 +1274,8 @@ impl Game {
             Action::WardKeep => self.ward_keep(index, now, outcomes),
             Action::Caravan => self.set_out(index, outcomes),
             Action::Tunnel(label) => self.tunnel(index, label, now, outcomes),
+            Action::LockHouse(locked) => self.lock_house(index, *locked, outcomes),
+            Action::Key { name, given } => self.give_key(index, name, *given, outcomes),
             Action::Decipher => self.decipher(index, now, outcomes),
             Action::Donate => self.donate(index, now, outcomes),
             Action::Practice => self.practice(index, now, outcomes),

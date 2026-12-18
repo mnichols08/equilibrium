@@ -509,6 +509,12 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::HouseLocked { locked: true } => {
+            "You lock your house. Its roof shelters you, and those you give a key to (\"key bryn\"), and nobody else.".into()
+        }
+        Outcome::HouseLocked { locked: false } => "You open your house again to all your land's people.".into(),
+        Outcome::Keyed { name, given: true } => format!("You give {name} a key to your house."),
+        Outcome::Keyed { name, given: false } => format!("You take back {name}'s key."),
         Outcome::Tunnelled { to, harm } => format!(
             "You dig past the lairs and come out by {}. The way \"tunnel\" stays open for everyone, both ways.{}",
             place_name(game, *to),
@@ -1568,6 +1574,7 @@ pub fn market(game: &Game, viewer: CharacterId) -> String {
         ));
     }
     lines.push("\"barter 50 ore for iron\" sells a lot for as much of another good as it pays.".into());
+    lines.push("\"lock\" and \"unlock\", as founder, close your house to all but those you \"key\" (and \"unkey\").".into());
     lines.push("\"tunnel north\", in the caverns beside a lair, digs past it to the open ground beyond, for everyone.".into());
     lines.push("\"caravan\", at your haven with 100 goods or more, sets out for another land's market: it pays a quarter more, but you are fair game on the road.".into());
     lines.join("\n")
@@ -1718,6 +1725,7 @@ fn cannot_found(why: FoundRefusal) -> String {
         FoundRefusal::NotFounder => "Only the founder of a land can do that, and you did not found yours.".into(),
         FoundRefusal::AlreadyNamed => "It has its name already. Names are for good.".into(),
         FoundRefusal::AlreadyHere => "Someone of that name is already in the world.".into(),
+        FoundRefusal::NotKin => "Nobody of your land goes by that name.".into(),
         FoundRefusal::TooManyInvites => "You have as many invitations waiting as a founder may.".into(),
         FoundRefusal::CannotStandHere => {
             "A house is raised in your own land, somewhere that is not a haven already and is nothing's lair.".into()
