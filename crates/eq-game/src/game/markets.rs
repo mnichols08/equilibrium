@@ -53,11 +53,14 @@ impl Game {
             Err(why) => outcomes.push(Outcome::CannotBarter { why }),
             Ok(barter) => {
                 self.zones[zone].market = Some(market);
+                let mut delivery = Vec::new();
+                let got = self.deliver(index, zone, barter.got, now, &mut delivery);
                 let character = &mut self.characters[index];
                 character.spend(give.resource, give.amount);
-                character.stow(want, barter.got);
+                character.stow(want, got);
                 character.busy_until = now + BARTER_TIME;
-                outcomes.push(Outcome::Bartered { gave: give, got: Lot { resource: want, amount: barter.got } });
+                outcomes.push(Outcome::Bartered { gave: give, got: Lot { resource: want, amount: got } });
+                outcomes.extend(delivery);
             }
         }
     }

@@ -152,6 +152,9 @@ pub struct Character {
     /// Mental Fortitude, from 0 to 100 (see `game::fortitude`).
     #[cfg_attr(feature = "serde", serde(default = "full_fortitude"))]
     pub(crate) fortitude: u64,
+    /// The land a caravan set out from, while they are one (see `game::caravans`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) caravan: Option<usize>,
     /// Stamina, from 0 to 100 (see `game::stamina`).
     #[cfg_attr(feature = "serde", serde(default = "full_fortitude"))]
     pub(crate) stamina: u64,
@@ -229,6 +232,7 @@ impl Character {
             seventh: false,
             fortitude: 100,
             stamina: 100,
+            caravan: None,
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -523,6 +527,7 @@ impl Character {
     /// that change of standing.
     pub(crate) fn die(&mut self, death: Death) -> ([u64; Resource::ALL.len()], Option<Outcome>) {
         self.death = Some(death);
+        self.caravan = None;
         self.asleep_from = None;
         self.vigil = Duration::ZERO;
         self.infamy = 0;

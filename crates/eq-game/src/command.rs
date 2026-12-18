@@ -110,6 +110,8 @@ pub enum Action {
     Eat,
     /// At your faction's keep, cut a ward glyph that makes it slow to break.
     WardKeep,
+    /// At your land's haven, set out with what you carry as a caravan.
+    Caravan,
     /// Decipher what is cut in the stone here: a Lore Shard or a Ruin
     /// Inscription.
     Decipher,

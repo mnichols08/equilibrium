@@ -509,6 +509,17 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             gear.name()
         ),
         Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
+        Outcome::SetOut { load } => format!(
+            "You set out as a caravan with {load} goods. Another land's market will pay a quarter more for them, but until you get there anyone may strike you outside a haven."
+        ),
+        Outcome::Delivered { bonus } => format!("Your caravan is delivered: the market paid {bonus} more for coming so far."),
+        Outcome::CannotCaravan { why } => match why {
+            crate::event::CaravanRefusal::NotAtHome => "Caravans set out from your own land's haven.".into(),
+            crate::event::CaravanRefusal::TooLight => {
+                format!("You carry too little to be worth the road: a caravan carries {} or more.", crate::content::CARAVAN_LOAD)
+            }
+            crate::event::CaravanRefusal::AlreadyOnTheRoad => "You are a caravan already.".into(),
+        },
         Outcome::Critical { target } => format!("You find the gap in {}'s guard: a critical.", name_of(game, *target)),
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
@@ -1523,6 +1534,7 @@ pub fn market(game: &Game, viewer: CharacterId) -> String {
         ));
     }
     lines.push("\"barter 50 ore for iron\" sells a lot for as much of another good as it pays.".into());
+    lines.push("\"caravan\", at your haven with 100 goods or more, sets out for another land's market: it pays a quarter more, but you are fair game on the road.".into());
     lines.join("\n")
 }
 

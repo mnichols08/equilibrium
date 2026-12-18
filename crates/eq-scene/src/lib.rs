@@ -267,6 +267,8 @@ pub struct PersonView {
     pub shard: Option<&'static str>,
     /// Whether their soul is of the Seventh, the void-attuned lineage.
     pub seventh: bool,
+    /// Whether they are a caravan on the road, and fair game for it.
+    pub caravan: bool,
 }
 
 /// A way between two places, drawn once whichever way it is walked.
@@ -486,6 +488,7 @@ fn people(game: &Game, viewer: CharacterId, place: PlaceId, now: Tick) -> Vec<Pe
             can_rob: game.can_rob(viewer, id, now).is_ok(),
             shard: game.shard_of(id).map(|shard| shard.biome.shard()),
             seventh: character.is_seventh(),
+            caravan: character.is_caravan(),
         })
         .collect()
 }
@@ -555,6 +558,7 @@ mod tests {
             can_rob: false,
             shard: None,
             seventh: false,
+            caravan: false,
         };
         assert_eq!(scene.you.rested, 100);
         assert_eq!(here[0].people, [you]);

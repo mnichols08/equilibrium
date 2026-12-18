@@ -62,6 +62,7 @@ mod fortitude;
 mod stamina;
 mod criticals;
 mod burden;
+mod caravans;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -1265,6 +1266,7 @@ impl Game {
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
             Action::Eat => self.eat(index, now, outcomes),
             Action::WardKeep => self.ward_keep(index, now, outcomes),
+            Action::Caravan => self.set_out(index, outcomes),
             Action::Decipher => self.decipher(index, now, outcomes),
             Action::Donate => self.donate(index, now, outcomes),
             Action::Practice => self.practice(index, now, outcomes),

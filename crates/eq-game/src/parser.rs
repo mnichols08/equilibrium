@@ -183,6 +183,7 @@ pub fn parse(line: &str) -> Input {
             None => Input::Unknown("Barter what, for what? Try \"barter 50 ore for iron\".".into()),
         },
         "market" | "prices" => Input::Market,
+        "caravan" => Input::Do(Action::Caravan),
         "set" | "dominion" | "harmony" | "transcend" => Input::Do(Action::Shard(match verb {
             "set" => crate::shard::ShardPath::Set,
             "dominion" => crate::shard::ShardPath::Dominion,

@@ -35,6 +35,7 @@ impl Game {
             || self.is_hunted(target)
             || self.factions.wronged(target, attacker)
             || (self.era.borders_open() && self.is_abroad(victim))
+            || victim.caravan.is_some()
     }
 
     /// What a blow struck by the character at `index` at someone who was
