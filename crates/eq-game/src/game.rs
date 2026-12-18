@@ -103,6 +103,7 @@ pub struct Game {
     /// The era the world is in.
     era: Era,
     /// What founders have called the bloodlines, in bloodline order.
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     bloodline_names: [Option<String>; Bloodline::ALL.len()],
     /// Every grave in the world, oldest first.
     graves: Vec<Grave>,

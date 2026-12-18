@@ -27,4 +27,6 @@ serde = { version = "1", default-features = false, features = ["derive", "alloc"
 serde = ["dep:serde", "eq-clock/serde", "eq-meter/serde", "eq-nodes/serde", "eq-skills/serde", "eq-world-graph/serde", "eq-rng/serde"]
 
 [dev-dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 eq-rng = { path = "../eq-rng" }

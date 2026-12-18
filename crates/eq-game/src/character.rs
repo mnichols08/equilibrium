@@ -112,8 +112,11 @@ pub struct Character {
     /// The bloodline they were born into. It outlasts every life.
     pub(crate) bloodline: Bloodline,
     pub(crate) busy_until: Tick,
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     skills: [Proficiency; SkillKind::ALL.len()],
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     attributes: [Proficiency; Attribute::ALL.len()],
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     pack: [u64; Resource::ALL.len()],
     taint: Meter,
     /// What striking the blameless has earned them. Death pays it off.
@@ -154,6 +157,7 @@ pub struct Character {
     /// What the spirit has practised in the afterlife since it left
     /// the living. It is learned from nothing, and the next life
     /// begins with it.
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     practised: [Proficiency; SkillKind::ALL.len()],
     /// The health of the shade the spirit is fighting for practice.
     shade: u32,

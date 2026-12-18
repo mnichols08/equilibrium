@@ -69,6 +69,7 @@ pub struct Faction {
     /// When it was formed, once it has been.
     pub formed_at: Option<Tick>,
     /// What it holds in common, in pack order.
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "crate::padded::array"))]
     pub vault: [u64; Resource::ALL.len()],
     /// The ground it holds, the keep first.
     pub claims: Vec<Claim>,

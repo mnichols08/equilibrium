@@ -98,3 +98,21 @@ fn a_realm_saved_before_the_log_was_split_opens_and_carries_on() {
     assert_eq!((back.now(), back.game()), (now, &world));
     assert!(scratch.path().join("commands.0.log").exists() && !scratch.path().join("commands.log").exists());
 }
+
+#[test]
+fn a_snapshot_the_game_cannot_read_is_set_aside_and_the_world_rebuilt_from_the_log() {
+    let scratch = Scratch::new("unreadable");
+    let mut realm = scratch.realm(7, 6);
+    for _ in 0..(HOUR + HOUR / 2) {
+        realm.tick();
+    }
+    realm.close();
+    let (world, now) = (realm.game().clone(), realm.now());
+    drop(realm);
+    // A snapshot from some other game, which this one cannot read.
+    let snapshot = scratch.path().join("snapshot.json");
+    std::fs::write(&snapshot, r#"{"tick": 1, "segment": 0, "commands": 0, "world": {"from": "elsewhere"}}"#).unwrap();
+    let rebuilt = scratch.realm(7, 6);
+    assert_eq!((rebuilt.now(), rebuilt.game()), (now, &world));
+    assert!(scratch.path().join("snapshot.unread.json").exists());
+}

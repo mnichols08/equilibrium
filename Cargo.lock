@@ -109,6 +109,7 @@ dependencies = [
  "eq-skills",
  "eq-world-graph",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -212,7 +212,18 @@ impl Realm {
         let snapshot_path = data.join("snapshot.json");
         // A snapshot is good if the segment it names is there and holds at
         // least the commands it counts; otherwise replay from the start.
-        let snapshot = read_json::<Snapshot>(&snapshot_path)?.filter(|snapshot| {
+        // A snapshot this game cannot read (from a game too far from this
+        // one) is only a cache: set it aside and rebuild from the log.
+        let snapshot = match read_json::<Snapshot>(&snapshot_path) {
+            Ok(snapshot) => snapshot,
+            Err(RealmError::Corrupt(problem)) => {
+                eprintln!("setting aside a snapshot this game cannot read, and replaying the log instead: {problem}");
+                fs::rename(&snapshot_path, data.join("snapshot.unread.json"))?;
+                None
+            }
+            Err(error) => return Err(error),
+        };
+        let snapshot = snapshot.filter(|snapshot| {
             segments.contains(&snapshot.segment)
                 && eq_store::read::<Command>(&segment_path(data, snapshot.segment)).is_ok_and(|held| held.len() >= snapshot.commands)
         });
