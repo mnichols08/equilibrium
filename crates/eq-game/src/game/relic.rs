@@ -115,7 +115,7 @@ impl Game {
     }
 
     /// Renews every deposit in the land `zone`.
-    fn renew_land(&mut self, zone: usize) {
+    pub(super) fn renew_land(&mut self, zone: usize) {
         let places: Vec<_> = self.zones[zone].place_ids().collect();
         for place in places {
             if let Some(deposit) = self.map.place_mut(place).and_then(|data| data.deposit.as_mut()) {
