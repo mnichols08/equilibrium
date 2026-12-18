@@ -440,6 +440,10 @@ pub const DECIPHER_TIME: Duration = Duration::minutes(2);
 /// What a land's hidden vault holds of its rare ground.
 pub const VAULT_HOARD: u64 = 40;
 
+/// What each voice of the rite that unseals a land's ancestral vault is given
+/// of the land's rare ground.
+pub const ANCESTRAL_VAULT_SHARE: u64 = 15;
+
 /// How much more a faction's members gather and strike in a land whose
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;

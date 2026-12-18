@@ -7,6 +7,13 @@
 //! dead have cost the land is lifted at once, and every voice pays for it:
 //! health (never the last of it), all their rest, and half their ectoplasm.
 //! (Decided by Mikey, 2026-12-17: "yes, at a cost".)
+//!
+//! **Unsealing the ancestral vault** (design doc 3.8: rites "unseal ancient
+//! vaults"). A land whose dead are already at rest has nothing to lift, but
+//! its shrine keeps a vault sealed since the land was young. The same rite,
+//! held there, unseals it once: every voice is given
+//! [`ANCESTRAL_VAULT_SHARE`] of the land's rare ground, and pays the
+//! same price.
 
 use alloc::vec::Vec;
 
@@ -14,7 +21,9 @@ use eq_clock::Tick;
 
 use super::{id_at, Game};
 use crate::combat::RiteRefusal;
-use crate::content::{ANCESTRAL_BLOODLINES, ANCESTRAL_ECTOPLASM_PERCENT, ANCESTRAL_HEALTH_COST, ANCESTRAL_WAIT, RITE_TIME};
+use crate::content::{
+    ANCESTRAL_BLOODLINES, ANCESTRAL_ECTOPLASM_PERCENT, ANCESTRAL_HEALTH_COST, ANCESTRAL_VAULT_SHARE, ANCESTRAL_WAIT, RITE_TIME,
+};
 use crate::event::{Event, Outcome};
 use crate::types::Standing;
 
@@ -33,7 +42,7 @@ impl Game {
             Some(RiteRefusal::Marked)
         } else if character.is_seventh() {
             Some(RiteRefusal::Unheard)
-        } else if land.corruption() == 0 {
+        } else if land.corruption() == 0 && land.ancestral_vault_opened {
             Some(RiteRefusal::NothingToMend)
         } else if land.communing.iter().any(|(voice, _, joined)| *voice == who && now.since(*joined) < ANCESTRAL_WAIT) {
             Some(RiteRefusal::AlreadyJoined)
@@ -56,6 +65,12 @@ impl Game {
         }
 
         let lifted = land.corruption();
+        // A land at rest with its dead has its vault unsealed instead.
+        let unsealing = lifted == 0;
+        let share = crate::board::Lot { resource: land.biome().unwrap_or_default().rare(), amount: ANCESTRAL_VAULT_SHARE };
+        if unsealing {
+            land.ancestral_vault_opened = true;
+        }
         land.cleanse();
         let voices: Vec<_> = core::mem::take(&mut land.communing).into_iter().map(|(voice, _, _)| voice).collect();
         let haven = self.zones[zone].anchor();
@@ -67,7 +82,12 @@ impl Game {
             paying.mend(-i64::from(harm));
             paying.exhaust();
             paying.scatter_ectoplasm(ANCESTRAL_ECTOPLASM_PERCENT);
-            let done = Outcome::AncestralDone { lifted };
+            let done = if unsealing {
+                paying.stow(share.resource, share.amount);
+                Outcome::VaultUnsealed { share }
+            } else {
+                Outcome::AncestralDone { lifted }
+            };
             if voice == who {
                 outcomes.push(done);
             } else {
@@ -140,7 +160,9 @@ mod tests {
 
     #[test]
     fn a_rite_is_held_at_the_shrine_by_the_unmarked_for_a_land_that_needs_it() {
-        let mut game = Game::new(1, &["Ash"]);
+        let mut fresh = Game::new(1, &["Ash"]);
+        fresh.zones[0].ancestral_vault_opened = true;
+        let mut game = fresh;
         assert_eq!(told(&commune(&mut game, 0, 0), 0), [&Outcome::CannotRite { why: RiteRefusal::NothingToMend }]);
         game.zones[0].mourn(5);
         commune(&mut game, 0, 0);
@@ -148,5 +170,22 @@ mod tests {
         let mut events = Vec::new();
         game.apply(&Command::go(CharacterId::new(0), "north"), Tick::new(100), &mut events);
         assert_eq!(told(&commune(&mut game, 0, 200), 0), [&Outcome::CannotRite { why: RiteRefusal::NotAtShrine }]);
+    }
+
+    #[test]
+    fn a_land_at_rest_with_its_dead_has_its_vault_unsealed_once() {
+        let mut game = mourning();
+        game.zones[0].cleanse();
+        let rare = game.zones[0].biome().unwrap_or_default().rare();
+        commune(&mut game, 0, 0);
+        commune(&mut game, 1, 30);
+        let done = commune(&mut game, 2, 60);
+        assert!(game.zones[0].ancestral_vault_opened);
+        for who in 0..3 {
+            assert!(told(&done, who).iter().any(|outcome| matches!(outcome, Outcome::VaultUnsealed { .. })), "{who}");
+            assert_eq!(game.characters[who as usize].carried(rare), ANCESTRAL_VAULT_SHARE);
+            assert_eq!(game.characters[who as usize].rested(), 0, "and they pay for it");
+        }
+        assert_eq!(told(&commune(&mut game, 0, 10_000), 0), [&Outcome::CannotRite { why: RiteRefusal::NothingToMend }], "once only");
     }
 }

@@ -785,6 +785,11 @@ pub enum Outcome {
         /// The corruption lifted from the land.
         lifted: i64,
     },
+    /// An Ancestral Rite they were in unsealed the land's old vault.
+    VaultUnsealed {
+        /// Their share of what was in it.
+        share: crate::board::Lot,
+    },
     /// Striking someone who was not fair game earned them infamy.
     Infamy {
         /// How much they have now.
@@ -1044,6 +1049,7 @@ impl Outcome {
             | Self::Manifested { .. }
             | Self::Communed { .. }
             | Self::AncestralDone { .. }
+            | Self::VaultUnsealed { .. }
             | Self::Infamy { .. }
             | Self::Outlawed { .. }
             | Self::Pardoned { .. }
