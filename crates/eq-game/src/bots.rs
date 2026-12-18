@@ -831,7 +831,14 @@ fn beast_duty(game: &Game, bot: &Bot) -> Option<Command> {
         }
     }
     let worth_it = |kind: crate::CreatureKind| kind != crate::CreatureKind::Behemoth || bloods.len() >= BLOODLINES_FOR_BEHEMOTH;
-    let beast = game.creatures_at(me.place()).find(|creature| creature.being.kind.is_aggressive() && worth_it(creature.being.kind))?;
+    // A guardian is taken on only by its three bloodlines together, and
+    // only by those strong enough to see the fight through.
+    let guardian_worth_it =
+        |kind: crate::CreatureKind| kind.roles().iter().all(|role| bloods.contains(role)) && strong_enough(me);
+    let beast = game.creatures_at(me.place()).find(|creature| {
+        let kind = creature.being.kind;
+        (kind.is_aggressive() && worth_it(kind)) || (kind.is_guardian() && guardian_worth_it(kind))
+    })?;
     Some(Command::fight(bot.who, beast.id))
 }
 

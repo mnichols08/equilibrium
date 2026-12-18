@@ -351,6 +351,29 @@ pub const BEHEMOTH_FEEDS_PERCENT: i64 = 10;
 /// How much tide-glass it leaves when it falls.
 pub const BEHEMOTH_SHARDS: u64 = 100;
 
+/// A shard guardian's health: half the Behemoth's, for three bloodlines
+/// rather than four.
+pub const GUARDIAN_HEALTH: i64 = 3_000;
+
+/// How hard a guardian hits.
+pub const GUARDIAN_MIGHT: u32 = 60;
+
+/// How much a guardian shrugs off.
+pub const GUARDIAN_TOUGHNESS: u32 = 30;
+
+/// A blow that would take this much or less glances off a guardian.
+pub const GUARDIAN_HIDE: u32 = 6;
+
+/// How much of its land's rare ground a fallen guardian leaves.
+pub const GUARDIAN_HOARD: u64 = 60;
+
+/// While no Lunar clears the Overmind's spore haze, one blow in this many
+/// lands on someone else.
+pub const SPORE_MISS_EVERY: u64 = 3;
+
+/// How long the Leviathan's whirlpool holds whoever it strikes.
+pub const WHIRLPOOL_HOLDS: Duration = Duration::seconds(10);
+
 /// A blow that takes this much or more is a heavy one, and opens a
 /// bloodline's wound.
 pub const HEAVY_BLOW: u32 = 20;
