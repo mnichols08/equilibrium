@@ -30,6 +30,20 @@ impl Bloodline {
     /// Every bloodline, in order.
     pub const ALL: [Self; 6] = [Self::Tidal, Self::Covenant, Self::Ash, Self::Stone, Self::Lunar, Self::Nomadic];
 
+    /// A fixed word for the bloodline, whatever its founder named it:
+    /// "tidal", "covenant", "ash", "stone", "lunar" or "nomadic". For
+    /// clients that pick art by it.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Tidal => "tidal",
+            Self::Covenant => "covenant",
+            Self::Ash => "ash",
+            Self::Stone => "stone",
+            Self::Lunar => "lunar",
+            Self::Nomadic => "nomadic",
+        }
+    }
+
     /// Position in [`Bloodline::ALL`].
     pub const fn index(self) -> usize {
         self as usize

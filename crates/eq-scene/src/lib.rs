@@ -237,6 +237,10 @@ pub struct PersonView {
     pub marked: bool,
     /// Whether they are an outlaw, whom no haven shelters.
     pub outlaw: bool,
+    /// Their bloodline, as a fixed word ("tidal", "ash", ...).
+    pub blood: &'static str,
+    /// Whether they are a spirit.
+    pub spirit: bool,
     /// Whether striking them would be fair: it would earn the viewer no
     /// infamy.
     pub fair_game: bool,
@@ -451,6 +455,8 @@ fn people(game: &Game, viewer: CharacterId, place: PlaceId, now: Tick) -> Vec<Pe
             you: id == viewer,
             marked: character.standing() == Standing::Marked,
             outlaw: character.is_outlaw(),
+            blood: character.bloodline().key(),
+            spirit: character.is_spirit(),
             fair_game: game.is_fair_game(viewer, id),
             asleep: character.is_asleep(now),
             can_attack: game.can_attack(viewer, id).is_ok(),
@@ -516,6 +522,8 @@ mod tests {
             you: true,
             marked: false,
             outlaw: false,
+            blood: "tidal",
+            spirit: false,
             fair_game: false,
             asleep: false,
             can_attack: false,
