@@ -5,7 +5,7 @@
 name: Web game
 on:
   push:
-    branches: [main, feat/web-godot]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
