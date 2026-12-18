@@ -435,6 +435,10 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// How many units of a haul turn up one unit of its land's own common
+/// ground alongside.
+pub const BYPRODUCT_EVERY: u64 = 10;
+
 /// The hides a lurker gives up (a sentinel twice as many).
 pub const LURKER_HIDES: u64 = 3;
 
@@ -747,6 +751,8 @@ impl Resource {
         match self {
             Self::Ore | Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Fossil | Self::Iron => SkillKind::Mining,
             Self::Driftwood | Self::Kelp | Self::Mirrorsand | Self::Heartwood | Self::Planks | Self::Rope => SkillKind::Foraging,
+            Self::Obsidian | Self::Sulphur | Self::BogIron => SkillKind::Mining,
+            Self::Salt | Self::Resin => SkillKind::Foraging,
             // Hunting is fighting; tanning is the hunter's craft.
             Self::Hide | Self::Meat | Self::Leather => SkillKind::Fighting,
         }
@@ -756,7 +762,7 @@ impl Resource {
     pub const fn tier(self) -> u64 {
         match self {
             Self::Driftwood | Self::Kelp | Self::Meat => 0,
-            Self::Ore | Self::Hide => 1,
+            Self::Ore | Self::Hide | Self::Obsidian | Self::Sulphur | Self::BogIron | Self::Salt | Self::Resin => 1,
             Self::Iron | Self::Planks | Self::Rope | Self::Leather => 2,
             Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => 3,
         }
@@ -783,6 +789,10 @@ impl Resource {
             // Fauna Hunting, and Weaving & Tanning.
             Self::Hide | Self::Meat => &[Attribute::Finesse, Attribute::Willpower],
             Self::Leather => &[Attribute::Finesse, Attribute::Resilience],
+            // Each land's own common ground trains what working it trains.
+            Self::Obsidian | Self::Sulphur | Self::BogIron => &[Attribute::Vigor, Attribute::Resilience],
+            Self::Salt => &[Attribute::Finesse],
+            Self::Resin => &[Attribute::Attunement, Attribute::Finesse],
         }
     }
 
@@ -799,7 +809,17 @@ impl Resource {
             }
             // Refined goods are made, and hides and meat hunted, never
             // found; no place holds them.
-            Self::Iron | Self::Planks | Self::Rope | Self::Leather | Self::Hide | Self::Meat => NodeConfig { capacity: 0, regrow_cost: 1, strain_per_unit: 1, recovery_every: 1 },
+            Self::Iron
+            | Self::Planks
+            | Self::Rope
+            | Self::Leather
+            | Self::Hide
+            | Self::Meat
+            | Self::Obsidian
+            | Self::Sulphur
+            | Self::BogIron
+            | Self::Salt
+            | Self::Resin => NodeConfig { capacity: 0, regrow_cost: 1, strain_per_unit: 1, recovery_every: 1 },
         }
     }
 }

@@ -115,6 +115,7 @@ pub const fn refining(raw: Resource) -> Option<(u64, Resource, u64)> {
         Resource::Driftwood => Some((10, Resource::Planks, 2)),
         Resource::Kelp => Some((10, Resource::Rope, 2)),
         Resource::Hide => Some((5, Resource::Leather, 2)),
+        Resource::BogIron => Some((5, Resource::Iron, 1)),
         _ => None,
     }
 }

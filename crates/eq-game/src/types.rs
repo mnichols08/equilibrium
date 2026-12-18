@@ -36,11 +36,23 @@ pub enum Resource {
     Meat,
     /// Leather, tanned from hides (Weaving & Tanning).
     Leather,
+    /// Obsidian, turned up with the ore of the Volcanic Highlands.
+    Obsidian,
+    /// Sulphur, turned up with the ore of the Subterranean Caverns.
+    Sulphur,
+    /// Bog iron, turned up with the ore of the Reflective Wetlands. It
+    /// smelts richer than ore.
+    BogIron,
+    /// Salt, left on the kelp of the Salt Flats.
+    Salt,
+    /// Resin, oozing from the driftwood of the Bioluminescent Forest
+    /// (Botanical Cleansing).
+    Resin,
 }
 
 impl Resource {
     /// Every resource, in pack order.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 20] = [
         Self::Ore,
         Self::Driftwood,
         Self::Kelp,
@@ -56,6 +68,11 @@ impl Resource {
         Self::Hide,
         Self::Meat,
         Self::Leather,
+        Self::Obsidian,
+        Self::Sulphur,
+        Self::BogIron,
+        Self::Salt,
+        Self::Resin,
     ];
 
     /// What is refined from what is gathered.
@@ -97,6 +114,11 @@ impl Resource {
             Self::Hide => "hides",
             Self::Meat => "meat",
             Self::Leather => "leather",
+            Self::Obsidian => "obsidian",
+            Self::Sulphur => "sulphur",
+            Self::BogIron => "bog iron",
+            Self::Salt => "salt",
+            Self::Resin => "resin",
         }
     }
 }

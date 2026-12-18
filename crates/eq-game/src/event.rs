@@ -553,6 +553,13 @@ pub enum Outcome {
         /// Why not.
         why: crate::combat::CraftRefusal,
     },
+    /// Working a deposit turned up some of its land's own common ground.
+    TurnedUp {
+        /// What.
+        resource: Resource,
+        /// How much.
+        amount: u64,
+    },
     /// They brought down a beast and took its hides and meat.
     Skinned {
         /// Hides taken.
@@ -932,6 +939,7 @@ impl Outcome {
             | Self::StormScattered { .. }
             | Self::WardedKeep { .. }
             | Self::Skinned { .. }
+            | Self::TurnedUp { .. }
             | Self::Ate { .. }
             | Self::ReadInscription { .. }
             | Self::Donated { .. }
