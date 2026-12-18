@@ -138,6 +138,12 @@ pub struct Zone {
     /// When a spirit storm last swept it.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) stormed_at: Option<Tick>,
+    /// When its recent dead died, for the Dying World.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) recent_deaths: Vec<Tick>,
+    /// Until when it suffers an Ecosystem Decay Event.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) decay_until: Option<Tick>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -179,6 +185,8 @@ impl Zone {
             harmony_until: None,
             vault_opened: false,
             stormed_at: None,
+            recent_deaths: Vec::new(),
+            decay_until: None,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),
