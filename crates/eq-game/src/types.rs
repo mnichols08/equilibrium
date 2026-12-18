@@ -24,11 +24,17 @@ pub enum Resource {
     Fossil,
     /// Heartwood from the oldest trees of the Bioluminescent Forest.
     Heartwood,
+    /// Iron, smelted from heavy ore.
+    Iron,
+    /// Planks, sawn from driftwood.
+    Planks,
+    /// Rope, twisted from kelp.
+    Rope,
 }
 
 impl Resource {
     /// Every resource, in pack order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 12] = [
         Self::Ore,
         Self::Driftwood,
         Self::Kelp,
@@ -38,14 +44,25 @@ impl Resource {
         Self::Mirrorsand,
         Self::Fossil,
         Self::Heartwood,
+        Self::Iron,
+        Self::Planks,
+        Self::Rope,
     ];
+
+    /// What is refined from what is gathered.
+    pub const REFINED: [Self; 3] = [Self::Iron, Self::Planks, Self::Rope];
+
+    /// Whether this is refined from something gathered, not gathered itself.
+    pub const fn is_refined(self) -> bool {
+        matches!(self, Self::Iron | Self::Planks | Self::Rope)
+    }
 
     /// The rare things, one to each biome, found deepest in a land.
     pub const RARE: [Self; 6] = [Self::Tideglass, Self::Pyregem, Self::Lumincrystal, Self::Mirrorsand, Self::Fossil, Self::Heartwood];
 
     /// Whether this is one of the rare things a land holds deepest in.
     pub const fn is_rare(self) -> bool {
-        !matches!(self, Self::Ore | Self::Driftwood | Self::Kelp)
+        !matches!(self, Self::Ore | Self::Driftwood | Self::Kelp) && !self.is_refined()
     }
 
     /// Position in [`Resource::ALL`].
@@ -65,6 +82,9 @@ impl Resource {
             Self::Mirrorsand => "mirror-sand",
             Self::Fossil => "fossil bone",
             Self::Heartwood => "heartwood",
+            Self::Iron => "iron",
+            Self::Planks => "planks",
+            Self::Rope => "rope",
         }
     }
 }

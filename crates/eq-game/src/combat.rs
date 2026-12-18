@@ -79,6 +79,25 @@ pub enum RiteRefusal {
     AlreadyJoined,
 }
 
+/// Why something could not be refined or made.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CraftRefusal {
+    /// It needs a fire: a haven, or your own roof.
+    NoFire,
+    /// That is not something that is refined.
+    NotRefined,
+    /// There is not enough of this.
+    TooLittle {
+        /// What is short.
+        resource: crate::types::Resource,
+        /// How much it takes.
+        needs: u64,
+    },
+    /// They already carry one.
+    AlreadyHave,
+}
+
 /// Why someone could not give their life for the land.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

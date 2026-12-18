@@ -126,6 +126,9 @@ pub struct Character {
     /// When, as an Ancestral Aspect, they last took a body for a moment.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) manifested_at: Option<Tick>,
+    /// The gear they have made and carry, one of each kind at most.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) kit: Vec<crate::crafting::Worn>,
     /// Where they have been gathering lately, and how worked out they are there.
     pub(crate) worked: crate::worked::Worked,
     /// A bloodline's wound, opened by a heavy blow, and when it closes.
@@ -191,6 +194,7 @@ impl Character {
             infamy: 0,
             shield: None,
             manifested_at: None,
+            kit: Vec::new(),
             worked: crate::worked::Worked::new(),
             wound: None,
             arrived_at: Tick::ZERO,
@@ -426,6 +430,8 @@ impl Character {
         self.asleep_from = None;
         self.vigil = Duration::ZERO;
         self.infamy = 0;
+        // Gear stays on the body, and is lost to its owner with it.
+        self.kit.clear();
         let cleansed = self.shift_taint(-i64::from(self.taint()));
         (core::mem::take(&mut self.pack), cleansed)
     }
@@ -440,6 +446,7 @@ impl Character {
         self.vigil = Duration::ZERO;
         self.forgotten = Some(Forgotten { played: Duration::ZERO, dormant: true, found_in: Vec::new(), unborn: false });
         self.infamy = 0;
+        self.kit.clear();
         let cleansed = self.shift_taint(-i64::from(self.taint()));
         (core::mem::take(&mut self.pack), cleansed)
     }
@@ -683,6 +690,28 @@ impl Character {
     pub const fn taint(&self) -> u32 {
         // The meter is bounded to 0..=100.
         self.taint.value() as u32
+    }
+
+    /// The gear they carry.
+    pub fn kit(&self) -> &[crate::crafting::Worn] {
+        &self.kit
+    }
+
+    /// Whether they carry a piece of `gear`.
+    pub fn has(&self, gear: crate::crafting::Gear) -> bool {
+        self.kit.iter().any(|worn| worn.gear == gear)
+    }
+
+    /// Uses up one use of `gear`, if they carry it. Returns whether it
+    /// broke.
+    pub(crate) fn wear(&mut self, gear: crate::crafting::Gear) -> bool {
+        let Some(slot) = self.kit.iter().position(|worn| worn.gear == gear) else { return false };
+        self.kit[slot].left = self.kit[slot].left.saturating_sub(1);
+        let broke = self.kit[slot].left == 0;
+        if broke {
+            self.kit.remove(slot);
+        }
+        broke
     }
 
     /// What striking the blameless has earned them.

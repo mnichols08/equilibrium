@@ -39,6 +39,7 @@ use crate::faction::Factions;
 mod ancestral;
 mod ascension;
 mod behemoth;
+mod crafting;
 mod convergence;
 mod haunting;
 mod infamy;
@@ -1103,6 +1104,8 @@ impl Game {
             Action::Bury(target) => self.bury(index, *target, now, outcomes, events),
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
+            Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::Craft(gear) => self.craft(index, *gear, now, outcomes),
             Action::Ascend => self.ascend(index, now, outcomes, events),
             Action::Tend(target) => self.tend(index, *target, now, outcomes),
             Action::Post { give, want } => self.post(index, *give, *want, now, outcomes),
@@ -1701,7 +1704,7 @@ impl Game {
         let unjust = !self.is_fair_game(attacker, target);
 
         let caught_lying = self.characters[victim].is_lying_down();
-        let (damage, health) = self.strike(index, victim, now);
+        let (damage, health) = self.strike(index, victim, now, events);
         outcomes.push(Outcome::Struck { target, damage });
         self.characters[index].learn_from_blow(self.era.fighting_xp_percent(), outcomes);
         events.push(Event::Character { who: target, outcome: Outcome::Hurt { by: attacker, damage, health } });
@@ -1720,7 +1723,7 @@ impl Game {
             return;
         }
 
-        let (damage, health) = self.strike(victim, index, now);
+        let (damage, health) = self.strike(victim, index, now, events);
         events.push(Event::Character { who: target, outcome: Outcome::Struck { target: attacker, damage } });
         outcomes.push(Outcome::Hurt { by: target, damage, health });
         if health == 0 {
@@ -1729,7 +1732,7 @@ impl Game {
     }
 
     /// Lands one blow and returns the damage done and the health left.
-    fn strike(&mut self, striker: usize, struck: usize, now: Tick) -> (u32, u32) {
+    fn strike(&mut self, striker: usize, struck: usize, now: Tick, events: &mut Vec<Event>) -> (u32, u32) {
         // DAMAGE_SPREAD is tiny, so the cast cannot truncate.
         let roll = self.rng.below(DAMAGE_SPREAD) as u32;
         let blow = Blow {
@@ -1740,6 +1743,10 @@ impl Game {
             resilience: self.characters[struck].attribute(Attribute::Resilience).level(),
         };
         let damage = self.landing(Some(striker), Some(struck), blow.damage(), now);
+        let (damage, broke) = self.with_gear(Some(striker), Some(struck), damage);
+        for (index, gear) in broke {
+            events.push(Event::Character { who: id_at(index), outcome: Outcome::GearBroke { gear } });
+        }
         let health = self.characters[struck].hurt(damage);
         self.after_blow(struck, damage, now);
         (damage, health)
@@ -1929,6 +1936,10 @@ impl Game {
             };
             let being = creature.being;
             let damage = self.landing(None, Some(victim), blow.damage(), now);
+            let (damage, broke) = self.with_gear(None, Some(victim), damage);
+            for (index, gear) in broke {
+                events.push(Event::Character { who: id_at(index), outcome: Outcome::GearBroke { gear } });
+            }
             let struck = &mut self.characters[victim];
             let caught_lying = struck.is_lying_down();
             let health = struck.hurt(damage);
@@ -2219,8 +2230,9 @@ impl Game {
             taint: character.taint(),
         };
         let rich = self.biome_yield_percent(place, resource);
+        let tooled = self.tool_yield_percent(index, resource, outcomes);
         let character = &mut self.characters[index];
-        let amount = haul.amount() * rich / 100;
+        let amount = haul.amount() * rich / 100 * tooled / 100;
         character.stow(resource, amount);
         character.busy_until = now + GATHER_TIME;
 

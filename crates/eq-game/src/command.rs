@@ -77,6 +77,12 @@ pub enum Action {
     /// bloodlines have joined, all the dead have cost the land is lifted,
     /// and every voice pays for it.
     Commune,
+    /// At a haven or under your own roof, refine a batch of something
+    /// gathered: ore into iron, driftwood into planks, kelp into rope.
+    Refine(crate::types::Resource),
+    /// At a haven or under your own roof, make a piece of gear from what
+    /// you have refined.
+    Craft(crate::crafting::Gear),
     /// At your land's shrine, or before the Behemoth, give up your life and
     /// body to bless the land: for a while its people strike harder and take
     /// less.

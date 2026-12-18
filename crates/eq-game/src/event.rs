@@ -517,6 +517,28 @@ pub enum Outcome {
         /// The board's place.
         at: PlaceId,
     },
+    /// Something could not be refined or made.
+    CannotCraft {
+        /// Why not.
+        why: crate::combat::CraftRefusal,
+    },
+    /// They refined a batch.
+    Refined {
+        /// What was used.
+        used: Lot,
+        /// What it became.
+        made: Lot,
+    },
+    /// They made a piece of gear.
+    Crafted {
+        /// What.
+        gear: crate::crafting::Gear,
+    },
+    /// A piece of their gear wore through and broke.
+    GearBroke {
+        /// What.
+        gear: crate::crafting::Gear,
+    },
     /// They added their voice to an Ancestral Rite.
     Communed {
         /// How many bloodlines the rite holds now.
@@ -645,6 +667,7 @@ impl Outcome {
     pub const fn is_refusal(&self) -> bool {
         match self {
             Self::CannotHaunt { .. }
+            | Self::CannotCraft { .. }
             | Self::CannotAscend { .. }
             | Self::CannotFound { .. }
             | Self::CannotBury { .. }
@@ -732,6 +755,9 @@ impl Outcome {
             | Self::Withdrew { .. }
             | Self::Collected { .. }
             | Self::CaveIn { .. }
+            | Self::Refined { .. }
+            | Self::Crafted { .. }
+            | Self::GearBroke { .. }
             | Self::ContractExpired { .. }
             | Self::LandBlessed { .. }
             | Self::Beckoned { .. }

@@ -295,6 +295,7 @@ fn tier_of(contents: &[u64; Resource::ALL.len()]) -> Option<RelicTier> {
         .map(|(resource, _)| match resource {
             Resource::Driftwood | Resource::Kelp => RelicTier::Faded,
             Resource::Ore => RelicTier::Resonant,
+            Resource::Iron | Resource::Planks | Resource::Rope => RelicTier::Resonant,
             rare => {
                 debug_assert!(rare.is_rare());
                 RelicTier::Ancient
@@ -311,7 +312,7 @@ mod tests {
     const HERE: PlaceId = PlaceId::new(1);
 
     fn relic(ore: u64, driftwood: u64, kelp: u64, glass: u64) -> Option<Relic> {
-        Relic::new(OWNER, HERE, [ore, driftwood, kelp, glass, 0, 0, 0, 0, 0], Tick::new(100))
+        Relic::new(OWNER, HERE, { let mut pile = [0; Resource::ALL.len()]; pile[..4].copy_from_slice(&[ore, driftwood, kelp, glass]); pile }, Tick::new(100))
     }
 
     #[test]

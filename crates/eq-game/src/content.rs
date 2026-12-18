@@ -587,8 +587,8 @@ impl Resource {
     /// The skill that gathering this trains.
     pub const fn skill(self) -> SkillKind {
         match self {
-            Self::Ore | Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Fossil => SkillKind::Mining,
-            Self::Driftwood | Self::Kelp | Self::Mirrorsand | Self::Heartwood => SkillKind::Foraging,
+            Self::Ore | Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Fossil | Self::Iron => SkillKind::Mining,
+            Self::Driftwood | Self::Kelp | Self::Mirrorsand | Self::Heartwood | Self::Planks | Self::Rope => SkillKind::Foraging,
         }
     }
 
@@ -597,6 +597,7 @@ impl Resource {
         match self {
             Self::Driftwood | Self::Kelp => 0,
             Self::Ore => 1,
+            Self::Iron | Self::Planks | Self::Rope => 2,
             Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => 3,
         }
     }
@@ -614,6 +615,11 @@ impl Resource {
             Self::Mirrorsand => &[Attribute::Attunement, Attribute::Willpower],
             Self::Fossil => &[Attribute::Finesse, Attribute::Lineage],
             Self::Heartwood => &[Attribute::Resilience, Attribute::Vigor],
+            // Refining trains what the design doc's professions name:
+            // Metallurgy, Masonry, Weaving.
+            Self::Iron => &[Attribute::Vigor, Attribute::Willpower],
+            Self::Planks => &[Attribute::Resilience, Attribute::Vigor],
+            Self::Rope => &[Attribute::Finesse, Attribute::Resilience],
         }
     }
 
@@ -628,6 +634,8 @@ impl Resource {
             Self::Tideglass | Self::Pyregem | Self::Lumincrystal | Self::Mirrorsand | Self::Fossil | Self::Heartwood => {
                 NodeConfig { capacity: 120, regrow_cost: 200, strain_per_unit: 7, recovery_every: 3 }
             }
+            // Refined goods are made, never found; no place holds them.
+            Self::Iron | Self::Planks | Self::Rope => NodeConfig { capacity: 0, regrow_cost: 1, strain_per_unit: 1, recovery_every: 1 },
         }
     }
 }
@@ -917,3 +925,13 @@ pub const ASCENDED_GUARD_PERCENT: u32 = 75;
 /// A contract nobody has accepted comes down after this long, and what it
 /// held waits at the board for its poster to collect.
 pub const CONTRACT_LASTS: Duration = Duration::days(2);
+
+/// Crafting (`game::crafting`): refining a batch, or making a piece of
+/// gear, takes this long.
+pub const CRAFT_TIME: Duration = Duration::seconds(20);
+/// A pick or a hatchet makes the hauls it is for this big, in percent.
+pub const TOOL_YIELD_PERCENT: u64 = 125;
+/// A blade adds this to every blow.
+pub const BLADE_DAMAGE: u32 = 5;
+/// Mail lets this much of a blow through, in percent.
+pub const MAIL_PERCENT: u32 = 80;

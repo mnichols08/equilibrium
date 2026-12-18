@@ -1,0 +1,112 @@
+//! What can be made from what is gathered, as plain data.
+//!
+//! Gathered things are refined into iron, planks and rope, and those are
+//! made into gear: a pick and a hatchet for the work, a blade and mail for
+//! a fight. Gear is used up: each use wears it, and worn through it breaks,
+//! so making it is where the ore and wood people pile up goes. The rules
+//! that use this are in `game::crafting`.
+
+use crate::types::{Resource, SkillKind};
+
+/// Something that can be made and carried for use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum Gear {
+    /// Digs deeper: more from every haul that mining trains.
+    Pick,
+    /// Cuts cleaner: more from every haul that foraging trains.
+    Hatchet,
+    /// Strikes harder.
+    Blade,
+    /// Takes the edge off blows.
+    Mail,
+}
+
+/// A piece of gear someone has, and how much use is left in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Worn {
+    /// What it is.
+    pub gear: Gear,
+    /// Uses left before it breaks.
+    pub left: u32,
+}
+
+impl Gear {
+    /// Every piece of gear, in the order it is shown.
+    pub const ALL: [Self; 4] = [Self::Pick, Self::Hatchet, Self::Blade, Self::Mail];
+
+    /// The name shown to players.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Pick => "pick",
+            Self::Hatchet => "hatchet",
+            Self::Blade => "blade",
+            Self::Mail => "mail",
+        }
+    }
+
+    /// What making it takes.
+    pub const fn recipe(self) -> &'static [(Resource, u64)] {
+        match self {
+            Self::Pick => &[(Resource::Iron, 3), (Resource::Planks, 2)],
+            Self::Hatchet => &[(Resource::Iron, 2), (Resource::Planks, 2)],
+            Self::Blade => &[(Resource::Iron, 4), (Resource::Rope, 1)],
+            Self::Mail => &[(Resource::Iron, 6), (Resource::Rope, 3)],
+        }
+    }
+
+    /// How many uses it has in it when new.
+    pub const fn uses(self) -> u32 {
+        match self {
+            Self::Pick | Self::Hatchet => 100,
+            Self::Blade | Self::Mail => 80,
+        }
+    }
+
+    /// The skill of the hauls it improves, if it is a tool.
+    pub const fn for_skill(self) -> Option<SkillKind> {
+        match self {
+            Self::Pick => Some(SkillKind::Mining),
+            Self::Hatchet => Some(SkillKind::Foraging),
+            Self::Blade | Self::Mail => None,
+        }
+    }
+
+    /// Recipe tier, for the experience making it gives: base × (1 + tier
+    /// / 10), as the design doc has it.
+    pub const fn tier(self) -> u64 {
+        match self {
+            Self::Pick | Self::Hatchet => 3,
+            Self::Blade => 5,
+            Self::Mail => 6,
+        }
+    }
+}
+
+/// What refining `raw` takes and gives: how much of it, what it becomes,
+/// and how much of that. `None` if it is not refined.
+pub const fn refining(raw: Resource) -> Option<(u64, Resource, u64)> {
+    match raw {
+        Resource::Ore => Some((10, Resource::Iron, 1)),
+        Resource::Driftwood => Some((10, Resource::Planks, 2)),
+        Resource::Kelp => Some((10, Resource::Rope, 2)),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn everything_gear_is_made_of_can_be_refined_from_something_gathered() {
+        for gear in Gear::ALL {
+            for (part, _) in gear.recipe() {
+                assert!(part.is_refined(), "{gear:?} needs {part:?}");
+                assert!([Resource::Ore, Resource::Driftwood, Resource::Kelp].into_iter().any(|raw| refining(raw).is_some_and(|(_, made, _)| made == *part)));
+            }
+        }
+        assert_eq!(refining(Resource::Iron), None, "iron is not refined again");
+    }
+}

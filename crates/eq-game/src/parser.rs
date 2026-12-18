@@ -128,6 +128,14 @@ pub fn parse(line: &str) -> Input {
         "raise" | "build" => Input::Do(Action::Raise),
         "rite" | "mend" => Input::Do(Action::Rite),
         "commune" | "ancestral" => Input::Do(Action::Commune),
+        "refine" | "smelt" => match rest.and_then(|word| lot("1", word)) {
+            Some(raw) => Input::Do(Action::Refine(raw.resource)),
+            None => Input::Unknown("Refine what? Try \"refine ore\", \"refine driftwood\" or \"refine kelp\".".into()),
+        },
+        "craft" | "make" | "forge" => match rest.and_then(gear) {
+            Some(made) => Input::Do(Action::Craft(made)),
+            None => Input::Unknown("Make what? A pick, a hatchet, a blade or mail: try \"craft pick\".".into()),
+        },
         "ascend" | "sacrifice" => Input::Do(Action::Ascend),
         "beckon" => Input::Do(Action::Beckon),
         "shield" | "ward" => match rest {
@@ -224,6 +232,11 @@ fn hire<'a>(first: Option<&str>, mut rest: impl Iterator<Item = &'a str>) -> Opt
 }
 
 /// An amount and what it is an amount of.
+/// The gear called `word`.
+fn gear(word: &str) -> Option<crate::crafting::Gear> {
+    crate::crafting::Gear::ALL.into_iter().find(|gear| gear.name() == word)
+}
+
 fn lot(amount: &str, resource: &str) -> Option<Lot> {
     let resource = match resource {
         "ore" => Resource::Ore,
@@ -235,6 +248,9 @@ fn lot(amount: &str, resource: &str) -> Option<Lot> {
         "mirror-sand" | "mirrorsand" | "sand" => Resource::Mirrorsand,
         "fossil" | "bone" => Resource::Fossil,
         "heartwood" => Resource::Heartwood,
+        "iron" | "bar" | "bars" => Resource::Iron,
+        "planks" | "plank" => Resource::Planks,
+        "rope" => Resource::Rope,
         _ => return None,
     };
     Some(Lot { resource, amount: amount.parse().ok()? })

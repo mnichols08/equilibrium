@@ -140,6 +140,11 @@ func _describe_pack(you: Dictionary) -> String:
 		if int(level.level) > 0:
 			levels.append("%s %d" % [level.name, int(level.level)])
 	var text := "You carry " + (", ".join(carried) if carried.size() > 0 else "nothing") + "."
+	var gear := PackedStringArray()
+	for worn in you.gear:
+		gear.append("%s (%d uses)" % [worn.name, int(worn.amount)])
+	if gear.size() > 0:
+		text += " Gear: " + ", ".join(gear) + "."
 	if levels.size() > 0:
 		text += "\n" + "   ".join(levels)
 	return text
