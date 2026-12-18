@@ -52,6 +52,7 @@ impl Game {
             damage = damage * self.relic_striking_percent(index, now) / 100;
             damage = damage * self.library_percent(index) / 100;
             damage = damage * self.flare_striking_percent(index, now) / 100;
+            damage = damage * self.madness_percent(index) / 100;
             if self.characters[index].class() == Some(crate::classes::Class::Stalker) {
                 damage = damage * crate::content::CLASS_PERCENT_UP / 100;
             }

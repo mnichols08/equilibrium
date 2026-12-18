@@ -58,6 +58,7 @@ mod hunting;
 mod seventh;
 mod flares;
 mod fauna;
+mod fortitude;
 pub use dying::Deed;
 pub use attributes::Threshold;
 mod haunting;
@@ -2359,6 +2360,7 @@ impl Game {
                 && self.is_decaying(self.zone_index(self.characters[index].place()), now);
             let points = if toxic { points.min(0) } else { points };
             self.characters[index].mend(points);
+            self.tend_fortitude(index);
         }
     }
 
@@ -2552,7 +2554,7 @@ impl Game {
             }
             _ => 100,
         };
-        let paradox = paradox * trade / 100;
+        let paradox = paradox * trade / 100 * u64::from(self.madness_percent(index)) / 100;
         let character = &mut self.characters[index];
         let amount = haul.amount() * rich / 100 * tooled / 100 * paradox / 100;
         character.stow(resource, amount);

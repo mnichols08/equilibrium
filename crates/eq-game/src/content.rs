@@ -435,6 +435,21 @@ pub const VAULT_HOARD: u64 = 40;
 /// whole text their library holds, in percent.
 pub const LIBRARY_PERCENT: u32 = 110;
 
+/// The corruption at which a land wears down the wits of the living in it.
+pub const MADNESS_AT: i64 = 10;
+
+/// How much Mental Fortitude such a land wears down at each mending.
+pub const FORTITUDE_WEARS: u64 = 5;
+
+/// How much Mental Fortitude comes back at each mending anywhere else.
+pub const FORTITUDE_MENDS: u64 = 5;
+
+/// Below this Mental Fortitude, someone is mad.
+pub const MAD_BELOW: u64 = 20;
+
+/// How much of a haul or a blow the mad manage, in percent.
+pub const MAD_PERCENT: u32 = 75;
+
 /// How much more a class's synergy gives, in percent.
 pub const CLASS_PERCENT_UP: u32 = 110;
 
