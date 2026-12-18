@@ -241,4 +241,22 @@ mod tests {
         assert!(game.cleansings().is_empty());
         assert_eq!(game.zones[zone].board.owed_to(id_at(0))[Resource::Ore.index()], 20);
     }
+
+    #[test]
+    fn a_headhunt_is_paid_not_for_the_death_but_to_whoever_takes_the_soul_relic() {
+        let mut game = Game::new(1, &["Ash", "Bryn", "Cole"]);
+        let amount = crate::content::LEAST_BOUNTY_ON_NEWCOMER;
+        game.characters[0].stow(Resource::Ore, amount);
+        game.characters[1].stow(Resource::Ore, 10);
+        let price = Lot { resource: Resource::Ore, amount };
+        assert!(matches!(act(&mut game, 0, Action::Headhunt { on: id_at(1), reward: price }, 1), Some(Outcome::BountyPosted { .. })));
+        // Cole kills Bryn: no pay for the death.
+        let mut events = Vec::new();
+        game.fell(1, crate::types::Cause::Character(id_at(2)), 0, Tick::new(2), &mut events);
+        assert!(!events.iter().any(|event| matches!(event, Event::Character { outcome: Outcome::BountyEarned { .. }, .. })));
+        // Ash takes Bryn's Soul Relic, and is paid.
+        let took = act(&mut game, 0, Action::Take, 3);
+        assert!(matches!(took, Some(Outcome::BountyEarned { reward, .. }) if reward == price), "{took:?}");
+        assert_eq!(game.zones[0].board.owed_to(id_at(0))[Resource::Ore.index()], amount);
+    }
 }

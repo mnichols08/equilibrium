@@ -140,6 +140,10 @@ pub struct Bounty {
     pub by: CharacterId,
     /// What it pays.
     pub reward: Lot,
+    /// Whether it is a headhunt: paid not for the death but to whoever
+    /// takes the dead one's Soul Relic.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub on_relic: bool,
 }
 
 /// Every open contract, and what the board holds for those whose
@@ -180,7 +184,18 @@ impl Board {
     /// Pays every bounty on `on` to `killer`: the rewards wait here for
     /// them to collect. Returns what was paid.
     pub(crate) fn pay_bounties(&mut self, on: CharacterId, killer: CharacterId) -> Vec<Lot> {
-        let (paid, kept): (Vec<Bounty>, Vec<Bounty>) = self.bounties.iter().partition(|bounty| bounty.on == on);
+        self.pay(on, killer, false)
+    }
+
+    /// Pays every headhunt on `on` to `taker`, who took their Soul Relic.
+    pub(crate) fn pay_headhunts(&mut self, on: CharacterId, taker: CharacterId) -> Vec<Lot> {
+        self.pay(on, taker, true)
+    }
+
+    fn pay(&mut self, on: CharacterId, to: CharacterId, on_relic: bool) -> Vec<Lot> {
+        let killer = to;
+        let (paid, kept): (Vec<Bounty>, Vec<Bounty>) =
+            self.bounties.iter().partition(|bounty| bounty.on == on && bounty.on_relic == on_relic);
         self.bounties = kept;
         let rewards: Vec<Lot> = paid.iter().map(|bounty| bounty.reward).collect();
         for &reward in &rewards {
