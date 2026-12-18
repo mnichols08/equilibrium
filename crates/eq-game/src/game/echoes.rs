@@ -49,7 +49,7 @@ mod tests {
         let near = *places.iter().find(|&&place| place != cave && game.zone_index(place) == zone).unwrap();
         let far = *places.iter().find(|&&place| game.zone_index(place) != zone).unwrap();
 
-        let mut put = |game: &mut Game, place| {
+        let put = |game: &mut Game, place| {
             game.occupancy.leave(game.characters[0].place, id_at(0));
             game.characters[0].place = place;
             game.occupancy.enter(place, id_at(0));
