@@ -1197,6 +1197,7 @@ impl Game {
             Action::Rite => self.rite(index, now, outcomes, events),
             Action::Commune => self.commune(index, now, outcomes, events),
             Action::Refine(raw) => self.refine(index, *raw, now, outcomes),
+            Action::WardKeep => self.ward_keep(index, now, outcomes),
             Action::Decipher => self.decipher(index, now, outcomes),
             Action::Donate => self.donate(index, now, outcomes),
             Action::Practice => self.practice(index, now, outcomes),

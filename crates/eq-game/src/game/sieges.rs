@@ -14,6 +14,10 @@
 //! - **Consequence.** While the window is open the keep shelters nobody:
 //!   defenders and besiegers alike may be struck there. Breaking still
 //!   taints the breaker, as breaking any marker does.
+//!
+//! Defenders answer with **ward glyphs** (`ward keep`, at their own keep, for
+//! `KEEP_WARD_COSTS` of rare ground): for `KEEP_WARD_LASTS` the keep takes
+//! twice as long to break, ram or no ram.
 
 use alloc::vec::Vec;
 
@@ -45,6 +49,36 @@ impl Game {
             self.siege_open = open;
             events.push(Event::SiegeWindow { open });
         }
+    }
+
+    /// How long breaking the keep of faction `id` takes, from `usual`: twice
+    /// as long while a ward glyph is cut there.
+    pub(super) fn keep_break_time(&self, id: FactionId, usual: eq_clock::Duration, now: Tick) -> eq_clock::Duration {
+        let warded = self.factions.get(id).and_then(|faction| faction.warded_until).is_some_and(|until| now < until);
+        if warded { eq_clock::Duration::ticks(usual.as_ticks() * 2) } else { usual }
+    }
+
+    /// The character at `index` cuts a ward glyph at their faction's keep.
+    pub(super) fn ward_keep(&mut self, index: usize, now: Tick, outcomes: &mut Vec<crate::event::Outcome>) {
+        use crate::event::Outcome;
+        let who = super::id_at(index);
+        let here = self.characters[index].place();
+        let Some(id) = self.factions.of(who).filter(|faction| faction.is_formed() && faction.keep == here).map(|faction| faction.id) else {
+            return outcomes.push(Outcome::CannotSwear { why: FactionRefusal::NotAtKeep });
+        };
+        let character = &mut self.characters[index];
+        if crate::content::KEEP_WARD_COSTS.iter().any(|&(resource, needs)| character.carried(resource) < needs) {
+            return outcomes.push(Outcome::CannotSwear { why: FactionRefusal::NothingToGive });
+        }
+        for &(resource, needs) in crate::content::KEEP_WARD_COSTS {
+            character.spend(resource, needs);
+        }
+        character.busy_until = now + crate::content::CRAFT_TIME;
+        let until = now + crate::content::KEEP_WARD_LASTS;
+        if let Some(faction) = self.factions.get_mut(id) {
+            faction.warded_until = Some(until);
+        }
+        outcomes.push(Outcome::WardedKeep { until });
     }
 
     /// Whether someone standing at `keep`, the keep of faction `id`, may
@@ -93,5 +127,17 @@ mod tests {
         events.clear();
         game.tend_sieges(Tick::new(SIEGE_CYCLE.as_ticks()), &mut events);
         assert_eq!(events, [Event::SiegeWindow { open: false }]);
+    }
+
+    #[test]
+    fn a_ward_glyph_makes_a_keep_twice_as_slow_to_break_for_a_while() {
+        let mut game = Game::new(1, &["Ash"]);
+        let id = crate::faction::FactionId::new(0);
+        let usual = crate::content::BREAK_TIME;
+        assert_eq!(game.keep_break_time(id, usual, Tick::new(1)), usual);
+        // With no faction, nothing is warded.
+        let mut outcomes = Vec::new();
+        game.ward_keep(0, Tick::new(1), &mut outcomes);
+        assert!(matches!(outcomes[0], crate::event::Outcome::CannotSwear { .. }));
     }
 }

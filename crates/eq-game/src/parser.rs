@@ -144,6 +144,8 @@ pub fn parse(line: &str) -> Input {
         },
         "ascend" | "sacrifice" => Input::Do(Action::Ascend),
         "beckon" => Input::Do(Action::Beckon),
+        "glyph" => Input::Do(Action::WardKeep),
+        "ward" if rest == Some("keep") => Input::Do(Action::WardKeep),
         "shield" | "ward" => match rest {
             Some(name) => Input::Shield(name.into()),
             None => Input::Unknown("Shield whom? Try \"shield bryn\".".into()),
