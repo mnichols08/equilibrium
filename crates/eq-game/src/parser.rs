@@ -183,6 +183,7 @@ pub fn parse(line: &str) -> Input {
             "harmony" => crate::shard::ShardPath::Harmony,
             _ => crate::shard::ShardPath::Transcend,
         })),
+        "practice" | "practise" => Input::Do(Action::Practice),
         "brew" => match rest.and_then(brew) {
             Some(made) => Input::Do(Action::Brew(made)),
             None => Input::Unknown("Brew what? A draught, a cleanser or powder: try \"brew draught\".".into()),

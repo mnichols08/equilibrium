@@ -397,6 +397,20 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             crate::combat::CraftRefusal::AlreadyTuned => "A piece of your gear is bound to your soul already.".into(),
             crate::combat::CraftRefusal::TooLittleEctoplasm { needs } => format!("Binding it takes {needs} ectoplasm."),
         },
+        Outcome::Practiced { blood, touched } => match blood {
+            crate::bloodline::Bloodline::Tidal => format!("Water answers you. It runs over {touched} of your own here, and wounds close and taint washes thinner."),
+            crate::bloodline::Bloodline::Covenant => "You drive runic anchors into the marker. It will hold out longer against those breaking it.".into(),
+            crate::bloodline::Bloodline::Ash => "The pyre takes the body. Ash settles on the ground, and the land breathes easier for the fire.".into(),
+            crate::bloodline::Bloodline::Stone => "You strike the ground and feel the rock answer: a vein you had not seen, rich again.".into(),
+            crate::bloodline::Bloodline::Lunar => "A mirror of you stands where you stand. The next blow aimed at you will find its striker.".into(),
+            crate::bloodline::Bloodline::Nomadic => format!("You trace the way ahead for {touched} of your own. The road will be quick for a while."),
+        },
+        Outcome::CannotPractice { why } => match why {
+            crate::bloodline::PracticeRefusal::Spirit => "The dead have no practice but the afterlife.".into(),
+            crate::bloodline::PracticeRefusal::NoEctoplasm => format!("A practice takes {} ectoplasm. Tap a leyline for it.", crate::content::PRACTICE_COST),
+            crate::bloodline::PracticeRefusal::Resting(until) => format!("You are spent. You can work your practice again at {}.", clock(*until)),
+            crate::bloodline::PracticeRefusal::NothingHere => "There is nothing here for your practice to work on.".into(),
+        },
         Outcome::Brewed { brew } => format!("You brew a {}.", brew.name()),
         Outcome::UsedBrew { brew, gained } => match brew {
             crate::alchemy::Brew::Draught => "You drink the draught. Warmth runs through you, and your wounds close.".into(),

@@ -109,6 +109,20 @@ impl Bloodline {
     }
 }
 
+/// Why a practice was refused.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PracticeRefusal {
+    /// The living work practices; the dead cannot.
+    Spirit,
+    /// They have too little ectoplasm.
+    NoEctoplasm,
+    /// They worked it too lately, and can again from then.
+    Resting(eq_clock::Tick),
+    /// There is nothing here for it to work on.
+    NothingHere,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
