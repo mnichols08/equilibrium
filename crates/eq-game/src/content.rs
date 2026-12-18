@@ -873,6 +873,22 @@ pub const CAVE_IN_AFTER_HAULS: u32 = 2;
 /// What a cave-in takes, never the last of anyone's health.
 pub const CAVE_IN_HARM: u32 = 15;
 
+/// The corruption at which a volcanic land erupts: five deaths in quick
+/// succession, faster than corruption fades.
+pub const ERUPTION_AT: i64 = 10;
+
+/// How long a mountain rests after erupting before it can erupt again.
+pub const ERUPTION_REST: Duration = Duration::hours(6);
+
+/// How many of a volcanic land's wild places an eruption covers in lava.
+pub const ERUPTION_FLOWS: usize = 2;
+
+/// How long lava bars the living, before it cools to fresh ground.
+pub const ERUPTION_COOLS: Duration = Duration::minutes(20);
+
+/// What lava does to whoever it covers.
+pub const ERUPTION_HARM: u32 = 30;
+
 /// Infamy (`game::infamy`): what striking the blameless in the wilderness
 /// earns. Each blow struck at someone who was not fair game earns this.
 pub const INFAMY_PER_BLOW: u32 = 10;

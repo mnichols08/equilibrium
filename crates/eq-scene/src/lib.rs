@@ -163,6 +163,8 @@ pub struct PlaceView {
     pub spoils: bool,
     /// The creatures here.
     pub creatures: Vec<FoeView>,
+    /// Whether lava covers it, after an eruption.
+    pub lava: bool,
 }
 
 /// The state of a deposit.
@@ -422,6 +424,7 @@ fn places(game: &Game, viewer: CharacterId, here: PlaceId, now: Tick) -> Vec<Pla
             bodies: game.bodies_at(id).map(|(_, body)| body.name().to_owned()).collect(),
             spoils: game.relics_at(id).next().is_some(),
             creatures: game.creatures_at(id).map(|creature| foe_view(game, creature)).collect(),
+            lava: game.is_lava(id, now),
         })
         .collect()
 }
@@ -489,7 +492,7 @@ fn exits(game: &Game, here: PlaceId, now: Tick) -> Vec<ExitView> {
             label: exit.label.clone(),
             to: exit.to.get(),
             to_name: game.map().place(exit.to).map_or("", |place| place.name),
-            open: game.is_passable(&exit.passage, now),
+            open: game.way_is_clear(exit, now),
         })
         .collect()
 }

@@ -41,6 +41,7 @@ mod ascension;
 mod behemoth;
 mod crafting;
 mod convergence;
+mod volcanoes;
 mod haunting;
 mod infamy;
 mod biomes;
@@ -116,6 +117,9 @@ pub struct Game {
     empty_lairs: Vec<(Tick, PlaceId)>,
     /// What the dead dropped, oldest first.
     relics: Vec<Relic>,
+    /// Places lava covers, and until when.
+    #[cfg_attr(feature = "serde", serde(default))]
+    lava: Vec<(PlaceId, Tick)>,
 }
 
 impl Game {
@@ -162,6 +166,7 @@ impl Game {
             next_creature: 0,
             empty_lairs: Vec::new(),
             relics: Vec::new(),
+            lava: Vec::new(),
         };
         for lair in lairs {
             game.settle_lair(lair);
@@ -953,6 +958,7 @@ impl Game {
             Event::UnknownCharacter { .. } => Vec::new(),
             Event::DepositChanged { place, .. }
             | Event::PassageChanged { place, .. }
+            | Event::LavaCooled { place }
             | Event::CreatureAppeared { place, .. }
             | Event::CreatureGone { place, .. } => self.occupants(*place).to_vec(),
             // The whole world feels it.
@@ -976,7 +982,7 @@ impl Game {
                 self.characters().filter(|(_, character)| self.land_of(character) == land).map(|(id, _)| id).collect()
             }
             // Everyone standing in that territory feels it.
-            Event::VitalityChanged { anchor, .. } => {
+            Event::VitalityChanged { anchor, .. } | Event::Erupted { anchor, .. } => {
                 let zone = self.zone_at(*anchor);
                 self.characters().filter(|(_, character)| zone.contains(character.place())).map(|(id, _)| id).collect()
             }
@@ -2162,6 +2168,10 @@ impl Game {
             outcomes.push(Outcome::ExitClosed { label: label.into() });
             return;
         }
+        if !self.characters[index].is_spirit() && self.is_lava(exit.to, now) {
+            outcomes.push(Outcome::LavaBars { label: label.into() });
+            return;
+        }
         let character = &self.characters[index];
         let arrives_living = !character.is_spirit();
         // A spirit past its first tier crosses the Spirit Layer faster.
@@ -2293,6 +2303,7 @@ impl World for Game {
             zone.tick(&mut self.map, now, weather, events);
         }
         self.report_passages(now, events);
+        self.tend_volcanoes(now, events);
         self.fade_taint(now, events);
         self.fade_infamy(now, events);
         self.expire_contracts(now, events);

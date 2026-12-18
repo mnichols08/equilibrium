@@ -66,6 +66,8 @@ pub enum Chronicle {
         /// Who.
         who: CharacterId,
     },
+    /// Its mountain erupted.
+    Erupted,
 }
 
 /// One line of a land's history.
@@ -118,6 +120,9 @@ pub struct Zone {
     /// Until when someone's ascension blesses the land.
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) blessed_until: Option<Tick>,
+    /// When its mountain last erupted, if it ever has.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(crate) erupted_at: Option<Tick>,
     /// What kind of country it is. The Meeting Ground and the River of
     /// Souls are nobody's country.
     pub(crate) biome: Option<Biome>,
@@ -154,6 +159,7 @@ impl Zone {
             biome: Some(Biome::Shoreline),
             communing: Vec::new(),
             blessed_until: None,
+            erupted_at: None,
             hall: None,
             invited: Vec::new(),
             history: Vec::new(),

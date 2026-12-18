@@ -1,6 +1,7 @@
 //! What the world reports as having happened.
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use eq_clock::{Duration, Tick};
 use eq_nodes::Quality;
@@ -77,6 +78,12 @@ pub enum Outcome {
     },
     /// The exit exists but cannot be used right now.
     ExitClosed {
+        /// The exit's label.
+        label: String,
+    },
+    /// Lava covers where the exit leads, and the living cannot go there
+    /// until it cools.
+    LavaBars {
         /// The exit's label.
         label: String,
     },
@@ -678,6 +685,7 @@ impl Outcome {
             | Self::CannotBury { .. }
             | Self::NoSuchExit { .. }
             | Self::ExitClosed { .. }
+            | Self::LavaBars { .. }
             | Self::Busy { .. }
             | Self::NothingToGather { .. }
             | Self::TooSparse { .. }
@@ -829,6 +837,19 @@ pub enum Event {
     },
     /// A storm tore at everything that can be worked. Everyone feels it.
     Storm,
+    /// A volcanic land erupted: its corruption is gone, and lava covers
+    /// some of its wild places. Everyone standing in the land feels it.
+    Erupted {
+        /// The land's haven.
+        anchor: PlaceId,
+        /// The places lava now covers.
+        places: Vec<PlaceId>,
+    },
+    /// The lava over a place has cooled to fresh ground. Those there see it.
+    LavaCooled {
+        /// Where.
+        place: PlaceId,
+    },
     /// Frontier Convergence: living people of two founded lands met for the
     /// first time. The whole world hears of it.
     Converged {
