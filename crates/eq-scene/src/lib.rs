@@ -100,6 +100,8 @@ pub struct You {
     pub taint: u32,
     /// What striking the blameless has earned them.
     pub infamy: u32,
+    /// The gear they carry, with the uses left in each.
+    pub gear: Vec<Carried>,
     /// Whether that has made them an outlaw, whom no haven shelters.
     pub outlaw: bool,
     /// Whether the land has marked them.
@@ -324,6 +326,7 @@ impl Scene {
             rested: character.rested(),
             taint: character.taint(),
             infamy: character.infamy(),
+            gear: character.kit().iter().map(|worn| Carried { name: worn.gear.name(), amount: u64::from(worn.left) }).collect(),
             outlaw: character.is_outlaw(),
             marked: character.standing() == Standing::Marked,
             skills: SkillKind::ALL

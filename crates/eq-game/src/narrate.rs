@@ -65,6 +65,10 @@ Commands:
   truce <land>         leave an alliance, or offer to end a war
   rite                 begin a Restoration Rite over the deposit here, or
                        answer one someone else has begun
+  refine ore           at a haven or your own roof, work 10 ore into iron (or
+                       driftwood into planks, kelp into rope)
+  craft pick           make gear from what you have refined: a pick or a
+                       hatchet for bigger hauls, a blade or mail for a fight
   commune              at a land's shrine, call on the ancestors with people of
                        other bloodlines: three together lay the land's dead to
                        rest, at a price to each of you
@@ -306,6 +310,17 @@ fn own(outcome: &Outcome, game: &Game, viewer: CharacterId) -> String {
             give.resource.name(),
             place_name(game, *at)
         ),
+        Outcome::CannotCraft { why } => match why {
+            crate::combat::CraftRefusal::NoFire => "That needs a fire: a haven, or your own roof.".into(),
+            crate::combat::CraftRefusal::NotRefined => "That is not something you can refine. Ore, driftwood and kelp are.".into(),
+            crate::combat::CraftRefusal::TooLittle { resource, needs } => format!("That takes {needs} {}.", resource.name()),
+            crate::combat::CraftRefusal::AlreadyHave => "You already carry one.".into(),
+        },
+        Outcome::Refined { used, made } => {
+            format!("You work {} {} into {} {}.", used.amount, used.resource.name(), made.amount, made.resource.name())
+        }
+        Outcome::Crafted { gear } => format!("You make a {}.", gear.name()),
+        Outcome::GearBroke { gear } => format!("Your {} wears through and breaks.", gear.name()),
         Outcome::CaveIn { harm } => format!("The roof gives way over the seam. Rock comes down on you ({harm} health)."),
         Outcome::Busy { .. } => "You are still busy.".into(),
         Outcome::NothingToGather => "There is nothing to gather here.".into(),
@@ -866,11 +881,17 @@ pub fn stats(game: &Game, viewer: CharacterId) -> String {
 pub fn pack(game: &Game, viewer: CharacterId) -> String {
     let Some(character) = game.character(viewer) else { return NOBODY.into() };
     let carried = Resource::ALL.map(|resource| character.carried(resource));
-    if carried.iter().all(|&amount| amount == 0) {
-        "You carry nothing.".into()
+    let mut said = if carried.iter().all(|&amount| amount == 0) {
+        String::from("You carry nothing.")
     } else {
         format!("You carry: {}.", pile(&carried))
+    };
+    let gear: Vec<String> =
+        character.kit().iter().map(|worn| format!("a {} ({} uses left)", worn.gear.name(), worn.left)).collect();
+    if !gear.is_empty() {
+        said.push_str(&format!(" Gear: {}.", gear.join(", ")));
     }
+    said
 }
 
 /// Amounts by resource, in pack order, as "12 heavy ore, 4 kelp".

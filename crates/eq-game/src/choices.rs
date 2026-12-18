@@ -135,6 +135,13 @@ const SIMPLE: &[(&str, &str, Group)] = &[
     ("take", "Take", Group::Work),
     ("rite", "Rite", Group::Work),
     ("commune", "Commune with the dead", Group::Work),
+    ("refine ore", "Smelt ore into iron", Group::Work),
+    ("refine driftwood", "Saw driftwood into planks", Group::Work),
+    ("refine kelp", "Twist kelp into rope", Group::Work),
+    ("craft pick", "Make a pick", Group::Work),
+    ("craft hatchet", "Make a hatchet", Group::Work),
+    ("craft blade", "Make a blade", Group::Work),
+    ("craft mail", "Make mail", Group::Work),
     ("ascend", "Give your life to the land", Group::Land),
     ("tap", "Tap the leyline", Group::Work),
     ("dig", "Dig up the grave", Group::Work),
@@ -249,6 +256,9 @@ const fn resource_word(resource: Resource) -> &'static str {
         Resource::Mirrorsand => "mirror-sand",
         Resource::Fossil => "fossil",
         Resource::Heartwood => "heartwood",
+        Resource::Iron => "iron",
+        Resource::Planks => "planks",
+        Resource::Rope => "rope",
     }
 }
 
