@@ -53,6 +53,37 @@ func _initialize() -> void:
 		carried += int(item.amount)
 	check(carried > 0, "gathering fills the pack")
 
+	var shallows := int(main.scene.places.filter(func(p): return p.here)[0].id)
+	main.play(main.scene.exits.filter(func(e): return e.to_name == "Shingle Beach")[0].label)
+	var beach_id := int(main.scene.places.filter(func(p): return p.here)[0].id)
+
+	# Halfway along a trail, the world going on leaves you where you stand.
+	var back_to := -1
+	for exit in main.scene.exits:
+		if int(exit.to) == shallows:
+			back_to = shallows
+	var from_centre: Vector2 = world._area_of(beach_id).get_center()
+	var toward: Vector2 = world._area_of(back_to).get_center()
+	var on_trail := Vector2.ZERO
+	for step in 200:
+		var point := from_centre.lerp(toward, step / 200.0)
+		if world.walkable(point) and world._area_at(point) < 0:
+			on_trail = point
+			break
+	check(on_trail != Vector2.ZERO, "there is a trail between the beach and the shallows")
+	world.player = on_trail
+	main._on_second()
+	check(world.player == on_trail, "the world going on leaves you on the trail, not back in the middle")
+
+	# A phone: touch controls stand in for the keys, and a pad works too.
+	main._use_touch()
+	check(main.touch.visible and not main.hud._hotbar.visible, "by touch, the touch controls show")
+	main.touch.direction = Vector2(1, 0)
+	main._process(0.016)
+	check(world.drive == Vector2(1, 0), "the stick under your thumb walks you")
+	main.touch.direction = Vector2.ZERO
+	main._process(0.016)
+
 	var before: int = main.game.now()
 	main._speed.selected = 3
 	main._on_second()
