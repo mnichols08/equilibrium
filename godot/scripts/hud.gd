@@ -20,6 +20,7 @@ var _bars: Dictionary = {}
 var _slots: Dictionary = {}
 var _toasts: VBoxContainer
 var _hint: Label
+var _hotbar: Control
 var _last_health := -1
 ## Lines worth floating up: what happens to you, not everyone else's day.
 var _yours := RegEx.create_from_string("(?i)\\b(you|your)\\b")
@@ -42,6 +43,19 @@ func _ready() -> void:
 	add_child(_toasts)
 
 
+var _touch := false
+
+
+## Plays by touch: the touch controls stand in for the keys' hotbar, and
+## news keeps clear of the thumbs.
+func set_touch(on: bool) -> void:
+	_touch = on
+	_hotbar.visible = not on
+	_hint.visible = false
+	_toasts.offset_bottom = -260 if on else -110
+	_toasts.offset_top = -480 if on else -330
+
+
 ## Shows `you` (the scene's `you`) and what the keys would do now.
 func show_you(scene: Dictionary, context: String, can: Dictionary) -> void:
 	var you: Dictionary = scene.you
@@ -60,7 +74,7 @@ func show_you(scene: Dictionary, context: String, can: Dictionary) -> void:
 	_slot("rest", "Wake" if you.asleep else "Sleep", true)
 	_slot("journal", "Journal", true)
 	_hint.text = "" if context.is_empty() else "Space · " + context
-	_hint.visible = not context.is_empty()
+	_hint.visible = not context.is_empty() and not _touch
 
 
 ## Floats `line` up as news, briefly.
@@ -73,7 +87,7 @@ func toast(line: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(600, 0)
+	label.custom_minimum_size = Vector2(minf(600.0, get_viewport_rect().size.x - 300.0 if _touch else 600.0), 0)
 	label.add_theme_color_override("font_color", PARCHMENT)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	label.add_theme_constant_override("outline_size", 6)
@@ -155,6 +169,7 @@ func _set_bar(name: String, value: float, most: float) -> void:
 
 func _build_hotbar() -> void:
 	var bar := HBoxContainer.new()
+	_hotbar = bar
 	bar.anchor_left = 0.5
 	bar.anchor_right = 0.5
 	bar.anchor_top = 1.0

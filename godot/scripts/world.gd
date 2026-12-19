@@ -43,6 +43,8 @@ var player := Vector2.ZERO
 var _home := -1
 var _target = null
 var _asked := -1
+## Where a stick (a pad's, or the touch screen's) pushes you, its length 0 to 1.
+var drive := Vector2.ZERO
 var _facing := 1.0
 var _way := "down"
 var _walking := 0.0
@@ -106,18 +108,31 @@ func show_scene(scene: Dictionary) -> void:
 		_shown.clear()
 		_seen_in.clear()
 		_routes.clear()
-	# Where the rules put you is where you are, unless you walked there.
-	if here != _home or not _area_of(here).has_point(player):
+	# Where the rules put you is where you are, unless you walked there. On
+	# your own ground or a trail from it, you stay where you are: being put
+	# back in the middle of the place every time the world goes on was the
+	# "teleported back" of walking a trail.
+	if here != _home:
 		if not (_home >= 0 and _areas.has(_home) and _asked == here):
 			player = _area_of(here).get_center() + Vector2(0, TILE)
 			_target = null
 		_home = here
+	elif not walkable(player):
+		player = _edge_of(here, player)
+		_target = null
 	_asked = -1
 	if land_changed:
 		_camera.position = player
 		_camera.reset_smoothing()
 	_terrain.queue_redraw()
 	_props.queue_redraw()
+
+
+## The rules would not have you go: back to the edge of where you are.
+func turn_back() -> void:
+	player = _edge_of(_home, player)
+	_asked = -1
+	_target = null
 
 
 ## Walks you toward `point` in the world, as far as the ground allows.
@@ -138,7 +153,8 @@ func step(direction: Vector2, delta: float) -> void:
 			direction = to.normalized()
 	_walking = 0.0
 	if direction != Vector2.ZERO:
-		var moved := direction.normalized() * SPEED * delta
+		# A stick pushed a little walks slowly.
+		var moved := direction.limit_length(1.0) * SPEED * delta
 		for attempt in [moved, Vector2(moved.x, 0), Vector2(0, moved.y)]:
 			if walkable(player + attempt):
 				player += attempt
@@ -155,13 +171,12 @@ func step(direction: Vector2, delta: float) -> void:
 		walked_into.emit(inside)
 		# The rules said no: back to where you were.
 		if _here() != inside:
-			player = _edge_of(_home, player)
-			_asked = -1
-			_target = null
+			turn_back()
 
 
 func _process(delta: float) -> void:
-	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down") + drive
+	direction = direction.limit_length(1.0)
 	if direction != Vector2.ZERO:
 		_target = null
 	step(direction, delta)

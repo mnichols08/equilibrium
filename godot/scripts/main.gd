@@ -12,6 +12,9 @@ const PANEL_WIDTH := 340
 const Art := preload("res://scripts/art.gd")
 const Hud := preload("res://scripts/hud.gd")
 const WebGame := preload("res://scripts/web_game.gd")
+const Touch := preload("res://scripts/touch.gd")
+## A pad's stick must be pushed this far before it counts.
+const DEADZONE := 0.22
 ## How often a held key acts again, in seconds.
 const REPEAT := 0.3
 const PARCHMENT := Color("efe6d2")
@@ -57,6 +60,7 @@ var _panel: PanelContainer
 var hud: Control
 var _context_line := ""
 var _held := 0.0
+var touch: Control
 
 
 func _ready() -> void:
@@ -65,6 +69,13 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	move_child(hud, _panel.get_index())
+	touch = Touch.new()
+	touch.visible = false
+	touch.tapped.connect(_on_touch)
+	add_child(touch)
+	move_child(touch, _panel.get_index())
+	if DisplayServer.is_touchscreen_available():
+		_use_touch()
 	show_journal(false)
 	hud.visible = false
 	map.place_clicked.connect(_go_to)
@@ -135,6 +146,8 @@ func show_journal(open: bool) -> void:
 	_panel.visible = open
 	if hud != null:
 		hud.visible = not open
+	if touch != null:
+		touch.visible = not open and _touching
 	if map != null and map.world != null:
 		map.world.set_panel_shift(190.0 if open else 0.0)
 
@@ -170,7 +183,15 @@ func context_action() -> Array:
 
 
 func _input(event: InputEvent) -> void:
-	if game == null or not (event is InputEventKey) or not event.pressed or event.echo:
+	if event is InputEventScreenTouch and not _touching:
+		_use_touch()
+	if game == null:
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		if _on_pad(event):
+			get_viewport().set_input_as_handled()
+		return
+	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_TAB:
@@ -182,6 +203,59 @@ func _input(event: InputEvent) -> void:
 		_:
 			return
 	get_viewport().set_input_as_handled()
+
+
+## Whether this is being played by touch: the touch controls show, the
+## keys' hotbar doesn't, and everything is drawn bigger.
+var _touching := false
+
+
+func _use_touch() -> void:
+	if _touching:
+		return
+	_touching = true
+	# A phone's screen is small and close: draw the world and its controls at
+	# a size a thumb can use, in either orientation.
+	get_tree().root.content_scale_size = Vector2i(480, 480)
+	hud.set_touch(true)
+	touch.visible = not _panel.visible and game != null
+
+
+func _on_touch(what: String) -> void:
+	match what:
+		"act":
+			_act()
+			_held = 0.0
+		"practice":
+			play("practice")
+		"eat":
+			play("eat")
+		"rest":
+			play("wake" if scene.get("you", {}).get("asleep", false) else "sleep")
+		"journal":
+			show_journal(true)
+
+
+## A pad's buttons: A acts (hold it to keep at it), X practises, Y eats, B
+## sleeps or wakes, Start or Back opens and shuts the journal.
+func _on_pad(event: InputEventJoypadButton) -> bool:
+	match event.button_index:
+		JOY_BUTTON_START, JOY_BUTTON_BACK:
+			show_journal(not _panel.visible)
+		_ when _panel.visible:
+			return false
+		JOY_BUTTON_A:
+			_act()
+			_held = 0.0
+		JOY_BUTTON_X:
+			play("practice")
+		JOY_BUTTON_Y:
+			play("eat")
+		JOY_BUTTON_B:
+			play("wake" if scene.get("you", {}).get("asleep", false) else "sleep")
+		_:
+			return false
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -206,8 +280,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	# Holding Space keeps at it: the next swing or haul as soon as you can.
-	if game == null or _panel.visible or not Input.is_key_pressed(KEY_SPACE):
+	if game == null:
+		return
+	var world: Node2D = map.world
+	# The sticks: a pad's left stick, or the one under your thumb.
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if stick.length() < DEADZONE:
+		stick = Vector2.ZERO
+	world.drive = Vector2.ZERO if _panel.visible else (stick + (touch.direction if touch.visible else Vector2.ZERO)).limit_length(1.0)
+	# Holding the act key, button or pad button keeps at it: the next swing or
+	# haul as soon as you can.
+	var holding: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A) or (touch.visible and touch.acting)
+	if _panel.visible or not holding:
 		return
 	_held += delta
 	if _held >= REPEAT:
@@ -271,6 +355,7 @@ func _refresh() -> void:
 	_context_line = context[1]
 	var meat: bool = you.pack.any(func(item): return item.name == "meat")
 	hud.show_you(scene, context[0], {"practice": lines.has("practice"), "eat": meat})
+	touch.set_act_label(context[0])
 
 
 func _describe_pack(you: Dictionary) -> String:
