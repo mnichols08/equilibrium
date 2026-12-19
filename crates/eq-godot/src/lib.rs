@@ -106,6 +106,20 @@ impl EquilibriumGame {
     fn replays_identically(&self) -> bool {
         self.solo.replays_identically()
     }
+
+    /// The game as it stands, as JSON, to keep until next time.
+    #[func]
+    fn save(&self) -> GString {
+        GString::from(&serde_json::to_string(&self.solo.saved()).expect("a world is plain data"))
+    }
+
+    /// Picks up a game kept by `save`, or null if `json` isn't one, or was
+    /// saved by a game too different from this one.
+    #[func]
+    fn resume(json: GString) -> Option<Gd<Self>> {
+        let saved = serde_json::from_str(&json.to_string()).ok()?;
+        Solo::from_saved(saved).map(|solo| Gd::from_object(Self::playing(solo)))
+    }
 }
 
 impl EquilibriumGame {

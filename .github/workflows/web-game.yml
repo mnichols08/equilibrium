@@ -6,11 +6,13 @@ name: Web game
 on:
   push:
     branches: [main]
+  pull_request:
+    paths: ["godot/**", "crates/**", ".github/workflows/web-game.yml"]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: web-game
+  group: web-game-${{ github.ref }}
   cancel-in-progress: true
 env:
   GODOT_VERSION: 4.7.1-stable
@@ -47,8 +49,15 @@ jobs:
           cp build/pkg/eq_web.js build/pkg/eq_web_bg.wasm build/web/
           echo "equilibrium $(git rev-parse HEAD)" > build/web/VERSION
           ls -la build/web
+      - name: Play it in a real browser
+        run: |
+          python3 -m http.server 8090 --directory build/web >/dev/null 2>&1 &
+          npm install --no-save --prefix "$RUNNER_TEMP/play" puppeteer-core@23
+          cp godot/tests/web_play.mjs "$RUNNER_TEMP/play/"
+          node "$RUNNER_TEMP/play/web_play.mjs" http://localhost:8090/ build/play.png
       - name: Keep the build on the godot-web branch
-        if: github.event_name != 'pull_request'
+        # Only what is on main, and only once it has played.
+        if: github.ref == 'refs/heads/main'
         run: |
           cd build/web
           git init -q -b godot-web
@@ -57,12 +66,6 @@ jobs:
           git add -A
           git commit -q -m "The web game from $(cat VERSION)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" godot-web
-      - name: Play it in a real browser
-        run: |
-          python3 -m http.server 8090 --directory build/web >/dev/null 2>&1 &
-          npm install --no-save --prefix "$RUNNER_TEMP/play" puppeteer-core@23
-          cp godot/tests/web_play.mjs "$RUNNER_TEMP/play/"
-          node "$RUNNER_TEMP/play/web_play.mjs" http://localhost:8090/ build/play.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -76,6 +76,8 @@ pub use creature::{BehemothNews, Being, Creature, CreatureId, CreatureKind, Grav
 pub use event::{Event, Outcome};
 pub use game::{Deed, Game, Threshold};
 pub use haul::{pressure_percent, Haul};
+#[cfg(feature = "serde")]
+pub use solo::Saved;
 pub use solo::{Reply, Solo};
 pub use types::{Attribute, Cause, Deposit, Health, Passing, Place, Resource, Safety, SkillKind, Standing};
 pub use zone::{Chronicle, Entry, Zone};

@@ -13,6 +13,9 @@ const Art := preload("res://scripts/art.gd")
 const Hud := preload("res://scripts/hud.gd")
 const WebGame := preload("res://scripts/web_game.gd")
 const Touch := preload("res://scripts/touch.gd")
+const Keeper := preload("res://scripts/keeper.gd")
+## How often the world is kept while you play, in real seconds.
+const KEEP_EVERY := 10
 ## A pad's stick must be pushed this far before it counts.
 const DEADZONE := 0.22
 ## How often a held key acts again, in seconds.
@@ -40,6 +43,10 @@ const GROUPS := {
 ## the same rules compiled to WebAssembly (`web_game.gd`).
 var game
 var scene: Dictionary = {}
+## Keeps the world between visits. A world started by `autostart` (a
+## test's) is not kept unless a test sets one.
+var keeper = Keeper.new()
+var _since_kept := 0
 
 @onready var map: Control = $Map
 var _where: Label
@@ -84,15 +91,22 @@ func _ready() -> void:
 	_clock.wait_time = 1.0
 	_clock.timeout.connect(_on_second)
 	add_child(_clock)
+	# A world a test starts is not kept over the player's own.
+	if not autostart.is_empty():
+		keeper = null
 	if OS.has_feature("web"):
 		# In a page, the rules are loading beside the game: wait for them. The
-		# page's address can name a world to start in (?autostart=founded).
+		# page's address can name a world to start in (?autostart=founded),
+		# or ask to carry on in the kept one (?autostart=carry_on).
 		while not WebGame.ready():
 			await get_tree().create_timer(0.1).timeout
 		var asked = JavaScriptBridge.eval("new URLSearchParams(location.search).get('autostart')", true)
 		if asked is String and autostart.is_empty():
 			autostart = asked
 	match autostart:
+		"carry_on":
+			if not carry_on():
+				_build_start()
 		"founded":
 			start_founded("Wren", seed)
 		"shoreline":
@@ -106,6 +120,44 @@ static func new_game(kind: String, world_seed: int, other) -> Object:
 	if ClassDB.class_exists("EquilibriumGame"):
 		return ClassDB.class_call_static("EquilibriumGame", kind, world_seed, other)
 	return WebGame.founded(world_seed, other) if kind == "founded" else WebGame.create(world_seed, other)
+
+
+## A world kept by `save`, or null if `json` isn't one this game can go on with.
+static func resume_game(json: String) -> Object:
+	if ClassDB.class_exists("EquilibriumGame"):
+		return ClassDB.class_call_static("EquilibriumGame", "resume", json)
+	return WebGame.resume(json)
+
+
+## Picks the kept world up where it was left. Says whether there was one
+## to pick up.
+func carry_on() -> bool:
+	if keeper == null:
+		return false
+	var resumed = resume_game(keeper.kept())
+	if resumed == null:
+		return false
+	_begin(resumed)
+	_say(PackedStringArray(["You pick up where you left off."]))
+	if OS.has_feature("web"):
+		# For the page's own check (tests/web_play.mjs): the tick it was picked up at.
+		JavaScriptBridge.eval("window.eqCarriedOnAt = %d" % game.now(), true)
+	return true
+
+
+## Keeps the world as it stands, if this one is being kept.
+func keep() -> void:
+	if keeper != null and game != null and keeper.keep(game) and OS.has_feature("web"):
+		# For the page's own check (tests/web_play.mjs): the tick last kept.
+		JavaScriptBridge.eval("window.eqKeptAt = %d" % game.now(), true)
+	_since_kept = 0
+
+
+func _notification(what: int) -> void:
+	# Leaving (closing the window, or the page going out of sight) keeps
+	# the world first.
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		keep()
 
 
 ## The full game: four founded lands, yours the first.
@@ -128,6 +180,7 @@ func _begin(started: Object) -> void:
 	hud.visible = not _panel.visible
 	_refresh()
 	_clock.start()
+	keep()
 	if OS.has_feature("web"):
 		# For the page's own check (tests/web_play.mjs): the game has begun, and replays.
 		JavaScriptBridge.eval("window.eqPlaying = '%s'" % ("playing" if game.replays_identically() else "broken"), true)
@@ -144,6 +197,8 @@ func play(line: String) -> void:
 ## line) or puts it away, leaving the world and the HUD.
 func show_journal(open: bool) -> void:
 	_panel.visible = open
+	if open:
+		keep()
 	if hud != null:
 		hud.visible = not open
 	if touch != null:
@@ -314,6 +369,9 @@ func _on_second() -> void:
 		return
 	_say(game.pass_time(seconds) if game is WebGame else game.pass(seconds), true)
 	_refresh()
+	_since_kept += 1
+	if _since_kept >= KEEP_EVERY:
+		keep()
 
 
 func _go_to(id: int) -> void:
@@ -619,6 +677,16 @@ func _build_start() -> void:
 	seed_line.max_value = 1000000
 	seed_line.value = seed
 	column.add_child(seed_line)
+	if keeper != null and keeper.has_world():
+		var onward := Button.new()
+		onward.text = "Carry on where you left off"
+		onward.pressed.connect(func():
+			if not carry_on():
+				onward.text = "That world can't be picked up by this version"
+				onward.disabled = true)
+		column.add_child(onward)
+		var fresh := _label(column)
+		fresh.text = "Or start again, which replaces the world you left:"
 	var founded := Button.new()
 	founded.text = "Found a land (the full game)"
 	founded.pressed.connect(func(): start_founded(_first_word(name_line.text), int(seed_line.value)))

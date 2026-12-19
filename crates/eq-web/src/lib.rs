@@ -39,6 +39,18 @@ impl Shore {
         Self { solo: Solo::founded(u64::from(seed), name) }
     }
 
+    /// The game as it stands, as JSON, to keep until the next visit.
+    pub fn save(&self) -> String {
+        serde_json::to_string(&self.solo.saved()).expect("a world is plain data")
+    }
+
+    /// Picks up a game kept by [`Shore::save`], or gives back nothing if
+    /// it isn't one, or was saved by a game too different from this one.
+    pub fn resume(json: &str) -> Option<Self> {
+        let saved = serde_json::from_str(json).ok()?;
+        Solo::from_saved(saved).map(|solo| Self { solo })
+    }
+
     /// Lets `seconds` of world time pass with the player idle, and returns
     /// what they would notice, as a JSON array of strings.
     pub fn pass(&mut self, seconds: u32) -> String {
@@ -101,6 +113,17 @@ mod tests {
         let wandered: usize = elsewhere.map(|place| place["people"].as_array().unwrap().len()).sum();
         assert!(wandered > 0, "someone should have walked off");
         assert!(shore.replays_identically());
+    }
+
+    #[test]
+    fn a_saved_shore_loads_where_it_was_left() {
+        let mut shore = Shore::founded(3, "Wren");
+        shore.pass(600);
+        let loaded = Shore::resume(&shore.save()).expect("a save loads");
+        assert_eq!(loaded.now(), shore.now());
+        assert_eq!(loaded.scene(), shore.scene());
+        assert!(Shore::resume("not a save").is_none());
+        assert!(Shore::resume("{}").is_none());
     }
 
     #[test]

@@ -9,14 +9,15 @@
 //! The player can have company: bots that share the shoreline and act
 //! whenever time passes.
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use eq_clock::{Duration, Tick};
-use eq_events::{replay, Events, OutOfOrder, Session};
+use eq_events::{replay_from, Events, OutOfOrder, Session};
 
-use crate::bots::{Bots, Plan, Policy, Stance};
+use crate::bots::{Bots, Plan, Policy, Progress, Stance};
 use crate::seat::{interpret, Request};
 use crate::{narrate, Action, CharacterId, Command, Event, Game, Outcome};
 
@@ -50,6 +51,9 @@ pub struct Solo {
     kind: Kind,
     session: Session<Game>,
     bots: Bots,
+    /// The world and tick a loaded game was picked up from, which its log
+    /// replays over. `None` for a game played from its start.
+    origin: Option<Box<(Game, Tick)>>,
 }
 
 impl Solo {
@@ -66,13 +70,13 @@ impl Solo {
     /// careful, with a greedy one among every four.
     pub fn with_company(seed: u64, company: usize) -> Self {
         let crew = Plan::company(company).into_iter().enumerate().map(|(index, plan)| (companion_id(index), plan));
-        Self { seed, company, kind: Kind::Shoreline, session: Session::new(fresh_world(seed, company, Kind::Shoreline)), bots: Bots::new(crew) }
+        Self { seed, company, kind: Kind::Shoreline, session: Session::new(fresh_world(seed, company, Kind::Shoreline)), bots: Bots::new(crew), origin: None }
     }
 
     /// Starts a game alone in a territory made from `seed`: a haven and
     /// nine places to work, laid out differently for every seed.
     pub fn in_generated_territory(seed: u64) -> Self {
-        Self { seed, company: 0, kind: Kind::Generated, session: Session::new(fresh_world(seed, 0, Kind::Generated)), bots: Bots::new([]) }
+        Self { seed, company: 0, kind: Kind::Generated, session: Session::new(fresh_world(seed, 0, Kind::Generated)), bots: Bots::new([]), origin: None }
     }
 
     /// Starts a world of four founded lands with the player as the first
@@ -106,7 +110,7 @@ impl Solo {
         for command in arrivals {
             session.submit(Tick::ZERO, command).expect("everyone arrives at the start");
         }
-        Self { seed, company: 0, kind: Kind::Founded, session, bots: Bots::new(crew) }
+        Self { seed, company: 0, kind: Kind::Founded, session, bots: Bots::new(crew), origin: None }
     }
 
     /// The world as it stands.
@@ -144,7 +148,8 @@ impl Solo {
     /// Replays the command log from scratch and says whether it rebuilds
     /// exactly this world.
     pub fn replays_identically(&self) -> bool {
-        let (rebuilt, _) = replay(fresh_world(self.seed, self.company, self.kind), self.session.log(), self.now());
+        let (start, at) = self.origin.as_deref().cloned().unwrap_or_else(|| (fresh_world(self.seed, self.company, self.kind), Tick::ZERO));
+        let (rebuilt, _) = replay_from(start, at, self.session.log(), self.now());
         &rebuilt == self.game()
     }
 
@@ -227,12 +232,73 @@ impl Solo {
     }
 }
 
+/// Bumped only when a change to the game means older saves can no
+/// longer be picked up: new state reads from older saves by its default.
+#[cfg(feature = "serde")]
+const SAVE_VERSION: u32 = 1;
+
+/// A solo game as it stood when it was saved: what a client keeps
+/// between visits. Read and write it with serde.
+#[cfg(feature = "serde")]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Saved {
+    version: u32,
+    seed: u64,
+    company: usize,
+    kind: Kind,
+    /// The player's name, which a founded world starts from.
+    name: String,
+    now: Tick,
+    world: Game,
+    bots: Vec<Progress>,
+}
+
+#[cfg(feature = "serde")]
+impl Solo {
+    /// The game as it stands, to save.
+    pub fn saved(&self) -> Saved {
+        let name = self.game().character(Self::YOU).map_or_else(String::new, |you| String::from(you.name()));
+        Saved {
+            version: SAVE_VERSION,
+            seed: self.seed,
+            company: self.company,
+            kind: self.kind,
+            name,
+            now: self.now(),
+            world: self.game().clone(),
+            bots: self.bots.progress(),
+        }
+    }
+
+    /// Picks a saved game up where it was left, or `None` if it was saved
+    /// by a game too different from this one to go on with.
+    pub fn from_saved(saved: Saved) -> Option<Self> {
+        if saved.version != SAVE_VERSION {
+            return None;
+        }
+        // The same start gives the same bots with the same plans, which
+        // the save then moves on to where each had got to.
+        let mut solo = match saved.kind {
+            Kind::Shoreline => Self::with_company(saved.seed, saved.company),
+            Kind::Generated => Self::in_generated_territory(saved.seed),
+            Kind::Founded => Self::founded(saved.seed, &saved.name),
+        };
+        if !solo.bots.resume(&saved.bots) {
+            return None;
+        }
+        solo.origin = Some(Box::new((saved.world.clone(), saved.now)));
+        solo.session = Session::resume(saved.world, saved.now);
+        Some(solo)
+    }
+}
+
 /// The id of the `index`th companion. The player is always first.
 const fn companion_id(index: usize) -> CharacterId {
     CharacterId::new(index as u64 + 1)
 }
 
 /// Which world a solo game is played in.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     /// The hand-built Rocky Shoreline, with company.
@@ -316,6 +382,35 @@ mod tests {
         }
         let nobodys = game.zones().iter().filter(|zone| zone.founder.is_none() && zone.biome().is_none()).count();
         assert_eq!(nobodys, 2, "the Meeting Ground and the River of Souls are nobody's country");
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn a_saved_game_goes_on_exactly_as_if_it_had_never_stopped() {
+        for mut solo in [Solo::founded(7, "Wren"), Solo::with_company(4, 3), Solo::in_generated_territory(5)] {
+            solo.handle("wait 20m");
+            let json = serde_json::to_string(&solo.saved()).unwrap();
+            let mut loaded = Solo::from_saved(serde_json::from_str(&json).unwrap()).expect("a fresh save loads");
+            assert_eq!((loaded.now(), loaded.game()), (solo.now(), solo.game()));
+
+            for line in ["look", "wait 30m", "gather", "wait 1h"] {
+                assert_eq!(loaded.handle(line), solo.handle(line), "{line}");
+            }
+            assert_eq!((loaded.now(), loaded.game()), (solo.now(), solo.game()));
+            assert!(loaded.replays_identically(), "a loaded game replays from where it was picked up");
+        }
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn a_save_from_another_version_or_cast_is_refused() {
+        let solo = Solo::with_company(4, 3);
+        let mut saved = serde_json::to_value(solo.saved()).unwrap();
+        saved["version"] = 0.into();
+        assert!(Solo::from_saved(serde_json::from_value(saved.clone()).unwrap()).is_none());
+        saved["version"] = SAVE_VERSION.into();
+        saved["company"] = 2.into();
+        assert!(Solo::from_saved(serde_json::from_value(saved).unwrap()).is_none(), "the bots must be the ones saved");
     }
 
     #[test]

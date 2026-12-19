@@ -222,6 +222,17 @@ struct Bot {
     life: u32,
 }
 
+/// Where one bot has got to in its plan. With the plans a game was
+/// started with, it is enough to pick the bots up again after a save.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Progress {
+    who: CharacterId,
+    step: usize,
+    free_at: Tick,
+    life: u32,
+}
+
 /// A set of bots and where each has got to in its plan.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Bots {
@@ -233,6 +244,23 @@ impl Bots {
     pub fn new(crew: impl IntoIterator<Item = (CharacterId, Plan)>) -> Self {
         let bots = crew.into_iter().map(|(who, plan)| Bot { who, plan, step: 0, free_at: Tick::ZERO, life: 1 }).collect();
         Self { bots }
+    }
+
+    /// Where each bot has got to, in order.
+    pub fn progress(&self) -> Vec<Progress> {
+        self.bots.iter().map(|bot| Progress { who: bot.who, step: bot.step, free_at: bot.free_at, life: bot.life }).collect()
+    }
+
+    /// Picks each bot up where `progress` says it had got to. Refuses,
+    /// changing nothing, unless `progress` names these bots in this order.
+    pub fn resume(&mut self, progress: &[Progress]) -> bool {
+        let matches = progress.len() == self.bots.len() && self.bots.iter().zip(progress).all(|(bot, saved)| bot.who == saved.who);
+        if matches {
+            for (bot, saved) in self.bots.iter_mut().zip(progress) {
+                (bot.step, bot.free_at, bot.life) = (saved.step, saved.free_at, saved.life);
+            }
+        }
+        matches
     }
 
     /// How many bots there are.
