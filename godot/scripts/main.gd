@@ -147,8 +147,9 @@ func carry_on() -> bool:
 
 ## Keeps the world as it stands, if this one is being kept.
 func keep() -> void:
-	if keeper != null and game != null:
-		keeper.keep(game)
+	if keeper != null and game != null and keeper.keep(game) and OS.has_feature("web"):
+		# For the page's own check (tests/web_play.mjs): the tick last kept.
+		JavaScriptBridge.eval("window.eqKeptAt = %d" % game.now(), true)
 	_since_kept = 0
 
 

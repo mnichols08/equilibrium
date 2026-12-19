@@ -1,6 +1,6 @@
 // Plays the web build in a real browser: loads it, starts the full game (?autostart=founded),
 // waits for the page to say it is playing, presses Space and saves a picture. Then it plays on
-// long enough for the world to be kept, reloads the page, and checks the world is picked up
+// a little, opens the journal (which keeps the world), reloads the page, and checks the world is picked up
 // where it was left (?autostart=carry_on).
 //
 //   node godot/tests/web_play.mjs http://localhost:8090/ shot.png
@@ -32,8 +32,15 @@ await page.keyboard.press("Space");
 await sleep(3);
 await page.screenshot({ path: shot });
 
-// The world is kept every ten seconds of play; give it one, and the browser time to store it.
-await sleep(12);
+// Opening the journal keeps the world. Play a little first, so it isn't the world as it began.
+await sleep(5);
+await page.keyboard.press("Tab");
+let keptAt = 0;
+for (let second = 0; second < 60 && !(keptAt > 0); second++) {
+  await sleep(1);
+  keptAt = await page.evaluate(() => window.eqKeptAt ?? 0);
+}
+await sleep(3); // for the browser to store it
 await page.goto(new URL("index.html?autostart=carry_on", url).href, { waitUntil: "load" });
 let carriedOnAt = null;
 for (let second = 0; second < 90 && carriedOnAt === null; second++) {
@@ -41,6 +48,6 @@ for (let second = 0; second < 90 && carriedOnAt === null; second++) {
   carriedOnAt = await page.evaluate(() => window.eqCarriedOnAt ?? null);
 }
 await browser.close();
-console.log(`state: ${state}; carried on at tick: ${carriedOnAt}; errors: ${errors.length}`);
+console.log(`state: ${state}; kept at tick ${keptAt}, carried on at tick ${carriedOnAt}; errors: ${errors.length}`);
 for (const error of errors) console.log(`  ${error}`);
-process.exit(state === "playing" && carriedOnAt > 0 && errors.length === 0 ? 0 : 1);
+process.exit(state === "playing" && keptAt > 0 && carriedOnAt === keptAt && errors.length === 0 ? 0 : 1);
