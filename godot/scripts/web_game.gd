@@ -29,6 +29,20 @@ static func founded(seed: int, name: String):
 	return game
 
 
+## A world kept by `save`, or null if `json` isn't one this game can go on with.
+static func resume(json: String):
+	var shore = JavaScriptBridge.get_interface("Shore").resume(json)
+	if shore == null:
+		return null
+	var game = load("res://scripts/web_game.gd").new()
+	game._shore = shore
+	return game
+
+
+func save() -> String:
+	return str(_shore.save())
+
+
 func choices() -> String:
 	return str(_shore.choices())
 

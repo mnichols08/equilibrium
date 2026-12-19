@@ -224,8 +224,19 @@ impl<W: World> Session<W> {
 ///
 /// # Panics
 /// Panics if `until` is earlier than the last command in the log.
-pub fn replay<W: World>(mut world: W, log: &Log<W::Command>, until: Tick) -> (W, Events<W>) {
-    let mut now = Tick::ZERO;
+pub fn replay<W: World>(world: W, log: &Log<W::Command>, until: Tick) -> (W, Events<W>) {
+    replay_from(world, Tick::ZERO, log, until)
+}
+
+/// Rebuilds a world that was picked up at `start` (see
+/// [`Session::resume`]) by running `log` over it, then ticking on to
+/// `until`.
+///
+/// # Panics
+/// Panics if the log holds a tick before `start`, or `until` is earlier
+/// than the last command in the log.
+pub fn replay_from<W: World>(mut world: W, start: Tick, log: &Log<W::Command>, until: Tick) -> (W, Events<W>) {
+    let mut now = start;
     let mut events = Vec::new();
     for entry in log.entries() {
         // A log only ever holds ticks in order, so this cannot fail.
@@ -361,6 +372,24 @@ mod tests {
         assert!(matches!(last.value, Happened::Took(_)));
         assert!(earlier.iter().all(|event| event.value == Happened::Grew));
         assert!(earlier.windows(2).all(|pair| pair[0].tick <= pair[1].tick));
+    }
+
+    #[test]
+    fn a_resumed_session_replays_from_where_it_was_picked_up() {
+        let mut first = Session::new(pile(9));
+        first.submit(Tick::new(20), 1).unwrap();
+        let (saved, at) = (first.world().clone(), first.now());
+
+        let mut resumed = Session::resume(saved.clone(), at);
+        resumed.submit(Tick::new(35), 2).unwrap();
+        resumed.advance_to(Tick::new(60)).unwrap();
+        let (rebuilt, _) = replay_from(saved, at, resumed.log(), resumed.now());
+        assert_eq!(&rebuilt, resumed.world());
+
+        // And it goes on exactly as the unbroken session would have.
+        first.submit(Tick::new(35), 2).unwrap();
+        first.advance_to(Tick::new(60)).unwrap();
+        assert_eq!(first.world(), resumed.world());
     }
 
     #[test]

@@ -90,6 +90,24 @@ func _initialize() -> void:
 	check(main.game.now() == before + 60, "the world goes on while you stand still")
 	check(main.game.replays_identically(), "the whole game replays from its log")
 
+	# The world is kept between visits, and picked up where it was left.
+	check(main.keeper == null, "a test's world is not kept over yours")
+	var keeper = load("res://scripts/keeper.gd").new("user://smoke_world.json")
+	keeper.forget()
+	main.keeper = keeper
+	main.keep()
+	check(keeper.has_world(), "the world is kept")
+	var left_at: int = main.game.now()
+	var left_scene: String = main.game.scene()
+	main._on_second()
+	check(main.game.now() > left_at, "and goes on after it was kept")
+	check(main.carry_on(), "the kept world can be picked up")
+	check(main.game.now() == left_at and main.game.scene() == left_scene, "exactly where it was left")
+	check(main.game.replays_identically(), "and a picked-up world replays from where it was picked up")
+	check(main.resume_game("not a world") == null, "anything else is refused")
+	keeper.forget()
+	check(not keeper.has_world(), "a kept world can be forgotten")
+
 	main.queue_free()
 	await _founded_world()
 
